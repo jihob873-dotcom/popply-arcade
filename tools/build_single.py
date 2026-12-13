@@ -18,6 +18,7 @@ SITE = ROOT / "site"
 OUT = ROOT / "pickle" / "popply-arcade.html"
 
 GAMES = [
+    ("neon-orbit", SITE / "games" / "neon-orbit" / "index.html"),
     ("stack-pulse", SITE / "games" / "stack-pulse" / "index.html"),
     ("berry-perfect", SITE / "games" / "berry-perfect" / "index.html"),
     ("2048-blitz", SITE / "games" / "2048-blitz" / "index.html"),
@@ -57,8 +58,11 @@ def main() -> int:
     html = html.replace("</style>", "#footLinks{display:none}\n</style>", 1)
     html = html.replace("<title>Popply — Free Browser Games</title>",
                         "<title>Popply 아케이드</title>", 1)
-    html = html.replace('<meta name="theme-color" content="#FBFAF6">',
-                        '<meta name="theme-color" content="#FBFAF6">\n<meta name="apple-mobile-web-app-capable" content="yes">', 1)
+    html = html.replace('<meta name="theme-color" content="#F4F3EE">',
+                        '<meta name="theme-color" content="#F4F3EE">\n<meta name="apple-mobile-web-app-capable" content="yes">', 1)
+    # a single file has no site origin: drop the canonical/og:url tags that would point at the web build
+    html = re.sub(r'<link rel="canonical"[^>]*>\n?', '', html)
+    html = re.sub(r'<meta property="og:url"[^>]*>\n?', '', html)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(html, encoding="utf-8")

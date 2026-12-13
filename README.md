@@ -12,15 +12,22 @@
 
 ---
 
-## 지금 플레이 가능한 게임 (3종)
+## 지금 플레이 가능한 게임 (4종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
 | 1 | **Stack Pulse** (스택 펄스) | 리플렉스 | 겹치는 순간을 탭해 하늘까지 블록 쌓기. 완벽한 탭이 콤보를 살립니다 | 탭 · 클릭 · 스페이스 |
 | 2 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
 | 3 | **2048 Blitz** (2048 블리츠) | 퍼즐 | 밀어서 타일을 합치며 60초 시계와 경쟁. **합칠 때마다 시간이 늘어납니다** | 스와이프 · 방향키 |
+| 4 | **Neon Orbit** (네온 오비트) | 리플렉스 | 두 궤도를 탭으로 오가며 암석 회피. 10연속마다 완벽 회피 연출 | 탭 · 클릭 · 스페이스 |
 
-준비 중(Soon): Merge Meadow · Neon Reflex · Beat Drop.
+준비 중(Soon): Merge Meadow · Beat Drop · Neon Reflex.
+
+### 디자인 v2 (2026-12-13)
+
+로비는 **게임이 먼저 보이는** 구조로 다시 만들었습니다 — 히어로에 신작의 실제 플레이 화면, 카드마다 그 게임의 오브젝트를 그린 16:10 썸네일(외부 이미지 0장), 장르 칩·BEST 배지·호버 애니메이션. 플레이어는 **다크 몰입 스테이지**에 상단 6개 컨트롤(홈·사운드·재시작·전체화면·닫기·BEST)과 하단 **Up next** 3종을 둡니다. 사운드 토글은 포털 값 하나로 4개 게임에 미러링됩니다.
+
+검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(8개 영역 70여 항목)와 `tools/qc_audit.py`로 자동 측정합니다. 현재 라이브 결과: **53/53 PASS · 콘솔/페이지 오류 0** ([QC_REPORT_002](QC_REPORT_002.md)).
 
 ### 2048 Blitz 설계 메모 — 3호의 손맛 기준
 
@@ -40,12 +47,17 @@ site/                        # 그대로 배포되는 정적 사이트 (의존�
 ├─ about.html privacy.html terms.html
 ├─ assets/legal.css
 └─ games/
+   ├─ neon-orbit/index.html      # 4호 · 리플렉스 (2026-12-13 v2 신작)
    ├─ stack-pulse/index.html     # 1호 · 리플렉스
    ├─ berry-perfect/index.html   # 2호 · 아케이드 (기존 quick-launch-game)
-   └─ 2048-blitz/index.html      # 3호 · 퍼즐 (2026-12-13 추가)
-pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 3종 인라인)
+   └─ 2048-blitz/index.html      # 3호 · 퍼즐
+assets/og.png                # 1200×630 공유 이미지
+robots.txt sitemap.xml       # 검색 크롤러용
+pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 4종 인라인)
 tools/build_single.py        # site/ → 미니앱 단일 파일 빌드
-tools/verify.py              # 헤드리스 검증 (데스크톱·모바일·단일파일·라이브)
+tools/qc_audit.py            # QC 체크리스트 자동 측정 (로컬·라이브)
+tools/shots.py               # 로비/플레이어/게임 스크린샷 일괄 촬영
+tools/verify.py              # 헤드리스 회귀 검증 (데스크톱·모바일·단일파일·라이브)
 tools/fonts.conf             # 이 컨테이너 전용 fontconfig (제품 코드와 무관)
 shots/                       # 검증 스크린샷과 결과(_report.txt)
 PORTAL_PLAN.md               # 기획서
@@ -76,6 +88,9 @@ python3 tools/build_single.py
 
 # 헤드리스 검증 — 데스크톱 1280×800, 모바일 390×844, 단일 파일
 python3 tools/verify.py
+
+# QC 체크리스트 자동 검수 (라이브 53개 체크)
+python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag final
 
 # 공개 배포 URL까지 실측 검증 (HTTP 200·게임 3종·법적 페이지 포함)
 python3 tools/verify.py --live https://popply-arcade.vercel.app

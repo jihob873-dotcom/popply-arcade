@@ -22,7 +22,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--cream);}
   body{
-    font-family:Pretendard,system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;
+    font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,'Helvetica Neue','Liberation Sans',Arial,sans-serif;
     color:var(--ink);
     -webkit-user-select:none;user-select:none;
     touch-action:manipulation;
@@ -47,7 +47,7 @@
   .hud-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
   .scorebox{display:flex;align-items:baseline;gap:8px;min-width:0;}
   #score{
-    font-family:'Jua',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    font-family:'Jua',Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Liberation Sans',Arial,sans-serif;
     font-size:34px;line-height:1;letter-spacing:-.5px;
     font-variant-numeric:tabular-nums;
     color:var(--ink);
@@ -217,6 +217,7 @@
   .pause-screen{background:rgba(251,250,247,.94);justify-content:center;align-items:center;gap:8px;}
   .pause-screen h2{font-family:'Jua',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:30px;margin:0 0 18px;color:var(--forest);}
   .pause-screen .btn{max-width:300px;}
+  .again-hint{margin-top:12px;text-align:center;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.02em;}
 
   /* toast */
   #toast{
@@ -290,6 +291,7 @@
         <button class="btn ghost" id="btnToShop">상점</button>
         <button class="btn ghost" id="btnHome">홈</button>
       </div>
+      <div class="again-hint" id="resHint">아무 곳이나 탭하면 다시 시작</div>
     </div>
   </div>
 
@@ -372,7 +374,7 @@ const L = {
     bought:'구매 완료!', tip:'빨간 순간에 탭!', early:'아직!', spoil:'늦었어요',
     bee:'꿀벌이 대신 땄어요',
     shopKicker:'업그레이드는 계속 남아요',
-    timeUp:'오늘 수확 끝!'
+    timeUp:'오늘 수확 끝!', againHint:'아무 곳이나 탭하면 다시 시작'
   },
   en:{
     title:'Berry<br>Perfect',
@@ -385,7 +387,7 @@ const L = {
     bought:'Upgraded!', tip:'Tap when it glows!', early:'Not yet', spoil:'Too late',
     bee:'The bee picked it',
     shopKicker:'Upgrades stay forever',
-    timeUp:'Day over!'
+    timeUp:'Day over!', againHint:'Tap anywhere to play again'
   }
 };
 let LANG = 'ko';
@@ -668,6 +670,14 @@ function endRun(){
   renderResult(gain, isBest);
   showScreen('result');
   SFX.go();
+  notifyParent(run.score, S.best);
+}
+function notifyParent(score, best){
+  try{
+    if(window.parent && window.parent !== window){
+      window.parent.postMessage({ source:'popply-game', type:'score', game:'berry-perfect', score:score, best:best }, '*');
+    }
+  }catch(e){}
 }
 function quitRun(){
   if(screen === 'pause') screen = 'play';
@@ -1413,6 +1423,7 @@ function applyLang(){
   document.getElementById('btnToShop').textContent = t('shop');
   document.getElementById('btnHome').textContent = t('home');
   document.getElementById('shopTitle').textContent = t('shop');
+  document.getElementById('resHint').textContent = t('againHint');
   document.getElementById('pauseTitle').textContent = t('pause');
   document.getElementById('btnResume').textContent = t('resume');
   document.getElementById('btnQuit').textContent = t('quit');
@@ -1504,7 +1515,12 @@ cv.addEventListener('pointerdown', function(e){
 
 document.getElementById('btnStart').addEventListener('click', ()=>{ if(HAS_AUDIO) ensureAudio(); startRun(); });
 document.getElementById('btnAgain').addEventListener('click', ()=>{ startRun(); });
+document.getElementById('scrResult').addEventListener('click', (e)=>{
+  if(e.target.closest('button')) return;
+  if(screen === 'result') startRun();
+});
 document.getElementById('btnHome').addEventListener('click', ()=>{
+  try{ if(window.parent && window.parent !== window) window.parent.postMessage({ source:'popply-game', type:'home', game:'berry-perfect' }, '*'); }catch(e){}
   screen = 'home'; buildHomeBeds(); refreshHome(); showScreen('home');
 });
 document.getElementById('btnToShop').addEventListener('click', ()=>{ prevScreen='result'; screen='shop'; renderShop(); showScreen('shop'); });
@@ -1554,11 +1570,28 @@ document.addEventListener('visibilitychange', ()=>{
 });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', ()=>{ setTimeout(resize, 120); });
+window.addEventListener('message', (e)=>{
+  const d = e.data;
+  if(!d || d.source !== 'popply') return;
+  if(d.type === 'lang' && L[d.lang]){
+    LANG = d.lang; lsSet(KEY.lang, LANG); applyLang();
+    if(screen === 'result' && run) renderResult(lastGain, run.score >= S.best);
+  }
+  if(d.type === 'mute' && typeof d.muted === 'boolean'){
+    muted = d.muted; lsSet(KEY.mute, muted ? '1' : '0');
+    document.getElementById('btnSound').textContent = muted ? '🔇' : '♪';
+  }
+  if(d.type === 'best' && typeof d.best === 'number' && d.best > S.best){
+    S.best = Math.round(d.best); lsSet(KEY.best, S.best); refreshHome();
+  }
+});
 
 /* =========================================================
    14. boot + loop
    ========================================================= */
 document.getElementById('btnSound').textContent = muted ? '🔇' : '♪';
+// inside the portal the top bar already has a sound toggle (kept in sync by postMessage)
+if(window.parent !== window) document.getElementById('btnSound').style.display = 'none';
 buildHomeBeds();
 resize();
 applyLang();

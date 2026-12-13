@@ -16,12 +16,12 @@
     --sun:#FFB020;
     --mint:#17BFA3;
     --line:#E9E4F4;
-    --display: ui-rounded, 'SF Pro Rounded', 'Pretendard', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --display: ui-rounded, 'SF Pro Rounded', 'Pretendard', 'Segoe UI', Roboto, 'Helvetica Neue', 'Liberation Sans', Arial, sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#F5F1FF;}
   body{
-    font-family:'Pretendard',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif;
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,'Helvetica Neue','Liberation Sans',Arial,sans-serif;
     color:var(--ink);-webkit-user-select:none;user-select:none;
     touch-action:none;overscroll-behavior:none;-webkit-font-smoothing:antialiased;
   }
@@ -969,6 +969,8 @@
     }catch(err){}
   });
   if(window.parent === window) $('homeBtn').style.display = 'none';
+  // inside the portal the top bar already has a sound toggle (kept in sync by postMessage)
+  if(window.parent !== window) $('sound').style.display = 'none';
 
   $('sound').addEventListener('click', function(e){
     e.stopPropagation();
@@ -998,6 +1000,9 @@
       S.best = Math.round(d.best); lsSet(KEY.best, S.best);
       bestAtStart = Math.max(bestAtStart, S.best);
       paintHud();
+    }
+    if(d.type === 'mute' && typeof d.muted === 'boolean' && d.muted !== muted){
+      setMute(d.muted);
     }
   });
 

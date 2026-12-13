@@ -441,13 +441,13 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_6_cards_3_live": d["cards"] == 6 and d["live_cards"] == 3,
-        "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 1,
-        "arcade_filter_2": d["filter_arcade_cards"] == 2,
+        "lobby_4_cards_all_live": d["cards"] == 4 and d["live_cards"] == 4,
+        "puzzle_filter_1": d["filter_puzzle_cards"] == 1 and d["filter_puzzle_live"] == 1,
+        "arcade_filter_1": d["filter_arcade_cards"] == 1,
         "search_en_blitz": d["search_blitz_cards"] == 1,
         "search_ko_berry": d["search_ko_berry_cards"] == 1,
         "search_ko_blitz": d["search_ko_blitz_cards"] == 1,
-        "hero_is_blitz": "2048" in d["hero_title"],
+        "hero_is_newest": "Neon" in d["hero_title"],
         "game1_stack_runs": d["sp_play_state"]["score"] > 0,
         "game1_best_saved": str(d["sp_best_after"]) == d["sp_best_chip"].replace(",", ""),
         "game2_berry_runs": d["bp_play_state"]["score"] > 0,
@@ -467,8 +467,8 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_3_games": sorted(report["runs"]["single"]["inline"]) ==
-            ["2048-blitz", "berry-perfect", "stack-pulse"],
+        "single_4_games": sorted(report["runs"]["single"]["inline"]) ==
+            ["2048-blitz", "berry-perfect", "neon-orbit", "stack-pulse"],
         "single_blitz_runs": report["runs"]["single"]["bl_play"]["score"] > 0,
         "single_bests_persist": report["runs"]["single"]["bests_after_reload"]["2048-blitz"] > 0,
     }

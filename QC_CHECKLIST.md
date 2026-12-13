@@ -1,0 +1,154 @@
+# Popply QC 검수 기준 (v1.0)
+
+> 대상: `work/arcade-portal` — 웹 포털 `https://popply-arcade.vercel.app` + 게임 4종 + 픽클 미니앱(`49baeb78-9f5b-4de5-bac3-a821bee1eef8`)
+> 작성: 2026-12-13 · 근거: 지호 님 지시("게임에 집중 · 웹 디자인 전면 개편 · 검수 항목을 만들어 지속적으로 키워줘")
+> 이 문서는 **선택 기준이 아니라 출시 게이트**다. 아래 기준을 만족하지 못하면 배포하지 않는다.
+
+---
+
+## 0. 운영 규칙
+
+| 항목 | 규칙 |
+|---|---|
+| 심각도 | **Blocker**(출시 불가) · **Major**(당일 수정) · **Minor**(다음 주) |
+| 판정 | 각 항목은 `PASS` / `FAIL` 두 가지로만 적는다. 애매하면 FAIL이다. |
+| 증거 | 모든 FAIL에는 수치·스크린샷 경로·재현 절차 중 최소 1개를 붙인다. |
+| 자동 측정 | `python3 tools/qc_audit.py --url <주소> --tag <회차>` → `shots/qc-<회차>.json`. 체크 ID가 이 문서의 ID와 1:1로 대응한다. |
+| 수동 측정 | 자동화가 못 잡는 항목(디자인 인상, 손맛, 3초 룰)은 스크린샷을 **직접 열어 보고** 판정하고, 판정 문장을 리포트에 남긴다. |
+| 회차 | 파일명 `QC_REPORT_<NNN>.md`. 새 검수는 이전 리포트의 FAIL이 모두 닫혔는지부터 확인한다. |
+| 릴리스 게이트 | Blocker 0 · Major 0 · 콘솔/페이지 오류 0 · 404 0 · 가로 스크롤 0 일 때만 `vercel deploy --prod`. |
+
+---
+
+## A. 비주얼 / 포털 디자인 (V)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| V-01 | 첫 화면 임팩트 | 390×844 첫 화면에 **플레이 가능한 진입점**이 1개 이상 보이고, 히어로가 화면 높이의 45%를 넘지 않는다 | `above_fold_play`, 스크린샷 육안 | Major |
+| V-02 | 히어로가 게임을 보여준다 | 히어로 아트가 해당 게임의 **실제 플레이 화면**(보드·타워·궤도 등)을 재현하고, 텍스트만 있는 카드가 아니다 | 스크린샷 육안 | Major |
+| V-03 | 썸네일 = 게임 화면 | 카드 썸네일마다 그래픽 요소 6개 이상, 게임의 실제 오브젝트(블록·베리·타일·행성)가 보이고, 단순 이모지/텍스트 박스가 아니다 | `thumbnails_have_art`, 육안 | Blocker |
+| V-04 | 썸네일 생동감 | 라이브 카드 썸네일에 CSS 애니메이션(움직이는 오브젝트) 1개 이상, `prefers-reduced-motion`에서 정지 | DOM `animationName` 검사, 육안 | Minor |
+| V-05 | 컬러 위계 | 배경/표면/본문/강조 4단이 구분되고, 강조색은 한 화면에 2계열 이하. 파스텔만으로 화면을 채우지 않는다 | 스크린샷 육안 | Major |
+| V-06 | 타이포 위계 | 제목 대비 본문 크기비 ≥ 1.6배, 본문 ≥ 14px(모바일 13px), 자간 -0.02em 이하의 큰 제목 1개 | DOM 폰트 크기 측정 | Major |
+| V-07 | 여백/정렬 | 카드 그리드 간격이 390에서 12~16px, 1440에서 16~24px로 일정. 카드 높이 편차 ±8px 이내 | 스크린샷·rect 측정 | Minor |
+| V-08 | 아케이드 톤 일관성 | 로비(밝은 톤)와 플레이 프레임(어두운 몰입 톤)이 **의도된 대비**로 읽히고, 중간에 어중간한 톤이 없다 | 스크린샷 육안 | Major |
+| V-09 | 호버/포커스 반응 | 데스크톱에서 카드 호버 시 4px 이내 부상 + 플레이 오버레이 표시, 120~260ms 이징 | DOM/육안 | Minor |
+| V-10 | 배지 위계 | NEW/HOT/BEST 배지가 겹치지 않고, 배지 3종 이하. '준비 중' 카드는 플레이 카드와 명확히 구분 | 스크린샷 육안 | Minor |
+| V-11 | 이미지 0장 원칙 | 외부 CDN·웹폰트·이미지 파일 요청 0 (아트는 인라인 SVG/CSS) | 네트워크 요청 목록 | Minor |
+| V-12 | 다크 모드 | `prefers-color-scheme: dark`에서 본문 대비 4.5:1 이상 유지(또는 명시적으로 라이트 고정 + `color-scheme: light`) | 육안·contrast 측정 | Minor |
+
+## B. 게임 플레이 & 손맛 (J)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| J-01 | 3초 룰 | 시작 후 3초 안에 (a) 조작법 한 줄, (b) 첫 입력 유도, (c) 조작 대상이 화면에 보인다 | 육안 + 스크린샷 | Blocker |
+| J-02 | 첫 입력까지 시간 | 카드 클릭 → 게임 시작 버튼 노출까지 1.5초 이내(로컬), 4초 이내(라이브) | `game_<id>_ready` | Major |
+| J-03 | 효과음 | 시작·핵심 성공·실패에 Web Audio 합성음이 있고, AudioContext가 실제로 생성된다 | `game_<id>_audio` + 육안/청취 | Blocker |
+| J-04 | 음소거 | 게임 안에서 1탭으로 음소거, 상태가 `localStorage`에 남고 재시작 후 유지 | 훅/수동 | Major |
+| J-05 | 시각 피드백 | 성공 시 파티클 또는 스케일 팝, 실패 시 화면 흔들림/플래시 중 1개 이상 | 육안 + 코드 확인 | Major |
+| J-06 | 콤보/연속 보상 | 연속 성공에 대한 가시적 보상(콤보 배지·음 상승·배율)이 있다 | 육안 | Major |
+| J-07 | 최고점 저장 | `localStorage[<prefix>.best]` + 포털 사본 `popply.best.<id>` 둘 다 갱신, 새로고침 후 카드 배지 유지 | 훅·새로고침 | Blocker |
+| J-08 | 재시작 1탭 | 결과 화면에서 **화면 아무 곳 1탭**으로 새 판 시작(버튼까지 2탭이면 FAIL) | `game_<id>_restart_one_tap` | Blocker |
+| J-09 | 조작 반응성 | 입력 지연 체감 0: 포인터다운 즉시 상태 변화, 스와이프는 125ms 애니메이션 중 다음 입력을 큐잉/플러시 | 육안·코드 확인 | Major |
+| J-10 | 3입력 지원 | 터치·마우스·키보드(스페이스/방향키) 모두 동작, 게임별 힌트 문구 표기 | 수동 | Major |
+| J-11 | 실패 이유 명시 | 끝났을 때 이유를 문장으로 보여준다(시간 종료/자리 없음/빗나감 등) | 육안 | Major |
+| J-12 | 한 판 길이 | 30초~2분. 5분 초과 세션 없음 | 수동 3판 | Minor |
+| J-13 | 한/영 | 게임 내 모든 UI 문구가 언어 토글을 따르고, 로비 언어와 어긋나지 않는다 | `game_<id>` lang 훅 | Major |
+
+## C. 기술 / 성능 / 오류 (T)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| T-01 | 콘솔 오류 | 로비·게임 4종·법적 페이지 콘솔 error 0 | `qc_audit` problems | Blocker |
+| T-02 | 페이지 오류 | uncaught exception 0 | 동일 | Blocker |
+| T-03 | 실패 요청 | 4xx/5xx, net::ERR 0 | 동일 | Blocker |
+| T-04 | 깨진 링크 | 사이트 내 `<a href>` 전부 HTTP 200 (외부 링크 제외) | 크롤 | Blocker |
+| T-05 | 가로 스크롤 | 360·390·768·1440에서 `scrollWidth ≤ innerWidth` | `no_hscroll_*` | Blocker |
+| T-06 | 게임 프레임 넘침 | iframe 안 게임 문서도 가로 넘침 0 | `game_<id>_no_hscroll` | Major |
+| T-07 | 무게 | 로비 HTML 100KB 이하, 전체 요청 500KB 이하, 요청 수 10개 이하 | `page_weight_*` | Minor |
+| T-08 | DOM 크기 | 로비 DOM 2,000 노드 이하 | `dom_nodes_*` | Minor |
+| T-09 | 반응 속도 | 로비 로드 1.5초 이내(로컬), 게임 로드 1.5초 이내 | perf 측정 | Major |
+| T-10 | 저장소 | 게임별 키 네임스페이스 분리(`sp.*`, `bp.*`, `bl.*`, `no.*`), 키 충돌 0 | 코드/DOM | Major |
+| T-11 | iframe 격리 | 게임 CSS/JS가 로비를 오염시키지 않음(로비 스타일 변화 0) | 육안 | Minor |
+| T-12 | 런타임 폴백 | 미니앱에서 `srcdoc` 미렌더 시 Blob 폴백 동작 | 수동(픽클) | Major |
+| T-13 | 리사이즈 | 창 회전/리사이즈 후 캔버스·레이아웃 재계산, 넘침 0 | 수동 | Major |
+
+## D. 수익화 / 운영 / 정책 (P)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| P-01 | 법적 페이지 | `about/privacy/terms` HTTP 200, 본문 400자 이상, 플레이스홀더 0 | `legal_*` | Blocker |
+| P-02 | 법적 링크 | 푸터에서 3개 모두 연결 | `legal_links_in_footer` | Major |
+| P-03 | 광고 방해 없음 | 플레이 프레임 안에 광고·팝업·외부 스크립트 0 (현재 광고 미탑재 유지) | 코드/네트워크 | Blocker |
+| P-04 | SEO 기본 | title 10~65자, description 50~170자, og:title/og:description/og:image, canonical | `meta_*`, `og_tags`, `canonical` | Major |
+| P-05 | 크롤러 파일 | `robots.txt` 200 + `sitemap.xml` 200(게임 URL 포함) | HTTP | Minor |
+| P-06 | 구조화 데이터 | JSON-LD 1개 이상(WebSite/ItemList) | DOM | Minor |
+| P-07 | 콘텐츠 두께 | 각 게임에 제목·설명·조작법·팁 텍스트가 페이지에 존재(캔버스뿐인 빈 페이지 금지) | 육안/DOM 텍스트 | Major |
+| P-08 | 언어 전환 | EN/KO 토글이 로비·카드·플레이어·게임까지 전파, `html[lang]` 갱신 | 수동 | Major |
+| P-09 | 공유 | 최고점 챌린지 딥링크(`#play=<id>&c=<n>`) 동작, 문구 표시 | `deep_link` | Minor |
+| P-10 | 개인정보 | 계정·쿠키·추적 스크립트 0, 저장은 localStorage만 | 코드 | Blocker |
+
+## E. 반응형 / 접근성 (R)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| R-01 | 터치 타깃 | 모든 버튼·링크 ≥ 40×40px (모바일), 주요 CTA ≥ 44px | `tap_targets_40` | Major |
+| R-02 | 명암비 | 본문 4.5:1, 큰 제목 3:1 이상 | `text_contrast_4_5` | Major |
+| R-03 | 라벨 | 아이콘 버튼에 aria-label/title, 이미지에 대체 텍스트 | `buttons_labeled` | Major |
+| R-04 | 포커스 | `:focus-visible` 스타일 존재, 키보드만으로 카드 진입/실행 가능 | `focus_visible_css` + 수동 | Major |
+| R-05 | 모션 최소화 | `prefers-reduced-motion`에서 애니메이션 정지 | `reduced_motion_css` | Minor |
+| R-06 | 키보드 단축키 | `/` 검색, `Esc` 닫기, `Space/Enter` 실행 | 수동 | Minor |
+| R-07 | 모바일 안전영역 | 노치/홈 인디케이터 침범 0 (`env(safe-area-inset-*)`) | 육안 | Minor |
+| R-08 | 확대/스크롤 | 게임 화면이 세로 스크롤 없이 한 화면에 들어오고, 핀치 확대를 막지 않는다(게임 캔버스 예외) | 수동 | Minor |
+
+## F. 카탈로그 / 콘텐츠 운영 (C)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| C-01 | 플레이 가능 수 | 라이브 4종 이상, '준비 중' 카드 수 ≤ 라이브 수 | `catalog_cards` | Blocker |
+| C-02 | 장르 필터 | All/Arcade/Reflex/Puzzle 모두 1종 이상 결과, 카운트 표시 | `genre_filters_work` | Major |
+| C-03 | 검색 | 영문·한글 제목 모두 검색됨(대소문자 무시) | `search_bilingual` | Major |
+| C-04 | 카드 정보 | 제목·한 줄 설명·장르·조작·예상 플레이 시간이 카드에 있다 | 육안 | Major |
+| C-05 | 최고점 배지 | 플레이 기록이 있는 카드에 BEST 배지가 보인다 | 육안/훅 | Major |
+| C-06 | 추천 동선 | 플레이어 하단에 다른 게임 바로가기 2개 이상 | `player_up_next` | Major |
+| C-07 | 첫 문장 품질 | 카드 설명이 잘리지 않고 2줄 이내로 완결 | 육안 | Minor |
+| C-08 | 브랜드 일관성 | 로고·이름·파비콘·테마컬러가 모든 페이지에서 동일 | 육안 | Minor |
+
+## G. 픽클 미니앱 (M)
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| M-01 | 단일 파일 | `pickle/popply-arcade.html`에 게임 4종 인라인, 외부 요청 0 | `single_has_4_games` | Blocker |
+| M-02 | 실행 | 미니앱에서 로비→4종 플레이 가능, 세로 넘침 없음 | `single_*` + 수동 | Blocker |
+| M-03 | 저장 유지 | 미니앱 재실행 후 최고점 유지 | 수동 | Major |
+| M-04 | 딥링크 없음 | `about/privacy/terms` 링크 숨김 처리(미니앱에 없는 페이지) | `#footLinks hidden` | Minor |
+| M-05 | 무음 | iPhone(iOS) `AudioContext` 부재 시 조용히 동작(예외 0) | 코드 확인 | Major |
+| M-06 | 크기 | 단일 파일 < 600KB | 파일 크기 | Minor |
+
+## H. 출시 절차 (릴리스 게이트)
+
+1. `python3 tools/qc_audit.py` (로컬) → FAIL 0
+2. 스크린샷 **직접 육안 검수** (모바일 390 / 데스크톱 1440 / 게임 4종 플레이 / 결과 화면)
+3. `python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag <회차>` → FAIL 0
+4. `mini-app update` 후 픽클 화면 확인
+5. `QC_REPORT_<NNN>.md` 작성 → FAIL 목록과 조치 기록
+6. 로컬 git 커밋 (푸시는 권한 확인 후)
+
+---
+
+## 부록 — 자동 체크 ID ↔ 스크립트 대응
+
+| 체크 ID | 스크립트 키 |
+|---|---|
+| V-01 | `above_fold_play` |
+| V-03 | `thumbnails_have_art` |
+| V-09 | `thumbnails_overlay` |
+| T-01~03 | `problems` (console_errors/page_errors/failed_requests) |
+| T-05 | `no_hscroll_360/390/768/1440` |
+| T-07/T-08 | `page_weight_under_500kb`, `dom_nodes_under_2000` |
+| P-01~02 | `legal_*`, `legal_links_in_footer` |
+| P-04 | `meta_title`, `meta_description`, `og_tags`, `canonical` |
+| R-01~05 | `tap_targets_40`, `text_contrast_4_5`, `buttons_labeled`, `focus_visible_css`, `reduced_motion_css` |
+| C-01~03, C-06 | `catalog_cards`, `genre_filters_work`, `search_bilingual`, `player_up_next` |
+| J-02/J-03/J-08 | `game_<id>_ready`, `game_<id>_audio`, `game_<id>_restart_one_tap` |
+| M-01~02 | `single_has_4_games`, `single_playable_cards`, `single_no_hscroll` |

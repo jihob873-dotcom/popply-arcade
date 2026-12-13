@@ -1,6 +1,6 @@
 # 포플리(Popply) — 글로벌 킬링타임 아케이드 웹 게임 포털 기획서
 
-> 버전 1.1 · 2026-12-13 · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
+> 버전 1.2 · 2026-12-13 (v2 전면 개편 · 게임 4종) · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
 > 라이브 **https://popply-arcade.vercel.app** · 저장소 **github.com/jihob873-dotcom/popply-arcade**
 > 산출물: 이 문서 · `site/`(정적 포털) · `pickle/popply-arcade.html`(미니앱 단일 파일) · `shots/`(검증 스크린샷)
 
@@ -124,6 +124,7 @@
 | 4 | Neon Reflex | 리플렉스 | 기획 | 번뜩이는 빛을 즉시 타격, 레벨이 오르면 2개·3개 동시 | 반응속도 기록 공유 |
 | 5 | Beat Drop | 아케이드/리듬 | 기획 | 3레인 비트 낙하, 판정 PERFECT/GOOD | 리듬감 있는 사운드, 일일 챌린지 곡 |
 | 6 | **2048 Blitz** (2048 블리츠) | 퍼즐 | **완성·탑재** (2026-12-13, 3호) | 60초 시계와 경쟁하는 슬라이드 병합 퍼즐. 합칠 때마다 시간이 늘어난다 | "한 번 더" 루프, 시간 벌기 손맛 |
+| 7 | **Neon Orbit** (네온 오비트) | 리플렉스 | **완성·탑재** (2026-12-13, 4호 · v2 신작) | 두 궤도를 탭으로 오가며 암석 회피. 10연속마다 완벽 회피 플래시 | 회피 콤보, 45초 런 |
 
 **선정 기준**: ① 첫 2초에 규칙이 보인다 ② 한 손·세로 화면 ③ 한 판 30초~2분 ④ 실패가 억울하지 않다(내 탓) ⑤ 사운드 없이도 성립, 있으면 좋다.
 
@@ -222,10 +223,11 @@ arcade-portal/
 │  ├─ about.html privacy.html terms.html
 │  ├─ assets/legal.css
 │  └─ games/
-│     ├─ stack-pulse/index.html    # 1호 · 신작 (33KB, 외부 요청 0)
-│     ├─ berry-perfect/index.html  # 2호 · 기존 quick-launch-game 복사본 (54KB)
+│     ├─ neon-orbit/index.html      # 4호 · 리플렉스 (30KB, 외부 요청 0)
+│     ├─ stack-pulse/index.html    # 1호 · 신작 (34KB, 외부 요청 0)
+│     ├─ berry-perfect/index.html  # 2호 · 기존 quick-launch-game 복사본 (55KB)
 │     └─ 2048-blitz/index.html      # 3호 · 퍼즐 (40KB)
-├─ pickle/popply-arcade.html  # 미니앱용 단일 파일 (게임 3종 인라인, 179KB)
+├─ pickle/popply-arcade.html  # 미니앱용 단일 파일 (게임 4종 인라인, 233KB)
 ├─ tools/build_single.py      # site → 단일 파일 빌드
 ├─ tools/verify.py            # 헤드리스 검증(데스크톱·모바일·단일파일)
 ├─ shots/                     # 검증 스크린샷
