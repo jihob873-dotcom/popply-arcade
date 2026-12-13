@@ -32,10 +32,11 @@
 |---|---|---|
 | 정책·SEO | HTTP 200, title 31자, description 132자, og:title/desc/image, canonical, h1 1개, lang/viewport, 법적 3페이지 200(2.4~3.2천 자), 푸터 링크 3종 | **전부 PASS** |
 | 레이아웃 | 360·390·768·1440 가로 넘침 0, above-the-fold에 Play CTA 노출(390: y=518) | **PASS** |
-| 카탈로그 | 카드 6(플레이 4 + 준비 3… 실제 4+3=7 아님, 카드 4 + Soon 3), 장르 필터 all=4/reflex=2/puzzle=1/arcade=1, 한·영 검색 1건씩, 썸네일 4종 모두 그래픽 요소 ≥6 | **PASS** |
+| 카탈로그 | 플레이 카드 4 + '작업 중' 타일 3, 장르 필터 all=4/reflex=2/puzzle=1/arcade=1, 한·영 검색 1건씩, 썸네일 4종 모두 그래픽 요소 ≥6 | **PASS** |
 | 접근성 | 버튼 라벨 누락 0, 40px 미만 0, `:focus-visible` 존재, reduced-motion 존재, 본문 대비 4.5:1 이상(본문 8.31, 카드 8.31, 푸터 7.48) | **PASS** |
 | 성능 | 로비 HTML 68KB, DOM 519노드, 요청 1건(외부 요청 0) | **PASS** |
 | 게임 4종 | 각 게임 로드 42~172ms, 시작 상태 `play`, 오디오 컨텍스트 생성 1, 재시작 1탭, iframe 가로 넘침 0 | **PASS** |
+| 사운드 동기화 | 포털 토글 → 4게임 `*.mute` 키 `1` 기록 + `postMessage` 수신으로 게임 내부 `muted` 전환 확인(NO·SP·BL 훅 실측, BP는 키·코드 경로 확인) | **PASS** |
 | 플레이어 | 홈/사운드/재시작/풀스크린/닫기 + Up next 3종 | **PASS** |
 | 미니앱 단일 파일 | 4종 인라인, 390에서 넘침 0, 플레이 카드 4 | **PASS** |
 | 오류 | 콘솔 error 0 · uncaught 0 · 실패 요청 0 | **PASS** |
