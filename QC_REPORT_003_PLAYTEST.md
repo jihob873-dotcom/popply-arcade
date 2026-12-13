@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 검수일 | 2026-12-13 (v3 빌드) |
+| 검수일 | 2026-12-13~14 (v3 빌드) |
 | 대상 | 로컬 `work/arcade-portal/site` · 라이브 **https://popply-arcade.vercel.app** · 픽클 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` |
 | 기준 | [`QC_CHECKLIST.md`](QC_CHECKLIST.md) v1.1 — 기존 A~G + **PT(실제 플레이테스트) 10항목** + **S(스테이지 진행/곡선) 10항목** |
 | 도구 | `tools/playtest.py`(실제 입력) · `tools/qc_audit.py` · `tools/verify.py` · `playtest.py --static` |
