@@ -81,8 +81,8 @@ GAMES = [
     dict(
         slug="berry-perfect",
         title="Berry Perfect — timing harvest game | Popply",
-        desc="A 90-second timing game: harvest each berry at peak ripeness, keep the combo alive, and "
-             "spend coins on slower ripening and extra beds. Early is a waste, late breaks the combo.",
+        desc="A 90-second timing game: pick each berry at peak ripeness, keep the combo, and spend "
+             "coins on slower ripening and extra beds. Early is wasted, late breaks it.",
         og_title="Berry Perfect — pick every berry at the reddest moment",
         og_desc="Beds ripen one by one under a moving ripeness bar. Too early and you lose the berry, "
                 "too late and the combo resets.",

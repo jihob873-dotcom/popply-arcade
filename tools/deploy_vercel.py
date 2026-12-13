@@ -92,6 +92,10 @@ def main() -> int:
         "name": name,
         "project": project,
         "target": "production",
+        # A plain file deployment does not get the /_vercel/insights/* routes that
+        # Web Analytics needs; running the static builder does, so keep "builds".
+        "version": 2,
+        "builds": [{"src": "**/*", "use": "@vercel/static"}],
         "files": [
             {"file": rel, "data": base64.b64encode(raw).decode("ascii"), "encoding": "base64"}
             for rel, raw in bundle
