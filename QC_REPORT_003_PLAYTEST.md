@@ -6,7 +6,7 @@
 | 대상 | 로컬 `work/arcade-portal/site` · 라이브 **https://popply-arcade.vercel.app** · 픽클 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` |
 | 기준 | [`QC_CHECKLIST.md`](QC_CHECKLIST.md) v1.1 — 기존 A~G + **PT(실제 플레이테스트) 10항목** + **S(스테이지 진행/곡선) 10항목** |
 | 도구 | `tools/playtest.py`(실제 입력) · `tools/qc_audit.py` · `tools/verify.py` · `playtest.py --static` |
-| 증거 | `shots/playtest-base-*.json`(수정 전) · `shots/playtest-final-a/b/c.json`, `shots/playtest-live3.json`(수정 후) · `shots/qc-final3.json`, `qc-live3.json` · `shots/v3-*.png` |
+| 증거 | `shots/playtest-base-*.json`(수정 전) · `shots/playtest-final-a/b/d.json`, `shots/playtest-live4.json`(수정 후) · `shots/qc-final4.json`, `qc-live4.json` · `shots/v3-*.png` |
 | 결론 | **실제 플레이 blocker 0 · major 0 · minor 0** (5종, 데스크톱 1440×960 + 모바일 390×844) · QC 63/63 · verify 37/37(라이브) · 스테이지 1→2→3 실제 클리어 |
 
 ---
@@ -56,7 +56,7 @@
 | Berry Perfect | 점수 238~526 · PERFECT 2~4 · 콤보 2~4 · 일시정지/재개 정상 · 60초 소진 후 결과 | 입력→DOM 18~20ms |
 | 2048 Blitz | 드래그 12회=이동 12·합체 7 · 방향키 6회 추가 이동 · Time's up 결과 · 재시작 1탭 | 125ms 애니메이션 중 연속 스와이프 2/2 반영 |
 | Neon Orbit | 회피 13 · 점수 26 · 연속 13 · 실제 충돌(da≈0.0)로 종료 · 1탭 재시작 | 탭→레인 전환 즉시 |
-| Core Breaker | 1→2→3스테이지 전부 클리어 · **전부 3별** · 점수 1,330/1,552/1,642 · 맵에서 재도전 · 일시정지/재개 | 1: 8.5초, 2: 20.0초, 3: 12.7초 |
+| Core Breaker | 1→2→3스테이지 전부 클리어 · **전부 3별** · 점수 1,330/1,552/1,642 · 맵에서 재도전 · 일시정지/재개 | 1: 8.6~18.4초, 2: 12.7~18.2초, 3: 8.7~14.8초(실행 변동) |
 
 - 5종 모두 **콘솔 오류 0 · 페이지 오류 0**.
 - 포털 사운드 토글 1탭 → 게임 내부 `muted` + `*.mute` 키 동시 반영(Stack 실측).
@@ -66,9 +66,9 @@
 
 | 스테이지 | 블록 수 | 공 속도(1120px 프레임) | 클리어 | 별 |
 |---|---|---|---|---|
-| 1 First Spark | 3 | 492 px/s | 8.5초 | ★★★ |
-| 2 Two Lines | 6 | 526 px/s | 20.0초 | ★★★ |
-| 3 Cross Bar | 8 | 561 px/s | 12.7초 | ★★★ |
+| 1 First Spark | 3 | 492 px/s | 8.6~18.4초 | ★★★ |
+| 2 Two Lines | 4 | 526 px/s | 12.7~18.2초 | ★★★ |
+| 3 Wide Bar | 5 | 561 px/s | 8.7~14.8초 | ★★★ |
 | 13 Steel Cage | 8+강철 8 | 621 px/s | 45초 이내 클리어 | ★★★ |
 | 17 Drift Wall | 16(흐르는 2줄) | 649 px/s | 45초 이내 클리어 | ★★★ |
 | 24 The Core | 22+강철 8, 제한 80초 | 1,112 px/s(0.99화면/s) | 48초(31.6초 남김) | ★★★ |
@@ -96,11 +96,11 @@
 | 게이트 | 명령 | 결과 |
 |---|---|---|
 | QC (로컬) | `python3 tools/qc_audit.py --tag final` | **63/63 PASS**, 문제 0 (`shots/qc-final.json`) |
-| QC (라이브) | `python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag live` | **63/63 PASS**, 문제 0 (`shots/qc-live3.json`) |
+| QC (라이브) | `python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag live` | **63/63 PASS**, 문제 0 (`shots/qc-live4.json`) |
 | 회귀 (로컬) | `python3 tools/verify.py` | **32/32** |
 | 회귀 (라이브) | `python3 tools/verify.py --live ...` | **37/37** (`live_lobby_5_live`, `live_4_games_run`, `core_*` 포함) |
-| 실제 플레이 | `python3 tools/playtest.py --tag final` (분할 실행) | **blocker 0 / major 0 / minor 0** (`shots/playtest-final-a/b/c.json`) |
-| 실제 플레이 (라이브) | `python3 tools/playtest.py --url ... --tag live --games core-breaker` | **0 / 0 / 0** (`shots/playtest-live3.json`) |
+| 실제 플레이 | `python3 tools/playtest.py --tag final` (분할 실행) | **blocker 0 / major 0 / minor 0** (`shots/playtest-final-a/b/d.json`) |
+| 실제 플레이 (라이브) | `python3 tools/playtest.py --url ... --tag live --games core-breaker` | **0 / 0 / 0** (`shots/playtest-live4.json`) |
 | 스테이지 정적 | `python3 tools/playtest.py --static` | 24스테이지, 강철에 가려진 블록 0, 기믹 5종 존재 |
 
 ---

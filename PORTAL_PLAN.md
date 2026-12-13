@@ -100,7 +100,7 @@
 ### 3-1b. 스테이지 게임 5호 설계 메모 — Core Breaker
 
 - **캠페인 구조**: `STAGES[24]`. 행 문자열 8칸(`1/2/3` HP, `S` 강철, `.` 빈칸)로 블록 배치를 정의하고, 스테이지별 `spd`(공 배속)·`pw`(패들 폭)·`drift`(흐르는 줄)·`time`(제한 시간)을 조정한다.
-- **난이도 곡선(실측)**: 1스테이지 3블록·공 492px/s → 3스테이지 8블록·561px/s → 24스테이지 22블록+강철 8·공 0.99화면/s·패들 14%·제한 80초. 1~3스테이지는 실제 조작으로 8.5s·20.0s·12.7s 클리어(전부 3별).
+- **난이도 곡선(실측)**: 1스테이지 3블록·공 492px/s → 3스테이지 5블록·561px/s → 24스테이지 22블록+강철 8·공 0.99화면/s·패들 14%·제한 80초. 1~3스테이지는 실제 조작으로 약 9~18초(실행 변동, 최단 8.6초) 클리어(전부 3별).
 - **별**: 목숨 0손실=3, 1손실=2, 그 외=1. `cb.progress`에 `{unlocked, stars}` JSON, 포털 사본 `popply.stars/cleared/unlocked/cbprogress` + `restore` 메시지로 웹뷰 저장 소실에도 별 유지.
 - **손맛**: 드래그/탭/←→·스페이스, 4단 서브스텝 충돌, 패들 위치 기반 반사각(±58°), 체인 콤보, 파티클·화면 흔들림·스테이지 클리어 팡파르, Web Audio 합성음.
 - **스테이지 맵**: 24타일 4/6/8열 반응형, 잠금·별·현재 스테이지 강조, 아무 타일이나 눌러 재도전.
@@ -377,10 +377,10 @@ python3 tools/verify.py --live https://popply-arcade.vercel.app
 |---|---|
 | 게임 5호 제작 | `site/games/core-breaker/index.html` (63KB, 외부 요청 0) — 24스테이지, 별 1~3, 스테이지 맵, 다음 스테이지 1탭 |
 | 포털 v3 | 나의 아케이드 밴드(별/클리어/기록/업적), 모드 카드·난이도·상세 시트, 업적 8종, 플레이어 미션·키캡·스테이지 칩 |
-| 실제 플레이 검수 | `tools/playtest.py` — 5종 실제 마우스/키보드/터치, 1→2→3스테이지 8.5s·20.0s·12.7s 전부 3별, blocker 0 · major 0 (`shots/playtest-*.json`) |
-| QC | 로컬·라이브 **63/63 PASS**, 콘솔/페이지/요청 오류 0 (`shots/qc-final.json`, `shots/qc-live.json`) |
+| 실제 플레이 검수 | `tools/playtest.py` — 5종 실제 마우스/키보드/터치, 1→2→3스테이지 약 9~18초(실행 변동) 전부 3별, blocker 0 · major 0 (`shots/playtest-*.json`) |
+| QC | 로컬·라이브 **63/63 PASS**, 콘솔/페이지/요청 오류 0 (`shots/qc-final4.json`, `shots/qc-live4.json`) |
 | 회귀 | `verify.py --live` **37/37**, 단일 파일 5종·스테이지 진행 저장 포함 |
 | 스테이지 정적 검사 | 24스테이지 × 8칸, 강철에 가려진 파괴 블록 0, 기믹(2/3HP·강철·흐르는 줄·제한 시간) 존재 |
 | 미니앱 | `pickle/popply-arcade.html` 337KB (5종 인라인) → `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 업데이트 |
-| 배포 | Vercel 프로덕션 배포 `dpl_FiFT9tjX5Bdx45suxwUL1HaFD5ik` → https://popply-arcade.vercel.app |
+| 배포 | Vercel 프로덕션 배포 `dpl_4wVQJ38EsUaqf2S3kZ7qqbnxNESe` → https://popply-arcade.vercel.app |
 | 스크린샷 | `shots/v3-desktop-lobby.png`, `v3-mobile-lobby.png`, `v3-game5-stage.png`, `v3-game5-clear.png`, `v3-game5-map.png`, `v3-detail.png` |
