@@ -4,7 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
 <meta name="theme-color" content="#F5F1FF">
-<title>2048 Blitz — Popply</title>
+<title>2048 Blitz — 60-second merge sprint | Popply</title>
+<!-- POPPLY_SEO -->
+<meta name="description" content="The 4x4 merge puzzle on a 60-second clock: every merge adds time in proportion to the tile you made, and the run ends when the clock or the board runs out.">
+<link rel="canonical" href="https://popply-arcade.vercel.app/games/2048-blitz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Popply">
+<meta property="og:title" content="2048 Blitz — 2048 against a 60-second clock">
+<meta property="og:description" content="A big merge buys a long breath. Slide, merge, and keep the clock alive as long as you can.">
+<meta property="og:url" content="https://popply-arcade.vercel.app/games/2048-blitz/">
+<meta property="og:image" content="https://popply-arcade.vercel.app/assets/og-2048-blitz.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="2048 Blitz — 2048 against a 60-second clock">
+<meta name="twitter:description" content="A big merge buys a long breath. Slide, merge, and keep the clock alive as long as you can.">
+<meta name="twitter:image" content="https://popply-arcade.vercel.app/assets/og-2048-blitz.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"2048 Blitz","alternateName":"2048 블리츠","url":"https://popply-arcade.vercel.app/games/2048-blitz/","description":"The 4x4 merge puzzle on a 60-second clock: every merge adds time in proportion to the tile you made, and the run ends when the clock or the board runs out.","genre":"Puzzle","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (runs in a web browser)","playMode":"SinglePlayer","inLanguage":["en","ko"],"isAccessibleForFree":true,"image":"https://popply-arcade.vercel.app/assets/og-2048-blitz.png","publisher":{"@type":"Organization","name":"Popply","url":"https://popply-arcade.vercel.app/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"isPartOf":{"@type":"WebSite","name":"Popply","url":"https://popply-arcade.vercel.app/"}}
+</script>
+<!-- /POPPLY_SEO -->
 <style>
   :root{
     --ink:#14122B;
@@ -280,6 +301,22 @@
     *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
   }
 </style>
+<!-- POPPLY_ANALYTICS -->
+<script>
+/* Vercel Web Analytics (free on Hobby). Skipped on local/file origins so the
+   QC and playtest runs never take a 404 on /_vercel/insights/script.js. */
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+(function () {
+  var h = location.hostname;
+  if (location.protocol === 'file:' || !h || h === 'localhost' || h === '127.0.0.1' ||
+      h === '0.0.0.0' || h === '[::1]') return;
+  var s = document.createElement('script');
+  s.src = '/_vercel/insights/script.js';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /POPPLY_ANALYTICS -->
 </head>
 <body>
 <div id="app">

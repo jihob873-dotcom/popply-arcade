@@ -33,7 +33,9 @@ def main() -> int:
         if not path.exists():
             print(f"missing game: {path}", file=sys.stderr)
             return 1
-        sources[gid] = path.read_text(encoding="utf-8")
+        # each game document is inlined verbatim: drop its analytics block too
+        sources[gid] = re.sub(r"<!-- POPPLY_ANALYTICS -->.*?<!-- /POPPLY_ANALYTICS -->\n?",
+                              "", path.read_text(encoding="utf-8"), count=1, flags=re.S)
 
     # JSON is valid JS; escaping "</" keeps the HTML parser from closing our <script>.
     blob = json.dumps(sources, ensure_ascii=False).replace("</", "<\\/")
@@ -50,6 +52,9 @@ def main() -> int:
         "</script>\n\n" + marker
     )
     html = index.replace(marker, inject, 1)
+
+    # the mini-app is not served from Vercel: /_vercel/insights/script.js would only 404
+    html = re.sub(r"<!-- POPPLY_ANALYTICS -->.*?<!-- /POPPLY_ANALYTICS -->\n?", "", html, count=1, flags=re.S)
 
     # the mini-app has no sibling pages: drop the legal links instead of leaving dead <a>
     html = re.sub(

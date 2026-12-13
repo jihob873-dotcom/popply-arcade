@@ -4,7 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
 <meta name="theme-color" content="#0A0B12">
-<title>Neon Orbit — Popply</title>
+<title>Neon Orbit — one-tap orbit dodger | Popply</title>
+<!-- POPPLY_SEO -->
+<meta name="description" content="A one-tap endless dodger: hop between two orbits around a glowing core, slip past the rocks on both lanes, and see how long you last before one touches you.">
+<link rel="canonical" href="https://popply-arcade.vercel.app/games/neon-orbit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Popply">
+<meta property="og:title" content="Neon Orbit — one tap, two orbits, no second chances">
+<meta property="og:description" content="Tap to switch orbit. Every dodge is a point, every tenth dodge is a perfect run flash, and the lanes speed up the longer you survive.">
+<meta property="og:url" content="https://popply-arcade.vercel.app/games/neon-orbit/">
+<meta property="og:image" content="https://popply-arcade.vercel.app/assets/og-neon-orbit.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neon Orbit — one tap, two orbits, no second chances">
+<meta name="twitter:description" content="Tap to switch orbit. Every dodge is a point, every tenth dodge is a perfect run flash, and the lanes speed up the longer you survive.">
+<meta name="twitter:image" content="https://popply-arcade.vercel.app/assets/og-neon-orbit.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"Neon Orbit","alternateName":"네온 오비트","url":"https://popply-arcade.vercel.app/games/neon-orbit/","description":"A one-tap endless dodger: hop between two orbits around a glowing core, slip past the rocks on both lanes, and see how long you last before one touches you.","genre":"Reflex / Endless","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (runs in a web browser)","playMode":"SinglePlayer","inLanguage":["en","ko"],"isAccessibleForFree":true,"image":"https://popply-arcade.vercel.app/assets/og-neon-orbit.png","publisher":{"@type":"Organization","name":"Popply","url":"https://popply-arcade.vercel.app/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"isPartOf":{"@type":"WebSite","name":"Popply","url":"https://popply-arcade.vercel.app/"}}
+</script>
+<!-- /POPPLY_SEO -->
 <style>
   :root{
     --ink:#F2F1F7;
@@ -84,6 +105,22 @@
   .foot{margin-top:14px;font-size:10.5px;color:#6F6C86;}
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;}
 </style>
+<!-- POPPLY_ANALYTICS -->
+<script>
+/* Vercel Web Analytics (free on Hobby). Skipped on local/file origins so the
+   QC and playtest runs never take a 404 on /_vercel/insights/script.js. */
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+(function () {
+  var h = location.hostname;
+  if (location.protocol === 'file:' || !h || h === 'localhost' || h === '127.0.0.1' ||
+      h === '0.0.0.0' || h === '[::1]') return;
+  var s = document.createElement('script');
+  s.src = '/_vercel/insights/script.js';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /POPPLY_ANALYTICS -->
 </head>
 <body>
 <div id="app">
