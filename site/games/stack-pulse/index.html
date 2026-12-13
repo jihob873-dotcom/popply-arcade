@@ -369,6 +369,12 @@
 
   function topBlock(){ return blocks[blocks.length - 1]; }
 
+  // sweet spot: ~80ms of travel even on the narrowest blocks, visible on the target row
+  function perfectTol(){
+    var top = topBlock();
+    return Math.max(4, Math.min(16 * U, top.w * 0.075));
+  }
+
   function spawnMover(dir){
     var top = topBlock();
     var speed = Math.min(FW * 1.15, FW * 0.55 + level * FW * 0.015);
@@ -448,7 +454,7 @@
 
     var prevDir = mover.dir;
     var off = Math.abs(mover.x - top.x);
-    var perfect = off <= Math.max(2.5, 4.2 * U);
+    var perfect = off <= perfectTol();
     var placedW = perfect ? top.w : overlap;
     var placedX = perfect ? top.x : left;
 
@@ -776,6 +782,18 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = '#14122B';
       roundRect(top.x + 1, mY + 1, top.w - 2, BH - 2, Math.min(9*U, BH/2));
+      ctx.stroke();
+      ctx.restore();
+
+      // the perfect band, drawn where the block has to land
+      var tol = perfectTol();
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,176,32,.26)';
+      roundRect(top.x + top.w/2 - tol, mY + 2, tol*2, BH - 4, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,176,32,.75)';
+      ctx.lineWidth = 1.2;
+      roundRect(top.x + top.w/2 - tol, mY + 2, tol*2, BH - 4, 4);
       ctx.stroke();
       ctx.restore();
 

@@ -63,7 +63,7 @@
   #mult.hot{background:var(--gold);}
   .hud-right{display:flex;gap:8px;pointer-events:auto;}
   .iconbtn{
-    width:38px;height:38px;border-radius:999px;border:1px solid var(--line);
+    width:40px;height:40px;border-radius:999px;border:1px solid var(--line);
     background:rgba(255,255,255,.85);color:var(--forest);
     font-size:15px;font-weight:700;display:grid;place-items:center;
     cursor:pointer;padding:0;line-height:1;
@@ -636,7 +636,9 @@ function bedCount(){
    8. run flow
    ========================================================= */
 function buildHomeBeds(){ buildBeds(Math.min(6, bedCount()), true); }
+var bestAtRunStart = 0;
 function startRun(){
+  bestAtRunStart = S.best;
   buildBeds(bedCount(), false);
   run = {
     score:0, combo:0, maxCombo:0, elapsed:0, left:CFG.baseTime + S.up.time*CFG.timePerLevel,
@@ -663,7 +665,7 @@ function endRun(){
   lastGain = gain;
   S.coins += gain;
   S.runs += 1;
-  const isBest = run.score > S.best;
+  const isBest = run.score > bestAtRunStart;
   if(isBest) S.best = run.score;
   lsSet(KEY.coins, S.coins); lsSet(KEY.runs, S.runs); lsSet(KEY.best, S.best);
   hud.classList.remove('on');
@@ -772,7 +774,11 @@ function tapBed(b){
 }
 
 function basketPos(){ return { x: W/2, y: H - 74 }; }
+function syncBest(){
+  if(run && run.score > S.best){ S.best = run.score; lsSet(KEY.best, S.best); }
+}
 function harvest(b){
+  syncBest();
   b.t = -0.08;
   resetBedCycle(b);
   b.t = -0.08;

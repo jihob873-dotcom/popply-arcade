@@ -18,6 +18,7 @@ SITE = ROOT / "site"
 OUT = ROOT / "pickle" / "popply-arcade.html"
 
 GAMES = [
+    ("core-breaker", SITE / "games" / "core-breaker" / "index.html"),
     ("neon-orbit", SITE / "games" / "neon-orbit" / "index.html"),
     ("stack-pulse", SITE / "games" / "stack-pulse" / "index.html"),
     ("berry-perfect", SITE / "games" / "berry-perfect" / "index.html"),

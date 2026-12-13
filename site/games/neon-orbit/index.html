@@ -432,7 +432,9 @@
         var r = rocks[i];
         r.rot += r.spin * dt;
         var d = angle - r.a;
-        if(d >= 0 && d < 0.42){
+        // the crash window follows the rock's drawn size: no invisible 24° tail behind it
+        var hitWin = 0.045 + (r.size / Math.max(40, radiusOf(r.lane)));
+        if(d >= -0.02 && d < hitWin){
           var px = CX + Math.cos(r.a) * radiusOf(r.lane);
           var py = CY + Math.sin(r.a) * radiusOf(r.lane);
           if(r.lane === lane){

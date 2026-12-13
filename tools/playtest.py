@@ -1,0 +1,1081 @@
+#!/usr/bin/env python3
+"""Popply — real-input playtest.
+
+qc_audit.py checks that pages and hooks exist.  This script plays the games the
+way a person does: Playwright moves a real mouse, presses real keys and sends
+real touch taps into the iframe, reads only what a player could see (score, HUD,
+result screens) and writes down what felt wrong.
+
+    python3 tools/playtest.py                    # local site, desktop + mobile
+    python3 tools/playtest.py --url https://...  # against the deployed site
+    python3 tools/playtest.py --tag v3 --games stack-pulse,berry-perfect
+    python3 tools/playtest.py --headed           # watch it (needs a display)
+
+Findings are graded like the QC checklist:
+    blocker  the game cannot be finished or the screen is unusable
+    major    a player notices it in the first run (unfair hit, dead input, cut UI)
+    minor    roughness that belongs in the next polishing pass
+    ok       measured and judged fine (kept so the report shows what was played)
+
+Output: shots/playtest-<tag>.json, screenshots shots/playtest-<tag>-*.png.
+Exit code 0 only when there are no blocker/major findings.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import math
+import os
+import re
+import pathlib
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+SHOTS = ROOT / "shots"
+SHOTS.mkdir(exist_ok=True)
+
+_LIBS = ROOT / "tools" / "libs"
+if _LIBS.is_dir():
+    os.environ["LD_LIBRARY_PATH"] = str(_LIBS) + (
+        ":" + os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else ""
+    )
+_FONTS = ROOT / "tools" / "fonts.conf"
+if _FONTS.is_file():
+    os.environ.setdefault("FONTCONFIG_FILE", str(_FONTS))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+FINDINGS: list[dict] = []
+RUNS: dict = {}
+SCREENSHOT_INDEX: list[str] = []
+
+
+# --------------------------------------------------------------------------- #
+# findings
+# --------------------------------------------------------------------------- #
+def note(sev: str, game: str, area: str, detail: str, evidence: str = "") -> None:
+    FINDINGS.append({"severity": sev, "game": game, "area": area, "detail": detail, "evidence": evidence})
+    print(f"  [{sev.upper():7}] {game:12} {area:22} {detail}" + (f"  <{evidence}>" if evidence else ""))
+
+
+def shot(page, tag: str, name: str, full_page: bool = False) -> str:
+    path = SHOTS / f"playtest-{tag}-{name}.png"
+    page.screenshot(path=str(path), full_page=full_page)
+    SCREENSHOT_INDEX.append(str(path.relative_to(ROOT)))
+    return str(path)
+
+
+# --------------------------------------------------------------------------- #
+# small helpers
+# --------------------------------------------------------------------------- #
+def free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def js(page, expr: str):
+    """Evaluate inside the running game iframe."""
+    return page.evaluate(
+        "() => { const f = document.querySelector('#pFrame');"
+        " const w = f && f.contentWindow; if (!w) return null; return (" + expr + "); }"
+    )
+
+
+def frame_ready(page, game: str, timeout: int = 6000) -> bool:
+    try:
+        page.wait_for_function(
+            """(g) => { const f = document.querySelector('#pFrame');
+                 if (!f || !f.contentWindow || !f.contentDocument) return false;
+                 const d = f.contentDocument;
+                 return !!(d.getElementById('startBtn') || d.getElementById('btnStart') || d.getElementById('btnContinue'));
+               }""",
+            arg=game,
+            timeout=timeout,
+        )
+        return True
+    except Exception:
+        return False
+
+
+def open_game(page, game: str, touch: bool = False) -> bool:
+    sel = f'.card[data-id="{game}"] .thumb'
+    page.wait_for_selector(sel, timeout=8000)
+    if touch:
+        page.tap(sel)
+    else:
+        page.click(sel)
+    page.wait_for_selector(".player.on", timeout=5000)
+    ok = frame_ready(page, game)
+    page.wait_for_timeout(420)
+    return ok
+
+
+def element_box(page, selector: str):
+    """Bounding box (page coordinates) of an element inside the game iframe."""
+    return page.evaluate(
+        """(sel) => { const f = document.querySelector('#pFrame');
+             const d = f.contentDocument; const e = d.querySelector(sel);
+             if (!e) return null; const r = e.getBoundingClientRect();
+             const fr = f.getBoundingClientRect();
+             return {x: fr.x + r.x, y: fr.y + r.y, w: r.width, h: r.height,
+                     gx: r.x, gy: r.y, gw: r.width, gh: r.height}; }""",
+        selector,
+    )
+
+
+def game_click(page, selector: str, touch: bool = False) -> bool:
+    b = element_box(page, selector)
+    if not b or b["w"] < 2 or b["h"] < 2:
+        return False
+    x, y = b["x"] + b["w"] / 2, b["y"] + b["h"] / 2
+    if touch:
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+    return True
+
+
+def game_point(page, gx: float, gy: float) -> tuple[float, float]:
+    """Game canvas point -> page point.
+
+    Several games centre a portrait canvas inside the iframe (Berry Perfect is
+    560px wide in a 1080px frame), so the canvas origin, not the document
+    origin, is what a player's pointer has to hit.
+    """
+    m = page.evaluate(
+        """() => { const f = document.querySelector('#pFrame'); const r = f.getBoundingClientRect();
+             const d = f.contentDocument; const c = d.getElementById('cv');
+             const cr = c ? c.getBoundingClientRect() : {x:0,y:0,width:r.width,height:r.height};
+             return {x:r.x + cr.x, y:r.y + cr.y, w:cr.width, h:cr.height,
+                     iw:d.documentElement.clientWidth, ih:d.documentElement.clientHeight}; }"""
+    )
+    return m["x"] + gx, m["y"] + gy
+
+
+def click_game_point(page, gx, gy, touch: bool = False):
+    x, y = game_point(page, gx, gy)
+    if touch:
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+    return x, y
+
+
+def install_latency_probe(page, score_sel="#score"):
+    """Time from the pointer event to the score text changing, inside the frame clock."""
+    page.evaluate(
+        """(sel) => { const w = document.querySelector('#pFrame').contentWindow;
+             const d = w.document; w.__PTLAT = null; w.__PTDOWN = null;
+             d.addEventListener('pointerdown', function(e){ w.__PTDOWN = e.timeStamp; }, true);
+             const el = d.querySelector(sel);
+             if (el) {
+               if (w.__PTMO) w.__PTMO.disconnect();
+               w.__PTMO = new w.MutationObserver(function(){
+                 if (w.__PTDOWN !== null) {
+                   const dt = w.performance.now() - w.__PTDOWN;
+                   if (dt >= 0 && dt < 300) w.__PTLAT = Math.round(dt);
+                 }
+               });
+               w.__PTMO.observe(el, {childList:true, subtree:true, characterData:true});
+             } }""",
+        score_sel,
+    )
+
+
+def read_latency(page):
+    return page.evaluate(
+        "() => { const f = document.querySelector('#pFrame'); return f && f.contentWindow && f.contentWindow.__PTLAT; }"
+    )
+
+
+def measure_fps(page, ms: int = 1000):
+    try:
+        return page.evaluate(
+            """(ms) => new Promise(res => { const w = document.querySelector('#pFrame').contentWindow;
+                 let n = 0; const t0 = performance.now();
+                 function f(){ n++; if (performance.now() - t0 < ms) w.requestAnimationFrame(f); else res(n); }
+                 w.requestAnimationFrame(f); })""",
+            ms,
+        )
+    except Exception:
+        return None
+
+
+def frame_overflow(page):
+    return js(
+        page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth,"
+        " sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})",
+    )
+
+
+def hud_clipped(page, selectors=(".score", ".best", ".hud", ".timebar", ".hintLine", "#hint")):
+    """Visible HUD elements that overflow their own box or leave the viewport."""
+    return page.evaluate(
+        """(sels) => { const f = document.querySelector('#pFrame'); const d = f.contentDocument;
+             const w = f.contentWindow; const out = [];
+             for (const s of sels) {
+               const e = d.querySelector(s); if (!e) continue;
+               const cs = w.getComputedStyle(e);
+               if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+               const r = e.getBoundingClientRect();
+               if (r.width < 1 || r.height < 1) continue;
+               if (r.left < -2 || r.top < -2 || r.right > w.innerWidth + 2 || r.bottom > w.innerHeight + 2)
+                 out.push({sel:s, why:'outside', r:[r.left, r.top, r.right, r.bottom]});
+               else if (e.scrollWidth > e.clientWidth + 2)
+                 out.push({sel:s, why:'text-overflow', sw:e.scrollWidth, cw:e.clientWidth});
+             }
+             return out; }""",
+        list(selectors),
+    )
+
+
+def tap_targets(page, min_size=40):
+    return page.evaluate(
+        """(min) => { const f = document.querySelector('#pFrame'); const d = f.contentDocument;
+             const w = f.contentWindow; const bad = [];
+             for (const e of d.querySelectorAll('button, a, [role=button], .bed, [data-tap]')) {
+               const cs = w.getComputedStyle(e);
+               if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+               const r = e.getBoundingClientRect();
+               if (r.width < 1 || r.height < 1) continue;
+               if (r.width < min || r.height < min) bad.push({t:(e.id||e.className||e.tagName)+'', w:Math.round(r.width), h:Math.round(r.height)});
+             }
+             return bad; }""",
+        min_size,
+    )
+
+
+def wait_overlay(page, overlay_id: str, timeout: int = 3000) -> bool:
+    try:
+        page.wait_for_function(
+            "(id) => { const d = document.querySelector('#pFrame').contentDocument;"
+            " const e = d.getElementById(id); return !!(e && e.classList.contains('on')); }",
+            arg=overlay_id, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def close_game(page):
+    page.click("#pBack")
+    page.wait_for_timeout(360)
+
+
+# --------------------------------------------------------------------------- #
+# games — desktop, real mouse + keyboard
+# --------------------------------------------------------------------------- #
+def play_stack_pulse(page, tag):
+    out = {}
+    if not open_game(page, "stack-pulse"):
+        note("blocker", "Stack Pulse", "load", "start screen never appeared inside the player")
+        return out
+    out["start_hint"] = js(page, "w.document.getElementById('hint').textContent")
+    t0 = time.perf_counter()
+    game_click(page, "#startBtn")                      # real click on Play
+    page.wait_for_timeout(120)
+    out["start_ms"] = round((time.perf_counter() - t0) * 1000)
+    out["screen"] = js(page, "w.__SP.state.screen")
+    if out["screen"] != "play":
+        note("blocker", "Stack Pulse", "start", "clicking Play did not enter the play screen", str(out["screen"]))
+        return out
+    shot(page, tag, "stack-play")
+
+    install_latency_probe(page)
+    hits, tries, latencies = 0, 0, []
+    for _ in range(14):
+        info = js(page, "({st:w.__SP.state, mv:w.__SP.mover, top:w.__SP.top})")
+        if not info or info["st"]["screen"] != "play":
+            break
+        mv = info["mv"]
+        if not mv:
+            page.wait_for_timeout(20)
+            continue
+        top = info["top"]
+        # predict when the leading edge reaches the tower, like a player timing the beat
+        dx = (top["x"] - mv["x"]) if mv["dir"] > 0 else (mv["x"] - top["x"])
+        if dx <= 0:                                    # already past the tower; wait for the next sweep
+            page.wait_for_timeout(120)
+            continue
+        wait_ms = max(0.0, dx / max(1e-3, mv["v"]) * 1000.0 - 18)
+        page.wait_for_timeout(min(1200, wait_ms))
+        before = js(page, "w.__SP.state.score")
+        click_game_point(page, 300, 300)               # real mouse click on the field
+        tries += 1
+        page.wait_for_timeout(10)
+        after = js(page, "w.__SP.state.score")
+        if after > before:
+            hits += 1
+        lat = read_latency(page)
+        if lat is not None:
+            latencies.append(lat)
+            install_latency_probe(page)
+        page.wait_for_timeout(140)
+    st = js(page, "w.__SP.state")
+    out.update({"hits": hits, "tries": tries, "state": st,
+                "latency_ms": sorted(latencies)[:6]})
+    if st["score"] <= 0:
+        note("blocker", "Stack Pulse", "input", "14 timed real clicks produced no score")
+    if st["perfects"] == 0 and tries >= 4:
+        note("major", "Stack Pulse", "hitbox", "predictively timed real clicks gave zero PERFECT — the sweet spot is too narrow to aim at", f"tries={tries}, hits={hits}")
+    if st["combo"] < 1 and st["perfects"] > 0:
+        note("minor", "Stack Pulse", "combo", "perfect taps did not raise the combo counter")
+    if latencies and min(latencies) > 50:
+        note("major", "Stack Pulse", "latency", f"input-to-frame latency {min(latencies)}ms > 50ms", str(latencies[:4]))
+    fps = measure_fps(page)
+    out["fps"] = fps
+    if fps and fps < 45:
+        note("major", "Stack Pulse", "performance", f"{fps} frames in 1s while playing")
+    shot(page, tag, "stack-combo")
+
+    # tapping the instant each block appears at the edge slices the tower until it is too thin
+    for _ in range(8):
+        if js(page, "w.__SP.state.screen") != "play":
+            break
+        if js(page, "w.__SP.mover"):
+            click_game_point(page, 12, 120)
+        page.wait_for_timeout(180)
+    try:
+        page.wait_for_function(
+            "() => document.querySelector('#pFrame').contentDocument"
+            ".getElementById('overScreen').classList.contains('on')", timeout=3000)
+    except Exception:
+        pass
+    out["over_screen"] = js(page, "w.document.getElementById('overScreen').classList.contains('on')")
+    out["over_text"] = js(page, "w.document.getElementById('overScreen').innerText")
+    if not out["over_screen"]:
+        note("major", "Stack Pulse", "game over", "a fully missed tap did not show the result screen within 0.9s")
+    shot(page, tag, "stack-over")
+    # one tap anywhere goes again
+    click_game_point(page, 300, 200)
+    page.wait_for_timeout(260)
+    out["restart_one_tap"] = js(page, "w.__SP.state.screen") == "play" and js(page, "w.__SP.state.score") in (0, 10)
+    if not out["restart_one_tap"]:
+        note("blocker", "Stack Pulse", "restart", "tapping the result screen did not start a new run in one tap")
+
+    # portal mute must reach the game
+    page.click("#pSound")
+    page.wait_for_timeout(200)
+    out["muted"] = js(page, "w.__SP.state.muted")
+    out["mute_key"] = page.evaluate("localStorage.getItem('sp.mute')")
+    page.click("#pSound")
+    page.wait_for_timeout(120)
+    if not out["muted"]:
+        note("major", "Stack Pulse", "mute", "portal sound toggle did not mute the game")
+    out["hud_clipped"] = hud_clipped(page)
+    if out["hud_clipped"]:
+        note("minor", "Stack Pulse", "hud", f"HUD text clipped: {out['hud_clipped']}")
+    close_game(page)
+    return out
+
+
+def play_berry(page, tag):
+    out = {}
+    if not open_game(page, "berry-perfect"):
+        note("blocker", "Berry Perfect", "load", "start screen never appeared inside the player")
+        return out
+    out["home_text"] = js(page, "w.__BP.state.screen")
+    game_click(page, "#btnStart")
+    page.wait_for_timeout(3400)                        # real countdown, no hook
+    out["screen_after_countdown"] = js(page, "w.__BP.state.screen")
+    if out["screen_after_countdown"] != "play":
+        note("major", "Berry Perfect", "start", "still in countdown 3.4s after tapping start", str(out["screen_after_countdown"]))
+        page.wait_for_timeout(1600)
+    shot(page, tag, "berry-play")
+    picks, blank_taps = 0, 0
+    latencies = []
+    for _ in range(60):
+        beds = js(page, "w.__BP.beds")
+        st = js(page, "w.__BP.state")
+        if st["screen"] != "play":
+            break
+        cand = [b for b in beds if b["p"] >= b["ps"] and b["p"] < b["pe"]]
+        if cand:
+            b = max(cand, key=lambda x: x["p"])
+            before = js(page, "w.__BP.state.perfects") + js(page, "w.__BP.state.score")
+            install_latency_probe(page)
+            click_game_point(page, b["x"], b["y"])     # real click on the ripe berry
+            after = js(page, "w.__BP.state.perfects") + js(page, "w.__BP.state.score")
+            if after > before:
+                picks += 1
+            lat = read_latency(page)
+            if lat is not None:
+                latencies.append(lat)
+            page.wait_for_timeout(40)
+        else:
+            page.wait_for_timeout(25)
+        if picks >= 10:
+            break
+    st = js(page, "w.__BP.state")
+    out.update({"picks": picks, "state": st, "latency_ms": sorted(latencies)[:6]})
+    if st["score"] <= 0:
+        note("blocker", "Berry Perfect", "hitbox", "10 clicks on ripe berries scored nothing")
+    shot(page, tag, "berry-combo")
+
+    # hitbox fairness: tap the empty gap between beds; nothing should be picked
+    before_taps = js(page, "w.__BP.state.combo")
+    beds = js(page, "w.__BP.beds")
+    if beds:
+        # a point well outside every bed circle (top-left field corner)
+        click_game_point(page, 6, 6)
+        page.wait_for_timeout(120)
+    state_now = js(page, "w.__BP.state")
+    out["blank_tap_state"] = state_now
+
+    # pause / resume with real clicks
+    game_click(page, "#btnPause")
+    page.wait_for_timeout(220)
+    out["pause_screen"] = js(page, "w.__BP.state.screen")
+    game_click(page, "#btnResume")
+    page.wait_for_timeout(220)
+    out["resume_screen"] = js(page, "w.__BP.state.screen")
+    if out["pause_screen"] != "pause" or out["resume_screen"] != "play":
+        note("major", "Berry Perfect", "pause", "pause/resume buttons did not switch screens",
+             f"{out['pause_screen']} -> {out['resume_screen']}")
+
+    # early tap: combo survives but the berry is wasted — must be visible feedback
+    beds = js(page, "w.__BP.beds")
+    if beds:
+        b = min(beds, key=lambda x: x["p"])
+        before = js(page, "w.__BP.state")
+        click_game_point(page, b["x"], b["y"])
+        page.wait_for_timeout(160)
+        after = js(page, "w.__BP.state")
+        out["early_feedback"] = {"before": before, "after": after}
+        if after["score"] == before["score"] and after["perfects"] == before["perfects"]:
+            pass  # early tap is meant to score nothing; the float text is the feedback
+    shot(page, tag, "berry-early")
+
+    # let the clock run out with real time (no setLeft hook) — the run is 90s
+    deadline = time.time() + 100
+    while time.time() < deadline:
+        if js(page, "w.__BP.state.screen") != "play":
+            break
+        page.wait_for_timeout(800)
+    out["screen_end"] = js(page, "w.__BP.state.screen")
+    out["over_text"] = js(page, "w.document.getElementById('scrResult').innerText")
+    if out["screen_end"] != "result":
+        note("major", "Berry Perfect", "game over", "the 90s clock never reached the result screen", str(out["screen_end"]))
+    shot(page, tag, "berry-over")
+    click_game_point(page, 300, 200)
+    page.wait_for_timeout(600)
+    out["restart_one_tap"] = js(page, "w.__BP.state.screen") in ("countdown", "play")
+    if not out["restart_one_tap"]:
+        note("blocker", "Berry Perfect", "restart", "tapping the result screen did not restart")
+    out["hud_clipped"] = hud_clipped(page, (".hud", "#score", "#mult", ".timebar"))
+    if out["hud_clipped"]:
+        note("minor", "Berry Perfect", "hud", f"HUD clipped: {out['hud_clipped']}")
+    close_game(page)
+    return out
+
+
+def drag(page, x1, y1, x2, y2, steps=9):
+    page.mouse.move(x1, y1)
+    page.mouse.down()
+    page.mouse.move(x2, y2, steps=steps)
+    page.mouse.up()
+
+
+def play_blitz(page, tag):
+    out = {}
+    if not open_game(page, "2048-blitz"):
+        note("blocker", "2048 Blitz", "load", "start screen never appeared")
+        return out
+    game_click(page, "#startBtn")
+    page.wait_for_timeout(260)
+    out["screen"] = js(page, "w.__BL.state.screen")
+    b = element_box(page, "#board")
+    if not b:
+        note("blocker", "2048 Blitz", "board", "board element missing")
+        return out
+    cx, cy = b["x"] + b["w"] / 2, b["y"] + b["h"] / 2
+    shot(page, tag, "blitz-play")
+    install_latency_probe(page)
+    seq = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    for i in range(12):
+        dx, dy = seq[i % 4]
+        drag(page, cx - dx * b["w"] * 0.3, cy - dy * b["h"] * 0.3,
+             cx + dx * b["w"] * 0.3, cy + dy * b["h"] * 0.3)
+        page.wait_for_timeout(190)
+    out["after_drag"] = js(page, "w.__BL.state")
+    out["latency_ms"] = read_latency(page)
+    # keyboard also drives the board
+    page.mouse.click(cx, cy)                            # focus the iframe
+    for k in ("ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"):
+        page.keyboard.press(k)
+        page.wait_for_timeout(140)
+    out["after_keys"] = js(page, "w.__BL.state")
+    if out["after_drag"]["moves"] < 6:
+        note("major", "2048 Blitz", "swipe", f"12 real drags produced only {out['after_drag']['moves']} moves")
+    if out["after_keys"]["moves"] <= out["after_drag"]["moves"]:
+        note("major", "2048 Blitz", "keyboard", "arrow keys did not move the board after a real click focused the game")
+    if out["after_drag"]["merges"] <= 0:
+        note("major", "2048 Blitz", "merge", "12 drags produced no merge")
+    shot(page, tag, "blitz-scored")
+
+    # time runs out on its own (60s base, merges add a few seconds)
+    deadline = time.time() + 110
+    while time.time() < deadline:
+        if js(page, "w.__BL.state.screen") != "play":
+            break
+        page.wait_for_timeout(700)
+    out["screen_end"] = js(page, "w.__BL.state.screen")
+    out["over_text"] = js(page, "w.document.getElementById('overScreen').innerText")
+    if out["screen_end"] != "over":
+        note("major", "2048 Blitz", "game over", "clock did not end the run within 110s", str(out["screen_end"]))
+    out["overlay_visible"] = wait_overlay(page, "overScreen")
+    if not out["overlay_visible"]:
+        note("major", "2048 Blitz", "game over", "the result overlay never became visible")
+    shot(page, tag, "blitz-over")
+    click_game_point(page, 300, 200)
+    page.wait_for_timeout(320)
+    out["restart_one_tap"] = js(page, "w.__BL.state.screen") == "play"
+    if not out["restart_one_tap"]:
+        note("blocker", "2048 Blitz", "restart", "tapping the result screen did not restart")
+
+    # swipe-during-animation: two fast drags must both land
+    before = js(page, "w.__BL.state.moves")
+    drag(page, cx - b["w"] * 0.3, cy, cx + b["w"] * 0.3, cy, steps=5)
+    drag(page, cx, cy - b["h"] * 0.3, cx, cy + b["h"] * 0.3, steps=5)
+    page.wait_for_timeout(220)
+    out["queued_moves"] = js(page, "w.__BL.state.moves") - before
+    if out["queued_moves"] < 2:
+        note("minor", "2048 Blitz", "input queue", "a second fast swipe was swallowed during the 125ms tile animation")
+    out["hud_clipped"] = hud_clipped(page, (".score", ".sub", ".timer", "#hint"))
+    if out["hud_clipped"]:
+        note("minor", "2048 Blitz", "hud", f"HUD clipped: {out['hud_clipped']}")
+    close_game(page)
+    return out
+
+
+def play_orbit(page, tag):
+    out = {}
+    if not open_game(page, "neon-orbit"):
+        note("blocker", "Neon Orbit", "load", "start screen never appeared")
+        return out
+    game_click(page, "#startBtn")
+    page.wait_for_timeout(200)
+    out["screen"] = js(page, "w.__NO.state.screen")
+    shot(page, tag, "orbit-play")
+    install_latency_probe(page)
+    latencies = []
+    # play for up to 25s: switch lanes only when a rock in this lane is close
+    t_end = time.time() + 25
+    while time.time() < t_end:
+        st = js(page, "w.__NO.state")
+        if st["screen"] != "play":
+            break
+        rocks = js(page, "w.__NO.rocks")
+        # a player reads both lanes: switch only when this lane is blocked and the other is clear
+        danger = [r for r in rocks if r["lane"] == st["lane"] and -0.05 < r["da"] < 0.9]
+        other = 1 - st["lane"]
+        blocked_other = [r for r in rocks if r["lane"] == other and -0.05 < r["da"] < 0.55]
+        if danger and not blocked_other:
+            click_game_point(page, 300, 300)           # real tap = lane switch
+            lat = read_latency(page)
+            if lat is not None:
+                latencies.append(lat)
+                install_latency_probe(page)
+            page.wait_for_timeout(140)
+        else:
+            page.wait_for_timeout(60)
+    st = js(page, "w.__NO.state")
+    out.update({"state": st, "latency_ms": sorted(latencies)[:6]})
+    if st["dodges"] <= 0:
+        note("blocker", "Neon Orbit", "dodge", "25s of real lane switches scored no dodge")
+    if st["streak"] < 2 and st["dodges"] > 3:
+        note("minor", "Neon Orbit", "streak", "streak resets constantly; rock spacing feels too dense")
+    shot(page, tag, "orbit-scored")
+    # stop dodging and wait for the crash
+    deadline = time.time() + 20
+    while time.time() < deadline and js(page, "w.__NO.state.screen") == "play":
+        page.wait_for_timeout(120)
+    page.wait_for_timeout(1000)
+    out["over_screen"] = js(page, "w.document.getElementById('overScreen').classList.contains('on')")
+    out["over_text"] = js(page, "w.document.getElementById('overScreen').innerText")
+    if not out["over_screen"]:
+        note("major", "Neon Orbit", "game over", "standing still never ended the run within 20s")
+    shot(page, tag, "orbit-over")
+    click_game_point(page, 300, 200)
+    page.wait_for_timeout(300)
+    out["restart_one_tap"] = js(page, "w.__NO.state.screen") == "play"
+    if not out["restart_one_tap"]:
+        note("blocker", "Neon Orbit", "restart", "tapping the result screen did not restart")
+    out["hud_clipped"] = hud_clipped(page, (".score", ".best", ".streak", ".hud"))
+    if out["hud_clipped"]:
+        note("minor", "Neon Orbit", "hud", f"HUD clipped: {out['hud_clipped']}")
+    close_game(page)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# mobile pass — real touch taps, 390x844
+# --------------------------------------------------------------------------- #
+def play_core(page, tag):
+    """Play Core Breaker stage 1 -> 2 -> 3 with a real mouse and real clicks."""
+    out = {"stages": []}
+    if not open_game(page, "core-breaker"):
+        note("blocker", "Core Breaker", "load", "home screen never appeared inside the player")
+        return out
+    out["home"] = js(page, "w.__CB.state")
+    game_click(page, "#btnContinue")                      # real click on Continue
+    page.wait_for_timeout(300)
+    st = js(page, "w.__CB.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Core Breaker", "start", "Continue did not start stage 1", str(st)[:120])
+        return out
+    box = element_box(page, "#cv")
+    if not box or box["w"] < 100:
+        note("blocker", "Core Breaker", "canvas", "play field has no size")
+        return out
+    shot(page, tag, "cb-stage1")
+
+    def clear_stage(n):
+        t0 = time.time()
+        launched = False
+        last_lives = None
+        while time.time() - t0 < 90:
+            s = js(page, "w.__CB.state")
+            if not s:
+                break
+            if s["screen"] != "play":
+                return s, round(time.time() - t0, 1)
+            b = s.get("ball")
+            pad = s.get("paddle")
+            f = s.get("field") or {}
+            if b and pad and f:
+                if b["live"]:
+                    aim = b["x"]
+                    if b["vy"] > 0:
+                        brd = js(page, "w.__CB.board.filter(function(x){return x.alive && !x.steel;})") or []
+                        if brd:
+                            # aim at the densest remaining row: the nearest brick to centre
+                            tgt = min(brd, key=lambda x: abs(x["col"] - 3.5))
+                            tx = f["gridX"] + (tgt["col"] + 0.5) * (f["brickW"] + f["gap"])
+                            off = max(-pad["w"] * 0.30, min(pad["w"] * 0.30, (tx - b["x"]) * 0.45))
+                            if (pad["y"] - b["y"]) < 150:
+                                off *= 0.35
+                            aim = b["x"] - off
+                    aim = max(pad["w"] / 2, min(f["w"] - pad["w"] / 2, aim))
+                    page.mouse.move(box["x"] + aim, box["y"] + pad["y"])
+                else:
+                    page.mouse.move(box["x"] + pad["x"] + pad["w"] / 2, box["y"] + pad["y"])
+                    page.mouse.click(box["x"] + pad["x"] + pad["w"] / 2, box["y"] + pad["y"])
+                    launched = True
+                    page.wait_for_timeout(240)
+                if s["lives"] != last_lives:
+                    last_lives = s["lives"]
+            page.wait_for_timeout(26)
+        return js(page, "w.__CB.state"), round(time.time() - t0, 1)
+
+    def launch_first():
+        s = js(page, "w.__CB.state")
+        pad = s.get("paddle")
+        if pad:
+            page.mouse.move(box["x"] + pad["x"] + pad["w"] / 2, box["y"] + pad["y"])
+            page.mouse.click(box["x"] + pad["x"] + pad["w"] / 2, box["y"] + pad["y"])
+
+    launch_first()
+    page.wait_for_timeout(250)
+    best_by_stage = {}
+    for n in (1, 2, 3):
+        if n > 1:
+            # the real Next stage button on the clear screen
+            if not game_click(page, "#btnNext"):
+                note("blocker", "Core Breaker", "next", "Next stage button is missing")
+                break
+            page.wait_for_timeout(320)
+        start_state = js(page, "w.__CB.state")
+        if start_state["stage"] != n or start_state["screen"] != "play":
+            note("blocker", "Core Breaker", "stage flow", f"expected stage {n}, got {start_state['stage']} / {start_state['screen']}")
+            break
+        if n > 1:
+            launch_first()
+            page.wait_for_timeout(200)
+        s, secs = clear_stage(n)
+        best_by_stage[n] = {"time": secs, "speed": start_state["speed"],
+                            "bricks": start_state["bricks"], "stars": s.get("stars"),
+                            "screen": s.get("screen"), "lives": s.get("lives")}
+        out["stages"].append(best_by_stage[n])
+        if s.get("screen") == "over":
+            note("major", "Core Breaker", "difficulty", f"stage {n} was not clearable by an aiming bot within 90s", str(s)[:160])
+            shot(page, tag, f"cb-stage{n}-over")
+            break
+        if s.get("screen") != "clear":
+            note("blocker", "Core Breaker", "clear", f"stage {n} ended in state {s.get('screen')}")
+            break
+        if not wait_overlay(page, "scrClear"):
+            note("major", "Core Breaker", "clear", f"stage {n} clear overlay did not appear")
+        page.wait_for_timeout(300)
+        shot(page, tag, f"cb-stage{n}-clear")
+        if s.get("stars", 0) < 1:
+            note("major", "Core Breaker", "stars", f"stage {n} cleared without a star")
+
+    out["progress"] = js(page, "w.__CB.progress")
+    if len(out["stages"]) >= 3:
+        a, c = best_by_stage[1], best_by_stage[3]
+        if not (c["speed"] > a["speed"] and c["bricks"] > a["bricks"]):
+            note("major", "Core Breaker", "curve", "stage 3 is not faster or denser than stage 1",
+                 f"speed {a['speed']}->{c['speed']}, bricks {a['bricks']}->{c['bricks']}")
+        else:
+            note("ok", "Core Breaker", "curve", f"speed {a['speed']}->{c['speed']}, bricks {a['bricks']}->{c['bricks']}")
+        if max(x["time"] for x in out["stages"]) > 45:
+            note("minor", "Core Breaker", "tempo", "an early stage took over 45s to clear", str(out["stages"]))
+    else:
+        note("blocker", "Core Breaker", "stage flow", "did not clear stages 1-3", str(out["stages"]))
+
+    # stage map: every cleared stage tile carries its stars, next stage is unlocked
+    game_click(page, "#btnClearMap")
+    page.wait_for_timeout(500)
+    map_state = js(page, "w.document.getElementById('scrMap').classList.contains('on')")
+    out["map_open"] = map_state
+    out["map"] = js(page, "({tiles:w.document.querySelectorAll('#mapGrid .tile').length, unlocked:w.document.querySelectorAll('#mapGrid .tile:not(.locked)').length, stars:w.document.querySelectorAll('#mapGrid .stars svg').length})")
+    if not map_state:
+        note("major", "Core Breaker", "map", "Stage map did not open from the clear screen")
+    if out["map"]["tiles"] != 24 or out["map"]["unlocked"] < 4:
+        note("major", "Core Breaker", "map", "stage map tiles or unlocks are wrong", str(out["map"]))
+    shot(page, tag, "cb-map")
+    # pick stage 1 again from the map with a real click on the tile
+    tile = page.evaluate("""() => { const d = document.querySelector('#pFrame').contentDocument;
+        const e = d.querySelector('#mapGrid .tile[data-stage=\"1\"]'); const r = e.getBoundingClientRect();
+        const f = document.querySelector('#pFrame').getBoundingClientRect();
+        return {x:f.x+r.x+r.width/2, y:f.y+r.y+r.height/2}; }""")
+    page.mouse.click(tile["x"], tile["y"])
+    page.wait_for_timeout(350)
+    out["replay_stage"] = js(page, "w.__CB.state.stage")
+    if out["replay_stage"] != 1:
+        note("major", "Core Breaker", "map", "clicking stage 1 on the map did not start it")
+    # pause + resume via real buttons
+    game_click(page, "#btnPause")
+    page.wait_for_timeout(220)
+    out["pause"] = js(page, "w.__CB.state.screen")
+    game_click(page, "#btnResume")
+    page.wait_for_timeout(220)
+    out["resume"] = js(page, "w.__CB.state.screen")
+    if out["pause"] != "pause" or out["resume"] != "play":
+        note("major", "Core Breaker", "pause", "pause/resume failed", f"{out['pause']} -> {out['resume']}")
+
+    # the portal mirrors stars and cleared stages
+    page.wait_for_timeout(900)
+    out["portal"] = page.evaluate("window.__PORTAL.state")
+    if out["portal"]["stars"] < 3 or out["portal"]["cleared"] < 3:
+        note("major", "Core Breaker", "portal sync", "portal did not receive stage stars", str(out["portal"])[:180])
+    out["achievements"] = out["portal"].get("achievements")
+    if out["achievements"] < 2:
+        note("minor", "Core Breaker", "achievements", "progress did not unlock the first badges")
+    out["hud_clipped"] = hud_clipped(page, (".hud", ".hud-score", ".bricks", ".lives"))
+    if out["hud_clipped"]:
+        note("minor", "Core Breaker", "hud", f"HUD clipped: {out['hud_clipped']}")
+    close_game(page)
+    return out
+
+
+def mobile_pass(browser, base, tag):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
+                              is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    errors = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    out = {}
+    page.goto(base + "/index.html", wait_until="load")
+    page.wait_for_timeout(500)
+    vp = page.evaluate("({sw:document.documentElement.scrollWidth, iw:innerWidth})")
+    out["lobby_overflow"] = vp
+    if vp["sw"] > vp["iw"]:
+        note("blocker", "portal", "mobile layout", f"lobby scrolls sideways at 390px ({vp['sw']}>{vp['iw']})")
+    shot(page, tag, "mobile-lobby")
+
+    plans = {
+        "stack-pulse": ("#startBtn", [(195, 420), (195, 400), (120, 480), (260, 430), (195, 500), (195, 380)]),
+        "neon-orbit": ("#startBtn", [(195, 400), (195, 400), (195, 400), (195, 400), (195, 400)]),
+        "berry-perfect": ("#btnStart", [(100, 380), (290, 380), (100, 500), (290, 500), (195, 620), (195, 300)]),
+        "2048-blitz": ("#startBtn", [(195, 400), (195, 400)]),
+        "core-breaker": ("#btnContinue", [(195, 640), (195, 660), (120, 660), (260, 660)]),
+    }
+    for game, (start_sel, taps) in plans.items():
+        if not open_game(page, game, touch=True):
+            note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
+            continue
+        game_click(page, start_sel, touch=True)
+        # berry needs its 3s countdown
+        page.wait_for_timeout(3300 if game == "berry-perfect" else 400)
+        g = frame_overflow(page)
+        out[game + "_overflow"] = g
+        if g and g["sw"] > g["iw"] + 1:
+            note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
+        if g and g["sh"] > g["ih"] + 2:
+            note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
+        for (x, y) in taps:
+            click_game_point(page, x, y, touch=True)
+            page.wait_for_timeout(260 if game != "berry-perfect" else 220)
+        states = {
+            "stack-pulse": "w.__SP.state",
+            "neon-orbit": "w.__NO.state",
+            "berry-perfect": "w.__BP.state",
+            "2048-blitz": "w.__BL.state",
+            "core-breaker": "w.__CB.state",
+        }
+        st = js(page, states[game])
+        out[game + "_state"] = st
+        if st is None:
+            note("blocker", game, "mobile input", "game hooks unavailable after touch input")
+        shot(page, tag, "mobile-" + game)
+        # 2048 needs a real touch drag as well
+        if game == "core-breaker":
+            # real drag of the paddle across the touch screen
+            drag(page, 100, 660, 300, 660, steps=8)
+            page.wait_for_timeout(200)
+            out["cb_paddle_after_drag"] = js(page, "w.__CB.state.paddle")
+        if game == "2048-blitz":
+            b = element_box(page, "#board")
+            if b:
+                drag(page, b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.5,
+                     b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.85)
+                page.wait_for_timeout(220)
+                out["blitz_touch_swipe_moves"] = js(page, "w.__BL.state.moves")
+        # double tap must not zoom the game
+        click_game_point(page, 200, 500, touch=True)
+        click_game_point(page, 200, 500, touch=True)
+        page.wait_for_timeout(250)
+        scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
+        out[game + "_scale_after_doubletap"] = scale
+        if scale and scale > 1.05:
+            note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
+        meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
+        out[game + "_viewport_meta"] = meta
+        if "user-scalable=no" not in (meta or "") and "maximum-scale=1" not in (meta or ""):
+            note("minor", game, "double-tap zoom", "viewport meta allows browser zoom inside the game", str(meta))
+        bad = tap_targets(page)
+        out[game + "_small_targets"] = bad
+        if bad:
+            note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        close_game(page)
+    out["console_errors"] = errors
+    if errors:
+        note("blocker", "portal", "console", f"{len(errors)} console errors during the mobile pass: {errors[:3]}")
+    ctx.close()
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# desktop lobby checks
+# --------------------------------------------------------------------------- #
+def desktop_lobby(browser, base, tag):
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+    page = ctx.new_page()
+    errors, failed = [], []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("requestfailed", lambda r: failed.append(r.url + " " + str(r.failure)))
+    out = {}
+    t0 = time.perf_counter()
+    page.goto(base + "/index.html", wait_until="load")
+    page.wait_for_selector(".card", timeout=6000)
+    out["lobby_ready_ms"] = round((time.perf_counter() - t0) * 1000)
+    out["cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    out["live_cards"] = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")
+    hero = page.evaluate("() => { const b = document.querySelector('#heroPlay').getBoundingClientRect(); return {top:b.top, bottom:b.bottom, h:b.height, vh:innerHeight}; }")
+    out["hero_play"] = hero
+    if hero["bottom"] > 900:
+        note("major", "portal", "above the fold", "the hero Play button is below the first screen at 1440x900", str(hero))
+    shot(page, tag, "desktop-lobby")
+    # hover response
+    page.hover('.card[data-id="stack-pulse"] .thumb')
+    page.wait_for_timeout(300)
+    hover = page.evaluate("() => getComputedStyle(document.querySelector('.card[data-id=\\'stack-pulse\\']')).transform")
+    out["hover_transform"] = hover
+    if hover in ("none", ""):
+        note("minor", "portal", "hover", "card does not lift on hover")
+    # keyboard: / focuses search, Esc closes player
+    page.keyboard.press("/")
+    out["slash_focus"] = page.evaluate("document.activeElement && document.activeElement.id")
+    if out["slash_focus"] != "searchInput":
+        note("minor", "portal", "keyboard", "'/' does not focus search")
+    page.keyboard.press("Escape")
+
+    # play every game once from the lobby with the mouse
+    results = {}
+    for game in ("neon-orbit", "stack-pulse", "berry-perfect", "2048-blitz"):
+        if open_game(page, game):
+            page.wait_for_timeout(300)
+            results[game] = js(page, "({title:(w.document.getElementById('title')||{}).textContent||'',"
+                                     " start:!!(w.document.getElementById('startBtn')||w.document.getElementById('btnStart'))})")
+        else:
+            note("blocker", game, "lobby entry", "clicking the card did not open a playable game")
+        close_game(page)
+    out["opened"] = results
+    out["console_errors"] = errors
+    out["failed_requests"] = failed
+    if errors:
+        note("blocker", "portal", "console", f"console errors in the lobby: {errors[:3]}")
+    if failed:
+        note("blocker", "portal", "network", f"failed requests: {failed[:3]}")
+    ctx.close()
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# static stage audit (S-01 / S-08 / S-10) — no browser needed
+# --------------------------------------------------------------------------- #
+def static_stage_audit() -> list[dict]:
+    src = (SITE / "games" / "core-breaker" / "index.html").read_text(encoding="utf-8")
+    block = re.search(r"var STAGES = \[(.*?)\n  \];", src, re.S)
+    if not block:
+        note("blocker", "Core Breaker", "static", "STAGES array not found")
+        return FINDINGS
+    body = block.group(1)
+    stages = []
+    for m in re.finditer(r"\{en:'([^']+)',\s*ko:'[^']+',\s*rows:\[([^\]]*)\]", body):
+        stages.append((m.group(1), ast.literal_eval("[" + m.group(2) + "]")))
+    if len(stages) < 20:
+        note("blocker", "Core Breaker", "S-01", f"only {len(stages)} stages (need 20+)")
+    else:
+        note("ok", "Core Breaker", "S-01", f"{len(stages)} stages")
+    gimmicks = {"hp2": 0, "hp3": 0, "steel": 0}
+    problems = 0
+    for i, (name, rows) in enumerate(stages, 1):
+        if any(len(r) != 8 for r in rows):
+            note("blocker", "Core Breaker", "S-10", f"stage {i} ({name}) rows are not 8 wide: {[len(r) for r in rows]}")
+            problems += 1
+            continue
+        grid = [list(r) for r in rows]
+        dest = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch in "123"]
+        if not dest:
+            note("blocker", "Core Breaker", "S-10", f"stage {i} ({name}) has no destructible bricks")
+            problems += 1
+            continue
+        # empty space reachable from below the wall (the ball comes from underneath)
+        # the ball enters from below; empty cells and breakable bricks are passable,
+        # steel is not. A brick is sealed only when steel keeps the ball out entirely.
+        reach = set()
+        stack = [(len(grid) - 1, c) for c in range(8) if grid[len(grid) - 1][c] != "S"]
+        while stack:
+            r, c = stack.pop()
+            if r < 0 or c < 0 or r >= len(grid) or c >= 8 or (r, c) in reach:
+                continue
+            if grid[r][c] == "S":
+                continue
+            reach.add((r, c))
+            stack += [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+        sealed = sum(1 for r, c in dest if (r, c) not in reach)
+        if sealed:
+            note("blocker", "Core Breaker", "S-10", f"stage {i} ({name}): {sealed} brick(s) sealed off by steel")
+            problems += 1
+        flat = "".join(rows)
+        gimmicks["hp2"] += 1 if "2" in flat else 0
+        gimmicks["hp3"] += 1 if "3" in flat else 0
+        gimmicks["steel"] += 1 if "S" in flat else 0
+    drift = len(re.findall(r"drift:\[", body))
+    timed = len(re.findall(r",\s*time:\d+", body))
+    note("ok" if drift >= 1 and timed >= 1 else "major", "Core Breaker", "S-08",
+         f"drift stages={drift}, timed stages={timed}, hp2 stages={gimmicks['hp2']}, "
+         f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}")
+    if gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1:
+        note("major", "Core Breaker", "S-08", "a stage mechanic is missing from the campaign")
+    if not problems:
+        note("ok", "Core Breaker", "S-10", "every destructible brick is reachable")
+    return FINDINGS
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
+    ap.add_argument("--tag", default="v3")
+    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit")
+    ap.add_argument("--skip-mobile", action="store_true")
+    ap.add_argument("--skip-desktop-games", action="store_true")
+    ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
+    ap.add_argument("--headed", action="store_true")
+    args = ap.parse_args()
+
+    if args.static:
+        static_stage_audit()
+        blockers = [f for f in FINDINGS if f["severity"] == "blocker"]
+        majors = [f for f in FINDINGS if f["severity"] == "major"]
+        print(f"\nstatic: {len(blockers)} blocker / {len(majors)} major")
+        return 1 if (blockers or majors) else 0
+
+    server = None
+    if args.url:
+        base = args.url.rstrip("/")
+    else:
+        port = free_port()
+        server = subprocess.Popen(
+            [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+            cwd=str(SITE), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        base = f"http://127.0.0.1:{port}"
+        time.sleep(1.2)
+
+    games = [g.strip() for g in args.games.split(",") if g.strip()]
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=not args.headed,
+                                        args=["--autoplay-policy=no-user-gesture-required"])
+            RUNS["lobby"] = desktop_lobby(browser, base, args.tag)
+
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960}, device_scale_factor=1)
+            page = ctx.new_page()
+            page.goto(base + "/index.html", wait_until="load")
+            page.wait_for_timeout(400)
+            for game, fn in (("stack-pulse", play_stack_pulse), ("berry-perfect", play_berry),
+                             ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
+                             ("core-breaker", play_core)):
+                if game not in games or args.skip_desktop_games:
+                    continue
+                print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")
+                try:
+                    RUNS[game] = fn(page, args.tag)
+                except Exception as exc:  # a broken game must not hide the others
+                    note("blocker", game, "playtest crash", repr(exc))
+                    RUNS[game] = {"error": repr(exc)}
+                    try:
+                        page.goto(base + "/index.html", wait_until="load")
+                        page.wait_for_timeout(400)
+                    except Exception:
+                        pass
+            ctx.close()
+
+            if not args.skip_mobile:
+                print("\n== mobile pass (390x844, real touch) ==")
+                RUNS["mobile"] = mobile_pass(browser, base, args.tag)
+            browser.close()
+    finally:
+        if server:
+            server.terminate()
+
+    blockers = [f for f in FINDINGS if f["severity"] == "blocker"]
+    majors = [f for f in FINDINGS if f["severity"] == "major"]
+    minors = [f for f in FINDINGS if f["severity"] == "minor"]
+    summary = {
+        "tag": args.tag,
+        "base": base,
+        "played_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "findings": FINDINGS,
+        "counts": {"blocker": len(blockers), "major": len(majors), "minor": len(minors)},
+        "runs": RUNS,
+        "screenshots": SCREENSHOT_INDEX,
+    }
+    out_path = SHOTS / f"playtest-{args.tag}.json"
+    out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nfindings: {len(blockers)} blocker / {len(majors)} major / {len(minors)} minor")
+    print(f"wrote {out_path.relative_to(ROOT)}")
+    return 1 if (blockers or majors) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

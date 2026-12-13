@@ -1,7 +1,8 @@
-# Popply QC 검수 기준 (v1.0)
+# Popply QC 검수 기준 (v1.1)
 
-> 대상: `work/arcade-portal` — 웹 포털 `https://popply-arcade.vercel.app` + 게임 4종 + 픽클 미니앱(`49baeb78-9f5b-4de5-bac3-a821bee1eef8`)
+> 대상: `work/arcade-portal` — 웹 포털 `https://popply-arcade.vercel.app` + 게임 5종(코어 브레이커 포함) + 픽클 미니앱(`49baeb78-9f5b-4de5-bac3-a821bee1eef8`)
 > 작성: 2026-12-13 · 근거: 지호 님 지시("게임에 집중 · 웹 디자인 전면 개편 · 검수 항목을 만들어 지속적으로 키워줘")
+> v1.1(2026-12-13): **실제 플레이테스트(PT)**와 **스테이지 진행/난이도 곡선(S)** 영역 추가 — 페이지·요소 존재가 아니라 손으로 만졌을 때의 결과를 출시 게이트에 넣는다.
 > 이 문서는 **선택 기준이 아니라 출시 게이트**다. 아래 기준을 만족하지 못하면 배포하지 않는다.
 
 ---
@@ -65,7 +66,7 @@
 | T-04 | 깨진 링크 | 사이트 내 `<a href>` 전부 HTTP 200 (외부 링크 제외) | 크롤 | Blocker |
 | T-05 | 가로 스크롤 | 360·390·768·1440에서 `scrollWidth ≤ innerWidth` | `no_hscroll_*` | Blocker |
 | T-06 | 게임 프레임 넘침 | iframe 안 게임 문서도 가로 넘침 0 | `game_<id>_no_hscroll` | Major |
-| T-07 | 무게 | 로비 HTML 100KB 이하, 전체 요청 500KB 이하, 요청 수 10개 이하 | `page_weight_*` | Minor |
+| T-07 | 무게 | 로비 HTML 160KB 이하(게임 5종 인라인 SVG 포스터 포함), 전체 요청 500KB 이하, 요청 수 10개 이하 | `page_weight_*` | Minor |
 | T-08 | DOM 크기 | 로비 DOM 2,000 노드 이하 | `dom_nodes_*` | Minor |
 | T-09 | 반응 속도 | 로비 로드 1.5초 이내(로컬), 게임 로드 1.5초 이내 | perf 측정 | Major |
 | T-10 | 저장소 | 게임별 키 네임스페이스 분리(`sp.*`, `bp.*`, `bl.*`, `no.*`), 키 충돌 0 | 코드/DOM | Major |
@@ -105,7 +106,7 @@
 
 | ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
 |---|---|---|---|---|
-| C-01 | 플레이 가능 수 | 라이브 4종 이상, '준비 중' 카드 수 ≤ 라이브 수 | `catalog_cards` | Blocker |
+| C-01 | 플레이 가능 수 | 라이브 5종 이상, '준비 중' 카드 수 ≤ 라이브 수 | `catalog_cards` | Blocker |
 | C-02 | 장르 필터 | All/Arcade/Reflex/Puzzle 모두 1종 이상 결과, 카운트 표시 | `genre_filters_work` | Major |
 | C-03 | 검색 | 영문·한글 제목 모두 검색됨(대소문자 무시) | `search_bilingual` | Major |
 | C-04 | 카드 정보 | 제목·한 줄 설명·장르·조작·예상 플레이 시간이 카드에 있다 | 육안 | Major |
@@ -118,21 +119,57 @@
 
 | ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
 |---|---|---|---|---|
-| M-01 | 단일 파일 | `pickle/popply-arcade.html`에 게임 4종 인라인, 외부 요청 0 | `single_has_4_games` | Blocker |
+| M-01 | 단일 파일 | `pickle/popply-arcade.html`에 게임 5종 인라인, 외부 요청 0 | `single_has_5_games` | Blocker |
 | M-02 | 실행 | 미니앱에서 로비→4종 플레이 가능, 세로 넘침 없음 | `single_*` + 수동 | Blocker |
 | M-03 | 저장 유지 | 미니앱 재실행 후 최고점 유지 | 수동 | Major |
 | M-04 | 딥링크 없음 | `about/privacy/terms` 링크 숨김 처리(미니앱에 없는 페이지) | `#footLinks hidden` | Minor |
 | M-05 | 무음 | iPhone(iOS) `AudioContext` 부재 시 조용히 동작(예외 0) | 코드 확인 | Major |
 | M-06 | 크기 | 단일 파일 < 600KB | 파일 크기 | Minor |
 
+## I. 실제 플레이테스트 (PT)
+
+> 자동: `python3 tools/playtest.py --tag <회차>` → `shots/playtest-<회차>.json`. 마우스·키보드·터치를 **실제로 보내** 점수·게임오버·재시작·음소거까지 확인한다. 통과 기준은 blocker 0 · major 0.
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| PT-01 | 실제 입력으로 플레이 | 5종 각각 실제 마우스/터치/키 입력으로 1판 이상 진행 (점수 또는 판 변화 발생) | `runs.<game>` | Blocker |
+| PT-02 | 점수·콤보 발생 | 실제 입력으로 점수 > 0, 콤보/배율/연쇄 중 1개 이상 발생 | `runs.<game>.state` | Blocker |
+| PT-03 | 게임오버 도달 | 실제 플레이로 결과 화면까지 도달(강제 종료 훅 사용 금지: Berry는 90초 실시간) | `over_screen` / `screen_end` | Major |
+| PT-04 | 재시작 1탭 | 결과 화면 아무 곳 1탭으로 새 판 시작 | `restart_one_tap` | Blocker |
+| PT-05 | 음소거 동기화 | 포털 사운드 버튼 1탭 → 게임 내부 `muted` + `*.mute` 키 동시 반영 | `muted` / `mute_key` | Major |
+| PT-06 | 히트박스 공정성 | Stack PERFECT 창이 실제로 맞출 수 있고, Neon 충돌 창이 암석 크기와 일치, Berry 탭 판정이 베드 안에서만 발생 | `perfects` · `lastCrash` · 빈 곳 탭 | Major |
+| PT-07 | 입력 지연 | 포인터 이벤트 → DOM 점수 갱신 ≤ 50ms (프레임 60fps 유지) | `latency_ms` · `fps` | Major |
+| PT-08 | 모바일 실입력 | 390×844 터치로 5종 모두 조작, 더블탭 확대 0(`scale=1`), 화면 잘림 0 | `mobile` 런 | Blocker |
+| PT-09 | 플레이 중 오류 | 실제 플레이·결과·재시작 전 구간 콘솔/페이지 오류 0 | `console_errors` | Blocker |
+| PT-10 | 초반 템포 | 첫 입력까지 3초 이내, 스테이지 1은 15초 이내 클리어 가능 | `start_ms` · `stages[0].time` | Major |
+
+## J. 스테이지 진행 / 난이도 곡선 (S)
+
+> 대상: 게임 5호 `Core Breaker`. 자동: `tools/playtest.py`의 `core-breaker` 런 + `tools/qc_audit.py`의 `stage_map_view`.
+
+| ID | 검수 항목 | 통과 기준 | 측정 방법 | 심각도 |
+|---|---|---|---|---|
+| S-01 | 스테이지 수 | 20스테이지 이상 (현재 24) | `__CB.totalStages` | Blocker |
+| S-02 | 실제 연속 클리어 | 실제 조작으로 1→2→3스테이지 클리어 | `runs.core-breaker.stages` | Blocker |
+| S-03 | 해금·저장 | 클리어 시 다음 스테이지 해금, `cb.progress` JSON과 포털 사본(`popply.stars/cleared`)에 저장 | `progress` · `portal` | Blocker |
+| S-04 | 별 평가 | 목숨 0손실=3별, 1손실=2별, 그 외 1별 | `stars` | Major |
+| S-05 | 스테이지 맵 | 24타일·잠금 표시·클리어 별 표시·현재 스테이지 강조 | `map.tiles` · 육안 | Major |
+| S-06 | 즉시 다음 도전 | 클리어 화면의 `Next stage` 1탭으로 다음 스테이지 시작 | `stage flow` | Major |
+| S-07 | 난이도 곡선 | 후반 스테이지가 초반보다 빠르고(공 속도) 블록이 많다 | `curve` | Major |
+| S-08 | 기믹 다양성 | 2·3 HP 장갑, 강철(무적), 흐르는 줄, 제한 시간이 스테이지 데이터에 존재 | `STAGES` 코드 | Major |
+| S-09 | 재실행 유지 | 새로고침 후 해금·별 유지 | `localStorage` 재로드 | Major |
+| S-10 | 클리어 가능성 | 모든 스테이지의 파괴 가능 블록이 강철에 완전히 가려지지 않음(정적 검사) | `tools/playtest.py --static` | Blocker |
+
 ## H. 출시 절차 (릴리스 게이트)
 
 1. `python3 tools/qc_audit.py` (로컬) → FAIL 0
-2. 스크린샷 **직접 육안 검수** (모바일 390 / 데스크톱 1440 / 게임 4종 플레이 / 결과 화면)
-3. `python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag <회차>` → FAIL 0
-4. `mini-app update` 후 픽클 화면 확인
-5. `QC_REPORT_<NNN>.md` 작성 → FAIL 목록과 조치 기록
-6. 로컬 git 커밋 (푸시는 권한 확인 후)
+2. `python3 tools/playtest.py` (로컬, 실제 입력) → blocker 0 · major 0
+3. 스크린샷 **직접 육안 검수** (모바일 390 / 데스크톱 1440 / 게임 5종 플레이 / 결과 화면 / 스테이지 맵)
+4. `python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag <회차>` → FAIL 0
+5. `python3 tools/playtest.py --url https://popply-arcade.vercel.app --tag <회차>` → blocker 0 · major 0
+6. `mini-app update` 후 픽클 화면 확인
+7. `QC_REPORT_<NNN>.md` 작성 → FAIL 목록과 조치 기록
+8. 로컬 git 커밋 (푸시는 권한 확인 후)
 
 ---
 
@@ -151,4 +188,10 @@
 | R-01~05 | `tap_targets_40`, `text_contrast_4_5`, `buttons_labeled`, `focus_visible_css`, `reduced_motion_css` |
 | C-01~03, C-06 | `catalog_cards`, `genre_filters_work`, `search_bilingual`, `player_up_next` |
 | J-02/J-03/J-08 | `game_<id>_ready`, `game_<id>_audio`, `game_<id>_restart_one_tap` |
-| M-01~02 | `single_has_4_games`, `single_playable_cards`, `single_no_hscroll` |
+| M-01~02 | `single_has_5_games`, `single_playable_cards`, `single_no_hscroll` |
+| PT-01~10 | `playtest.json`의 `runs`, `findings` (별도 스크립트) |
+| S-01~09 | `playtest.json`의 `runs.core-breaker`, `stage_map_view` |
+| S-10 | `playtest.py --static` (스테이지 패턴 정적 검사) |
+| V3-01 | `progress_band`, `achievements_grid` |
+| V3-02 | `detail_sheet`, `player_mission_hud` |
+| V3-03 | `stage_map_view` |

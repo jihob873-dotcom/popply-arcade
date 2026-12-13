@@ -1,6 +1,6 @@
 # 포플리(Popply) — 글로벌 킬링타임 아케이드 웹 게임 포털 기획서
 
-> 버전 1.2 · 2026-12-13 (v2 전면 개편 · 게임 4종) · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
+> 버전 1.3 · 2026-12-13 (v3 · 스테이지 캠페인 · 게임 5종 · 실제 플레이 검수) · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
 > 라이브 **https://popply-arcade.vercel.app** · 저장소 **github.com/jihob873-dotcom/popply-arcade**
 > 산출물: 이 문서 · `site/`(정적 포털) · `pickle/popply-arcade.html`(미니앱 단일 파일) · `shots/`(검증 스크린샷)
 
@@ -13,7 +13,7 @@
 | 무엇 | 설치·로그인 없이 1초에 켜지는 HTML5 미니게임 포털 (영어 기본 / 한국어 전환) |
 | 누구에게 | 전 세계 10~30대 캐주얼 이용자, 특히 모바일 브라우저로 짧게 노는 사람 |
 | 어떻게 돈을 법 | ① AdSense 디스플레이 + H5 게임 광고 → ② 최고점 챌린지 공유로 트래픽 → ③ 주 1게임 빠른 출시로 카탈로그 확장 |
-| 지금 상태 | **게임 3종 라이브 + Vercel 공개 배포 완료** + 미니앱 빌드 (도메인 구매·애드센스 신청은 **하지 않음**, 승인 대기) |
+| 지금 상태 | **게임 5종 라이브(코어 브레이커 24스테이지 포함) + Vercel 공개 배포 + 미니앱 5종** (도메인 구매·애드센스 신청은 **하지 않음**, 승인 대기) |
 | 첫 목표 | 애드센스 승인 → 월 10만 PV → 월 $100(약 13만 원) 수익 검증 → 게임 6종 → 월 100만 원 |
 | 지금 바로 열기 | 웹 **https://popply-arcade.vercel.app** · 미니앱 **Popply 아케이드** · `pickle://mini-app?id=49baeb78-9f5b-4de5-bac3-a821bee1eef8` (폰에서 로비→세 게임 모두 동작) |
 
@@ -78,19 +78,33 @@
 
 ## 3. 제품 구조 (프로토타입에 구현됨)
 
-### 3-1. 화면
+### 3-1. 화면 (v3)
 
 ```
 [로비 index.html]
- ├─ 상단바 : 로고 · 검색 · EN/KO
- ├─ 히어로 : 이번 주 신작 1종 + "바로 플레이"
- ├─ 카탈로그 : 필터(전체/아케이드/리플렉스/퍼즐) · 게임 카드 그리드
- │    카드 = 썸네일(SVG 아트) · NEW/HOT/준비중 배지 · 장르 태그 · 내 최고점
- └─ 푸터 : 소개 / 개인정보 / 이용약관
+ ├─ 상단바 : 로고 · Games/Modes/Achievements 내비 · 검색 · 사운드 · EN/KO
+ ├─ 히어로 : 신작 Core Breaker 실제 플레이 아트 + 스테이지 사실 + 바로 플레이/스테이지 맵
+ ├─ 나의 아케이드 : ★/72 · 클리어/24 · 최고 기록 합계 · 업적/8 + 다음 목표 한 줄
+ ├─ 모드 : 스테이지 챌린지(24 미니맵) / 타임어택(2048 Blitz) 카드
+ ├─ 카탈로그 : 필터(전체/스테이지/리플렉스/퍼즐/아케이드) · 카드 그리드
+ │    카드 = 게임 장면 SVG 썸네일 · NEW/HOT · 모드 배지 · 난이도 점 · BEST · i(상세)
+ ├─ 작업 중 : Merge Meadow · Beat Drop
+ ├─ 업적 : 배지 8종(달성/미달성, 진행 바)
+ └─ 푸터 : Games / Achievements / 소개 / 개인정보 / 이용약관
+[상세 시트] 게임 장면 · 모드/장르/시간/난이도 · 긴 설명 · 기록/진행 · 키캡 · 바로 플레이
 [플레이어 (모달 풀스크린)]
- ├─ 상단바 : ← 홈 · 게임명·장르 · BEST · 새로고침 · 전체화면 · 닫기
- └─ 스테이지 : iframe으로 게임 실행 (포털 UI와 완전 분리)
+ ├─ 상단바 : ← 홈 · 게임명/모드 · STAGE 진행 칩 · HOW · 미션 · 키캡 · BEST · 사운드 · 재시작 · 전체화면 · 닫기
+ └─ 스테이지 : iframe으로 게임 실행 + 하단 Up next 4종
 ```
+
+### 3-1b. 스테이지 게임 5호 설계 메모 — Core Breaker
+
+- **캠페인 구조**: `STAGES[24]`. 행 문자열 8칸(`1/2/3` HP, `S` 강철, `.` 빈칸)로 블록 배치를 정의하고, 스테이지별 `spd`(공 배속)·`pw`(패들 폭)·`drift`(흐르는 줄)·`time`(제한 시간)을 조정한다.
+- **난이도 곡선(실측)**: 1스테이지 3블록·공 492px/s → 3스테이지 8블록·561px/s → 24스테이지 22블록+강철 8·공 0.99화면/s·패들 14%·제한 80초. 1~3스테이지는 실제 조작으로 8.5s·20.0s·12.7s 클리어(전부 3별).
+- **별**: 목숨 0손실=3, 1손실=2, 그 외=1. `cb.progress`에 `{unlocked, stars}` JSON, 포털 사본 `popply.stars/cleared/unlocked/cbprogress` + `restore` 메시지로 웹뷰 저장 소실에도 별 유지.
+- **손맛**: 드래그/탭/←→·스페이스, 4단 서브스텝 충돌, 패들 위치 기반 반사각(±58°), 체인 콤보, 파티클·화면 흔들림·스테이지 클리어 팡파르, Web Audio 합성음.
+- **스테이지 맵**: 24타일 4/6/8열 반응형, 잠금·별·현재 스테이지 강조, 아무 타일이나 눌러 재도전.
+- **검증**: `tools/playtest.py`가 실제 마우스로 1→2→3 클리어, 맵·일시정지·포털 동기화까지 확인. `--static`이 24스테이지 행 길이·강철에 가려진 블록 0·기믹 존재를 검사.
 
 ### 3-2. 동작 규칙
 
@@ -223,13 +237,16 @@ arcade-portal/
 │  ├─ about.html privacy.html terms.html
 │  ├─ assets/legal.css
 │  └─ games/
-│     ├─ neon-orbit/index.html      # 4호 · 리플렉스 (30KB, 외부 요청 0)
-│     ├─ stack-pulse/index.html    # 1호 · 신작 (34KB, 외부 요청 0)
-│     ├─ berry-perfect/index.html  # 2호 · 기존 quick-launch-game 복사본 (55KB)
-│     └─ 2048-blitz/index.html      # 3호 · 퍼즐 (40KB)
-├─ pickle/popply-arcade.html  # 미니앱용 단일 파일 (게임 4종 인라인, 233KB)
+│     ├─ core-breaker/index.html   # 5호 · 스테이지 (63KB, 외부 요청 0)
+│     ├─ neon-orbit/index.html     # 4호 · 리플렉스 (30KB)
+│     ├─ stack-pulse/index.html    # 1호 · 리플렉스 (34KB)
+│     ├─ berry-perfect/index.html  # 2호 · 아케이드 (55KB)
+│     └─ 2048-blitz/index.html     # 3호 · 퍼즐 (40KB)
+├─ pickle/popply-arcade.html  # 미니앱용 단일 파일 (게임 5종 인라인, 337KB)
 ├─ tools/build_single.py      # site → 단일 파일 빌드
-├─ tools/verify.py            # 헤드리스 검증(데스크톱·모바일·단일파일)
+├─ tools/verify.py            # 헤드리스 회귀 검증(데스크톱·모바일·단일파일·라이브)
+├─ tools/playtest.py          # 실제 입력 플레이테스트 + 스테이지 정적 검사
+├─ tools/deploy_vercel.py     # Vercel REST API 프로덕션 배포
 ├─ shots/                     # 검증 스크린샷
 └─ PORTAL_PLAN.md
 ```
@@ -324,7 +341,7 @@ arcade-portal/
 | 16 | 법적 페이지 3종 HTTP 200 · 플레이스홀더 0 | — | — | — | ✅ |
 | 17 | 콘솔 오류·페이지 오류·실패 요청 | **0 / 0 / 0** | **0 / 0 / 0** | **0 / 0 / 0** | **0 / 0 / 0** |
 
-전체 통과: `python3 tools/verify.py --live https://popply-arcade.vercel.app` → **31 checks passed, 0 failed, problems 0** (전체 JSON: `shots/_report.txt`).
+전체 통과(v3): `python3 tools/verify.py --live https://popply-arcade.vercel.app` → **37 checks passed, 0 failed, problems 0**. QC `qc_audit.py --url` **63/63 PASS**. 실제 플레이테스트 **blocker 0 · major 0**. (1차 기록: 31 checks, `shots/_report.txt`.)
 
 스크린샷: `shots/desktop-01~12`, `mobile-01~08`, `single-01~03`, `live-vercel.png`, `live-vercel-blitz.png`.
 
@@ -353,3 +370,17 @@ python3 tools/verify.py --live https://popply-arcade.vercel.app
 | 배포 | Vercel `popply-arcade` (jihob873-7259s-projects) → https://popply-arcade.vercel.app |
 | 법적 페이지 | 연락처 자리에 개인정보 대신 공개 이슈 트래커 안내 — 플레이스홀더/TODO 0 |
 | 검증 | 31 checks passed · 콘솔/페이지 오류 0 · 라이브 스크린샷 `shots/live-vercel.png` |
+
+## 부록 D — v3 기록 (2026-12-13 · 5호 스테이지 캠페인 · 실제 플레이 검수)
+
+| 단계 | 결과 |
+|---|---|
+| 게임 5호 제작 | `site/games/core-breaker/index.html` (63KB, 외부 요청 0) — 24스테이지, 별 1~3, 스테이지 맵, 다음 스테이지 1탭 |
+| 포털 v3 | 나의 아케이드 밴드(별/클리어/기록/업적), 모드 카드·난이도·상세 시트, 업적 8종, 플레이어 미션·키캡·스테이지 칩 |
+| 실제 플레이 검수 | `tools/playtest.py` — 5종 실제 마우스/키보드/터치, 1→2→3스테이지 8.5s·20.0s·12.7s 전부 3별, blocker 0 · major 0 (`shots/playtest-*.json`) |
+| QC | 로컬·라이브 **63/63 PASS**, 콘솔/페이지/요청 오류 0 (`shots/qc-final.json`, `shots/qc-live.json`) |
+| 회귀 | `verify.py --live` **37/37**, 단일 파일 5종·스테이지 진행 저장 포함 |
+| 스테이지 정적 검사 | 24스테이지 × 8칸, 강철에 가려진 파괴 블록 0, 기믹(2/3HP·강철·흐르는 줄·제한 시간) 존재 |
+| 미니앱 | `pickle/popply-arcade.html` 337KB (5종 인라인) → `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 업데이트 |
+| 배포 | Vercel 프로덕션 배포 `dpl_FiFT9tjX5Bdx45suxwUL1HaFD5ik` → https://popply-arcade.vercel.app |
+| 스크린샷 | `shots/v3-desktop-lobby.png`, `v3-mobile-lobby.png`, `v3-game5-stage.png`, `v3-game5-clear.png`, `v3-game5-map.png`, `v3-detail.png` |

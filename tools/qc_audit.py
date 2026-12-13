@@ -37,7 +37,7 @@ URL = next((ARGS[i + 1].rstrip("/") for i, a in enumerate(ARGS) if a == "--url")
 TAG = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--tag"), "before")
 OUT = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--out"), None)
 
-GAMES = ["stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit"]
+GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit"]
 LEGAL = ["about", "privacy", "terms"]
 
 checks = []          # [{id, area, ok, detail}]
@@ -158,8 +158,10 @@ AUDIO_INIT = """(() => {
   window.webkitAudioContext = Wrapped;
 })();"""
 
-OVER_HOOK = {"stack-pulse": "__SP", "berry-perfect": "__BP", "2048-blitz": "__BL", "neon-orbit": "__NO"}
-OVER_FN = {"stack-pulse": "forceOver", "berry-perfect": "endRun", "2048-blitz": "forceOver", "neon-orbit": "forceOver"}
+OVER_HOOK = {"core-breaker": "__CB", "stack-pulse": "__SP", "berry-perfect": "__BP",
+             "2048-blitz": "__BL", "neon-orbit": "__NO"}
+OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfect": "endRun",
+           "2048-blitz": "forceOver", "neon-orbit": "forceOver"}
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -257,15 +259,15 @@ def audit_url(browser, url):
     # filters + search (desktop width: the mobile layout moves search into the page body)
     page.set_viewport_size({"width": 1440, "height": 900})
     page.wait_for_timeout(300)
-    for genre in ("all", "arcade", "reflex", "puzzle"):
+    for genre in ("all", "stage", "arcade", "reflex", "puzzle"):
         if page.query_selector('[data-filter="%s"]' % genre):
             page.click('[data-filter="%s"]' % genre)
             page.wait_for_timeout(160)
             out["filter_" + genre] = page.eval_on_selector_all(".card", "els => els.length")
     check("genre_filters_work", "catalog",
-          out.get("filter_all", 0) >= out.get("filter_puzzle", 1) >= 1,
-          "all=%s arcade=%s reflex=%s puzzle=%s" % (out.get("filter_all"), out.get("filter_arcade"),
-                                                    out.get("filter_reflex"), out.get("filter_puzzle")))
+          out.get("filter_all", 0) >= out.get("filter_puzzle", 1) >= 1 and out.get("filter_stage", 1) >= 1,
+          "all=%s stage=%s arcade=%s reflex=%s puzzle=%s" % (out.get("filter_all"), out.get("filter_stage"),
+                                                             out.get("filter_arcade"), out.get("filter_reflex"), out.get("filter_puzzle")))
     page.click('[data-filter="all"]')
     search = page.query_selector("#searchInput") or page.query_selector("#searchInputM")
     if search:
@@ -321,7 +323,7 @@ def audit_url(browser, url):
             page.wait_for_function("""(gid) => { const f = document.querySelector('#pFrame');
                 if (!f || !f.contentWindow) return false;
                 const w = f.contentWindow;
-                return ['startBtn','start','btnStart','playBtn'].some(id => !!w.document.getElementById(id)); }""",
+                return ['startBtn','start','btnStart','playBtn','btnContinue'].some(id => !!w.document.getElementById(id)); }""",
                 arg=gid, timeout=5000)
             g["ready_ms"] = int((time.time() - t0) * 1000)
         except Exception:
@@ -335,16 +337,16 @@ def audit_url(browser, url):
               g["frame_overflow"]["sw"] <= g["frame_overflow"]["iw"] + 1, str(g["frame_overflow"]))
         # start + play through the game's own start control
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const b = ['startBtn','start','btnStart','playBtn','btnPlay']
+            const b = ['startBtn','start','btnStart','playBtn','btnPlay','btnContinue']
               .map(id => w.document.getElementById(id)).find(Boolean);
             if (b) b.click(); }""")
         page.wait_for_timeout(600)
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB;
             if (h && h.skipCountdown) h.skipCountdown(); }""")
         page.wait_for_timeout(700)
         st = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB;
             return h ? h.state : null; }""")
         g["state_after_start"] = st
         check("game_%s_starts" % gid, "game",
@@ -392,7 +394,49 @@ def audit_url(browser, url):
           all(any(k in c for c in chrome["controls"]) for k in ("back", "restart", "fullscreen", "close")),
           str(chrome["controls"])[:160])
     check("player_up_next", "player", chrome["upnext"] >= 2, "%d shortcuts" % chrome["upnext"])
+    mission = page.evaluate("""() => ({ mission: (document.getElementById('pMission')||{}).textContent || '',
+        keys: document.querySelectorAll('#pKeys kbd').length,
+        stage: (document.getElementById('pStage')||{}).textContent || '' })""")
+    out["player_mission"] = mission
+    check("player_mission_hud", "player", len(mission["mission"]) > 4 and mission["keys"] >= 1,
+          "mission=%s keys=%d" % (mission["mission"][:40], mission["keys"]))
     page.click("#pClose")
+    page.wait_for_timeout(300)
+
+    # v3: progression band, achievements, detail sheet, stage map view
+    band = page.evaluate("""() => ({ stats: document.querySelectorAll('.stat').length,
+        stats_text: [...document.querySelectorAll('.stat b')].map(e => e.textContent.trim()),
+        ach: document.querySelectorAll('.ach-card').length,
+        ach_on: document.querySelectorAll('.ach-card.on').length,
+        goal: (document.getElementById('goalText')||{}).textContent || '',
+        minimap: document.querySelectorAll('#miniMap i').length })""")
+    out["band"] = band
+    check("progress_band", "progress", band["stats"] >= 4 and band["minimap"] == 24 and len(band["goal"]) > 4,
+          "%d stats, %d minimap" % (band["stats"], band["minimap"]))
+    check("achievements_grid", "progress", band["ach"] >= 8, "%d badges (%d on)" % (band["ach"], band["ach_on"]))
+
+    page.evaluate("() => document.querySelector('.card[data-id=\"core-breaker\"] .details').click()")
+    page.wait_for_timeout(400)
+    detail = page.evaluate("""() => ({ on: document.getElementById('detail').classList.contains('on'),
+        title: (document.getElementById('detailTitle')||{}).textContent || '',
+        keys: document.querySelectorAll('#detailKeys kbd').length,
+        art: document.querySelectorAll('#detailArt svg').length })""")
+    out["detail"] = detail
+    check("detail_sheet", "progress", detail["on"] and detail["title"] == "Core Breaker" and detail["keys"] >= 2 and detail["art"] == 1,
+          str(detail))
+    page.evaluate("() => document.getElementById('detailClose2').click()")
+    page.wait_for_timeout(200)
+
+    page.evaluate("() => window.__PORTAL.open('core-breaker', {view:'map'})")
+    page.wait_for_timeout(1400)
+    map_view = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
+        return {screen: w.__CB ? w.__CB.state.screen : null,
+                tiles: w.document.querySelectorAll('#mapGrid .tile').length,
+                unlocked: w.document.querySelectorAll('#mapGrid .tile:not(.locked)').length}; }""")
+    out["stage_map"] = map_view
+    check("stage_map_view", "stage", map_view["screen"] == "map" and map_view["tiles"] == 24 and map_view["unlocked"] >= 1,
+          str(map_view))
+    page.evaluate("() => window.__PORTAL.close()")
     page.wait_for_timeout(200)
 
     out.update(rec.summary())
@@ -410,7 +454,7 @@ def audit_single(browser, path):
     page.goto(pathlib.Path(path).as_uri(), wait_until="load")
     page.wait_for_timeout(700)
     out["inline"] = page.evaluate("() => Object.keys(window.__INLINE_GAMES||{})")
-    check("single_has_4_games", "single", len(out["inline"]) >= 4, str(out["inline"]))
+    check("single_has_5_games", "single", len(out["inline"]) >= 5, str(out["inline"]))
     o = overflow(page)
     check("single_no_hscroll", "single", o["sw"] <= o["iw"], str(o))
     playable = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")

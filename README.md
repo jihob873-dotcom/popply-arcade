@@ -8,26 +8,32 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: three hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: five hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 
-## 지금 플레이 가능한 게임 (4종)
+## 지금 플레이 가능한 게임 (5종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
-| 1 | **Stack Pulse** (스택 펄스) | 리플렉스 | 겹치는 순간을 탭해 하늘까지 블록 쌓기. 완벽한 탭이 콤보를 살립니다 | 탭 · 클릭 · 스페이스 |
-| 2 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
-| 3 | **2048 Blitz** (2048 블리츠) | 퍼즐 | 밀어서 타일을 합치며 60초 시계와 경쟁. **합칠 때마다 시간이 늘어납니다** | 스와이프 · 방향키 |
-| 4 | **Neon Orbit** (네온 오비트) | 리플렉스 | 두 궤도를 탭으로 오가며 암석 회피. 10연속마다 완벽 회피 연출 | 탭 · 클릭 · 스페이스 |
+| 1 | **Core Breaker** (코어 브레이커) | 스테이지 | 24개 스테이지를 차례로 격파. 클리어할수록 공이 빨라지고 패들이 좁아집니다 | 드래그 · 탭 · 방향키 |
+| 2 | **Neon Orbit** (네온 오비트) | 리플렉스 | 두 궤도를 탭으로 오가며 암석 회피. 10연속마다 완벽 회피 연출 | 탭 · 클릭 · 스페이스 |
+| 3 | **Stack Pulse** (스택 펄스) | 리플렉스 | 겹치는 순간을 탭해 하늘까지 블록 쌓기. 완벽한 탭이 콤보를 살립니다 | 탭 · 클릭 · 스페이스 |
+| 4 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
+| 5 | **2048 Blitz** (2048 블리츠) | 퍼즐 | 밀어서 타일을 합치며 60초 시계와 경쟁. **합칠 때마다 시간이 늘어납니다** | 스와이프 · 방향키 |
 
-준비 중(Soon): Merge Meadow · Beat Drop · Neon Reflex.
+준비 중(Soon): Merge Meadow · Beat Drop.
 
-### 디자인 v2 (2026-12-13)
+### 디자인 v3 (2026-12-13)
 
-로비는 **게임이 먼저 보이는** 구조로 다시 만들었습니다 — 히어로에 신작의 실제 플레이 화면, 카드마다 그 게임의 오브젝트를 그린 16:10 썸네일(외부 이미지 0장), 장르 칩·BEST 배지·호버 애니메이션. 플레이어는 **다크 몰입 스테이지**에 상단 6개 컨트롤(홈·사운드·재시작·전체화면·닫기·BEST)과 하단 **Up next** 3종을 둡니다. 사운드 토글은 포털 값 하나로 4개 게임에 미러링됩니다.
+- **스테이지 캠페인**: 5호 **Core Breaker** — 24스테이지, 별 1~3개, 스테이지 맵, 다음 스테이지 즉시 도전, `localStorage` 진행 저장.
+- **나의 아케이드**: 로비 상단에 총 별(★/72), 클리어 스테이지(/24), 최고 기록 합계, 업적 배지를 실시간 반영하는 진행 밴드.
+- **업적 8종**: 첫 불꽃·별 수집가·코어 잠수·무결점·아케이드 탐험가·별자리·절반 통과·코어 브레이커. 달성 시 플레이 중 토스트.
+- **모드 구분**: 스테이지 챌린지 / 타임어택 / 엔들리스 배지를 카드·상세 시트·플레이어에 표시. 카드의 `i` 버튼은 게임 상세(긴 설명·조작 키캡·기록·진행)를 엽니다.
+- **플레이어 프레임**: 스테이지 진행 칩, HOW, 미션, 조작 키캡, BEST를 상단에 정리. 베리 퍼펙트는 세로 560px 프레임으로 타이트하게 표시.
+- **사운드/언어**: 포털 토글이 5개 게임 모두에 미러링.
 
-검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(8개 영역 70여 항목)와 `tools/qc_audit.py`로 자동 측정합니다. 현재 라이브 결과: **53/53 PASS · 콘솔/페이지 오류 0** ([QC_REPORT_002](QC_REPORT_002.md)).
+검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(10개 영역 · 실제 플레이테스트 PT 10항목 · 스테이지 S 10항목 포함)로 자동 측정합니다. 현재 라이브 결과: **QC 63/63 PASS · verify 37/37 · 실제 플레이테스트 blocker 0 / major 0** ([QC_REPORT_003](QC_REPORT_003_PLAYTEST.md)).
 
 ### 2048 Blitz 설계 메모 — 3호의 손맛 기준
 
@@ -43,23 +49,25 @@
 
 ```text
 site/                        # 그대로 배포되는 정적 사이트 (의존성 0)
-├─ index.html                # 로비 + 플레이어(iframe) 단일 파일
+├─ index.html                # 로비 + 플레이어(iframe) 단일 파일 (v3)
 ├─ about.html privacy.html terms.html
-├─ assets/legal.css
+├─ assets/legal.css og.png
 └─ games/
-   ├─ neon-orbit/index.html      # 4호 · 리플렉스 (2026-12-13 v2 신작)
+   ├─ core-breaker/index.html    # 5호 · 스테이지 (24 stages, 63KB)
+   ├─ neon-orbit/index.html      # 4호 · 리플렉스
    ├─ stack-pulse/index.html     # 1호 · 리플렉스
-   ├─ berry-perfect/index.html   # 2호 · 아케이드 (기존 quick-launch-game)
+   ├─ berry-perfect/index.html   # 2호 · 아케이드
    └─ 2048-blitz/index.html      # 3호 · 퍼즐
-assets/og.png                # 1200×630 공유 이미지
 robots.txt sitemap.xml       # 검색 크롤러용
-pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 4종 인라인)
+pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 5종 인라인, 337KB)
 tools/build_single.py        # site/ → 미니앱 단일 파일 빌드
 tools/qc_audit.py            # QC 체크리스트 자동 측정 (로컬·라이브)
+tools/playtest.py            # 실제 마우스/키보드/터치 플레이테스트 + 스테이지 정적 검사
+tools/deploy_vercel.py       # Vercel REST API 프로덕션 배포 (CLI 없이)
 tools/shots.py               # 로비/플레이어/게임 스크린샷 일괄 촬영
 tools/verify.py              # 헤드리스 회귀 검증 (데스크톱·모바일·단일파일·라이브)
 tools/fonts.conf             # 이 컨테이너 전용 fontconfig (제품 코드와 무관)
-shots/                       # 검증 스크린샷과 결과(_report.txt)
+shots/                       # 검증 스크린샷과 결과
 PORTAL_PLAN.md               # 기획서
 ```
 
@@ -89,15 +97,23 @@ python3 tools/build_single.py
 # 헤드리스 검증 — 데스크톱 1280×800, 모바일 390×844, 단일 파일
 python3 tools/verify.py
 
-# QC 체크리스트 자동 검수 (라이브 53개 체크)
-python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag final
+# QC 체크리스트 자동 검수 (라이브 63개 체크)
+python3 tools/qc_audit.py --url https://popply-arcade.vercel.app --tag live
 
-# 공개 배포 URL까지 실측 검증 (HTTP 200·게임 3종·법적 페이지 포함)
+# 실제 입력 플레이테스트 (마우스·키보드·390px 터치, 5종 + 스테이지 1→3)
+python3 tools/playtest.py --tag final
+python3 tools/playtest.py --static          # 24스테이지 데이터 정적 검사
+
+# 공개 배포 URL까지 실측 검증 (HTTP 200·게임 4종 실제 실행·법적 페이지 포함)
 python3 tools/verify.py --live https://popply-arcade.vercel.app
+
+# CLI 없이 Vercel 프로덕션 배포
+tools/deploy_vercel.py
 ```
 
 - 의존성: Python 3 + Playwright(Chromium). 게임과 사이트 자체는 라이브러리가 없습니다.
-- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 3종 실행·조작·최고점 저장, 라이브 URL까지 확인하고 통과 여부를 종료 코드로 돌려줍니다.
+- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 4종 실행·조작·최고점 저장, 스테이지 클리어·진행 저장, 라이브 URL까지 확인합니다.
+- `tools/playtest.py`는 페이지 존재가 아니라 **실제 플레이 결과**를 봅니다: 점수·콤보·게임오버·1탭 재시작·음소거·입력 지연·390px 터치·더블탭 확대·스테이지 1→3 클리어와 난이도 곡선.
 
 ## 배포
 
