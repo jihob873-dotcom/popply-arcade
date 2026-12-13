@@ -328,7 +328,10 @@
     .hero-card{border-radius:22px;gap:16px;padding:16px;}
     .hero h1{font-size:33px;}
     .hero p{font-size:13.5px;}
-    .btn-play,.btn-ghost{height:48px;font-size:14px;}
+    .btn-play,.btn-ghost{height:48px;font-size:13.5px;padding:0 14px;white-space:nowrap;}
+    .hero-cta{gap:8px;}
+    .hero-cta .btn-play{flex:1 1 auto;justify-content:center;}
+    .hero-cta .btn-ghost{flex:0 0 auto;}
     .hero-stats{font-size:11.5px;gap:8px;}
     section.catalog{padding:22px 0 4px;}
     .sec-head h2{font-size:22px;}
@@ -403,7 +406,7 @@
   <section class="hero">
     <div class="hero-card">
       <div class="hero-copy">
-        <span class="kicker"><span class="pulse"></span><span id="heroKicker">New this week</span></span>
+        <span class="kicker"><span class="pulse"></span><span id="heroKicker" data-i18n="heroKicker">New this week</span></span>
         <h1 id="heroTitle">Neon <em>Orbit</em></h1>
         <p id="heroSub">Tap to hop between two orbits. Dodge the rocks, chase the sparks — one more go.</p>
         <div class="hero-cta">
@@ -549,8 +552,8 @@ window.__INLINE_GAMES = {"neon-orbit": "<!doctype html>\n<html lang=\"en\">\n<he
     },
     ko:{
       search:'게임 검색', heroKicker:'이번 주 신작',
-      statTap:'탭 1번', statStart:'으로 시작', statRuns:'30~60초', statRunWord:'한 판',
-      statFree:'무료', statNo:'설치 없이',
+      statTap:'탭 한 번에', statStart:'시작', statRuns:'30~60초', statRunWord:'한 판',
+      statFree:'무료', statNo:'· 설치 없음',
       playNow:'지금 플레이', count:'{a}종 · 내 최고점 {b}개',
       fAll:'전체', fReflex:'리플렉스', fPuzzle:'퍼즐', fArcade:'아케이드',
       empty:'검색 결과가 없어요.', play:'플레이', best:'최고', soon:'준비 중',
