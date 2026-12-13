@@ -34,10 +34,10 @@ A 24-stage breakout campaign: steel plates, armoured blocks and a paddle that na
 **Classification** → `Game`
 **Pricing** → `No payments` (무료)
 **Uploads** → `core-breaker-itch-web.zip` 업로드 후 **"This file will be played in the browser"** 체크
-**Embed options** → `Mobile friendly` 켜기, `Fullscreen button` 켜기, `Orientation` → `Landscape`(세로 회전 권장 아님)
+**Embed options** → `Mobile friendly` 켜기, `Fullscreen button` 켜기, `Orientation` → `Landscape`
 **Genre** → `Action` (또는 `Puzzle`) · **Made with** → `HTML5`
 **Release status** → `Released` · **Platforms** → `Windows`, `macOS`, `Linux`, `Web`(브라우저) 전부 체크 가능
-**AI disclosure** → 이미지·텍스트 모두 직접 제작이라 해당 없음(생성 AI 사용 없음)
+**AI disclosure** → 이미지 없음(커버·스크린샷은 실제 게임 화면 캡처). 생성 AI 이미지·음원은 쓰지 않았으므로 고지 대상 없음
 
 ---
 
