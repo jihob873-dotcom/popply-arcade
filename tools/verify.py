@@ -1,0 +1,502 @@
+#!/usr/bin/env python3
+"""Headless verification for the Popply portal.
+
+Serves site/ over localhost, then walks the lobby and all three live games on
+desktop (1280x800) and mobile (390x844), plus the single-file build used by the
+Pickle mini-app. Collects console errors, page errors, failed requests, checks
+layout overflow, and writes screenshots to shots/.
+
+    python3 tools/verify.py                        # local portal + single file
+    python3 tools/verify.py --live https://...     # also check the deployed site
+
+Exit code is 0 when nothing was reported, 1 otherwise.
+"""
+import json
+import os
+import pathlib
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+SHOTS = ROOT / "shots"
+SHOTS.mkdir(exist_ok=True)
+
+# this container ships the X client libraries and a fontconfig file beside the tools
+_LIBS = ROOT / "tools" / "libs"
+if _LIBS.is_dir():
+    os.environ["LD_LIBRARY_PATH"] = str(_LIBS) + (
+        ":" + os.environ["LD_LIBRARY_PATH"] if os.environ.get("LD_LIBRARY_PATH") else ""
+    )
+_FONTS = ROOT / "tools" / "fonts.conf"
+if _FONTS.is_file():
+    os.environ.setdefault("FONTCONFIG_FILE", str(_FONTS))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+LIVE = None
+for i, arg in enumerate(sys.argv):
+    if arg == "--live" and i + 1 < len(sys.argv):
+        LIVE = sys.argv[i + 1].rstrip("/")
+
+report = {"runs": {}, "checks": {}, "problems": []}
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+class Recorder:
+    def __init__(self, page):
+        self.console = []
+        self.errors = []
+        self.failed = []
+        page.on("console", lambda m: self.console.append((m.type, m.text)))
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.on("requestfailed", lambda r: self.failed.append(r.url + " :: " + str(r.failure)))
+
+    def summary(self):
+        return {
+            "console_errors": [x for x in self.console if x[0] == "error"],
+            "page_errors": self.errors,
+            "failed_requests": self.failed,
+        }
+
+
+def overflow(page):
+    return page.evaluate(
+        "() => ({sw: document.documentElement.scrollWidth, iw: window.innerWidth,"
+        " bh: document.body.scrollHeight})"
+    )
+
+
+FRAME = "() => document.querySelector('#pFrame').contentWindow"
+
+
+def frame_eval(page, expr):
+    return page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow; return " + expr + "; }")
+
+
+def play_blitz(page, moves=10):
+    """Drive 2048 Blitz through its debug hook and return its state."""
+    seq = ["left", "up", "right", "down"]
+    for i in range(moves):
+        frame_eval(page, "w.__BL.move('%s')" % seq[i % 4])
+        page.wait_for_timeout(150)
+    page.wait_for_timeout(250)
+    return frame_eval(page, "w.__BL.state")
+
+
+def open_card(page, game, touch=False):
+    page.wait_for_selector('.card[data-id="%s"]' % game)
+    if touch:
+        page.tap('.card[data-id="%s"] .thumb' % game)
+    else:
+        page.click('.card[data-id="%s"] .thumb' % game)
+    page.wait_for_selector(".player.on")
+    page.wait_for_timeout(900)
+
+
+def run_desktop(browser, base, tag="desktop", prefix="desktop"):
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1)
+    page = ctx.new_page()
+    rec = Recorder(page)
+    out = {}
+
+    page.goto(base + "/index.html", wait_until="load")
+    page.wait_for_timeout(400)
+    out["title"] = page.title()
+    out["portal_state"] = page.evaluate("window.__PORTAL.state")
+    out["overflow"] = overflow(page)
+    out["cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    out["live_cards"] = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")
+    out["hero_title"] = page.inner_text(".hero h1")
+    page.screenshot(path=str(SHOTS / (prefix + "-01-lobby-en.png")))
+
+    # genre filters
+    page.click('[data-filter="puzzle"]')
+    page.wait_for_timeout(200)
+    out["filter_puzzle_cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    out["filter_puzzle_live"] = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")
+    page.screenshot(path=str(SHOTS / (prefix + "-02-filter-puzzle.png")))
+    page.click('[data-filter="arcade"]')
+    page.wait_for_timeout(150)
+    out["filter_arcade_cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    page.click('[data-filter="all"]')
+    page.wait_for_timeout(150)
+
+    # search (english + korean)
+    page.fill("#searchInput", "blitz")
+    page.wait_for_timeout(200)
+    out["search_blitz_cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    page.fill("#searchInput", "\ud0c0\uc774\ubc0d")
+    page.wait_for_timeout(200)
+    out["search_ko_berry_cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    page.fill("#searchInput", "\ube14\ub9ac\uce20")
+    page.wait_for_timeout(200)
+    out["search_ko_blitz_cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    page.fill("#searchInput", "")
+    page.wait_for_timeout(150)
+
+    # ---- game 1: stack pulse ----
+    open_card(page, "stack-pulse")
+    out["sp_loaded"] = page.frame_locator("#pFrame").locator("#title").inner_text()
+    out["sp_best_before"] = page.evaluate("window.__PORTAL.state.bests['stack-pulse']")
+    page.screenshot(path=str(SHOTS / (prefix + "-03-stack-start.png")))
+    page.frame_locator("#pFrame").locator("#startBtn").click()
+    page.wait_for_timeout(400)
+    for _ in range(12):
+        frame_eval(page, "w.__SP.perfectTap()")
+        page.wait_for_timeout(140)
+    out["sp_play_state"] = frame_eval(page, "w.__SP.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-04-stack-play.png")))
+    frame_eval(page, "w.__SP.forceOver()")
+    page.wait_for_timeout(900)
+    out["sp_over_visible"] = frame_eval(page, "w.document.getElementById('overScreen').classList.contains('on')")
+    page.screenshot(path=str(SHOTS / (prefix + "-05-stack-over.png")))
+    out["sp_best_after"] = frame_eval(page, "w.__SP.state.best")
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+    out["sp_best_chip"] = page.inner_text('.card[data-id="stack-pulse"] .bestchip')
+
+    # ---- game 2: berry perfect ----
+    open_card(page, "berry-perfect")
+    out["bp_loaded"] = frame_eval(page, "w.__BP ? 'hooks' : 'no-hooks'")
+    page.screenshot(path=str(SHOTS / (prefix + "-06-berry-start.png")))
+    frame_eval(page, "w.__BP.start()")
+    page.wait_for_timeout(250)
+    frame_eval(page, "w.__BP.skipCountdown()")
+    page.wait_for_timeout(350)
+    for _ in range(6):
+        frame_eval(page, "w.__BP.tapPerfect(0)")
+        page.wait_for_timeout(220)
+    out["bp_play_state"] = frame_eval(page,
+        "(function(){const s=w.__BP.state;return {score:s.score,perfects:s.perfects,best:s.best,screen:s.screen};})()")
+    page.screenshot(path=str(SHOTS / (prefix + "-07-berry-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(300)
+
+    # ---- game 3: 2048 blitz (puzzle) ----
+    open_card(page, "2048-blitz")
+    out["bl_loaded"] = frame_eval(page, "w.__BL ? (w.document.getElementById('title').textContent) : 'no-hooks'")
+    out["bl_genre_chip"] = page.inner_text("#pGenre")
+    page.screenshot(path=str(SHOTS / (prefix + "-10-blitz-start.png")))
+    frame_eval(page, "w.__BL.start()")
+    page.wait_for_timeout(300)
+    out["bl_state_start"] = frame_eval(page, "w.__BL.state")
+    out["bl_play_state"] = play_blitz(page, 12)
+    out["bl_board"] = frame_eval(page, "w.__BL.board")
+    page.screenshot(path=str(SHOTS / (prefix + "-11-blitz-play.png")))
+    frame_eval(page, "w.__BL.setTime(0.5)")
+    page.wait_for_timeout(1400)
+    out["bl_over_state"] = frame_eval(page, "w.__BL.state")
+    out["bl_over_visible"] = frame_eval(page, "w.document.getElementById('overScreen').classList.contains('on')")
+    out["bl_over_text"] = frame_eval(page, "w.document.getElementById('overScreen').innerText")
+    page.screenshot(path=str(SHOTS / (prefix + "-12-blitz-over.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(500)
+    out["bl_best_chip"] = page.inner_text('.card[data-id="2048-blitz"] .bestchip')
+    out["bl_portal_best"] = page.evaluate("window.__PORTAL.state.bests['2048-blitz']")
+
+    # ---- language switch ----
+    page.click('[data-lang="ko"]')
+    page.wait_for_timeout(400)
+    out["lang_ko_hero"] = page.inner_text(".hero h1")
+    out["lang_ko_filter"] = page.inner_text('[data-filter="all"]')
+    out["lang_ko_blitz_title"] = page.inner_text('.card[data-id="2048-blitz"] h3')
+    page.screenshot(path=str(SHOTS / (prefix + "-08-lobby-ko.png")))
+    page.click('[data-lang="en"]')
+    page.wait_for_timeout(350)
+
+    # a game opened after the switch follows the portal language
+    open_card(page, "2048-blitz")
+    out["bl_lang_en"] = frame_eval(page, "w.__BL.state.lang")
+    out["bl_start_btn_en"] = frame_eval(page, "w.document.getElementById('startBtn').textContent")
+    page.screenshot(path=str(SHOTS / (prefix + "-09-player-en.png")))
+    page.click("#pClose")
+    page.wait_for_timeout(300)
+
+    # ---- deep link with a challenge score ----
+    page.goto(base + "/index.html?x=1#play=2048-blitz&c=200", wait_until="load")
+    page.wait_for_timeout(1200)
+    out["deeplink_open"] = page.evaluate("window.__PORTAL.state.open")
+    out["deeplink_challenge"] = page.inner_text("#pChallenge")
+    page.evaluate("window.__PORTAL.close()")
+    page.wait_for_timeout(300)
+
+    out["overflow_end"] = overflow(page)
+    out.update(rec.summary())
+    ctx.close()
+    return out
+
+
+def run_mobile(browser, base, prefix="mobile"):
+    ctx = browser.new_context(
+        viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True
+    )
+    page = ctx.new_page()
+    rec = Recorder(page)
+    out = {}
+
+    page.goto(base + "/index.html", wait_until="load")
+    page.wait_for_timeout(400)
+    out["overflow"] = overflow(page)
+    out["portal_state"] = page.evaluate("window.__PORTAL.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-01-lobby.png")))
+
+    # stack pulse on touch
+    open_card(page, "stack-pulse", touch=True)
+    page.screenshot(path=str(SHOTS / (prefix + "-02-stack-start.png")))
+    page.frame_locator("#pFrame").locator("#startBtn").tap()
+    page.wait_for_timeout(400)
+    for _ in range(6):
+        frame_eval(page, "w.__SP.perfectTap()")
+        page.wait_for_timeout(200)
+    out["sp_state"] = frame_eval(page, "w.__SP.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-03-stack-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+
+    # berry perfect on touch
+    open_card(page, "berry-perfect", touch=True)
+    frame_eval(page, "w.__BP.start()")
+    page.wait_for_timeout(250)
+    frame_eval(page, "w.__BP.skipCountdown()")
+    page.wait_for_timeout(450)
+    for _ in range(5):
+        frame_eval(page, "w.__BP.tapPerfect(0)")
+        page.wait_for_timeout(240)
+    out["bp_state"] = frame_eval(page,
+        "(function(){const s=w.__BP.state;return {score:s.score,perfects:s.perfects,screen:s.screen};})()")
+    page.screenshot(path=str(SHOTS / (prefix + "-04-berry-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(350)
+
+    # 2048 blitz on touch: swipe on the board plus a real drag
+    open_card(page, "2048-blitz", touch=True)
+    out["bl_state_start"] = frame_eval(page, "w.__BL.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-06-blitz-start.png")))
+    frame_eval(page, "w.__BL.start()")
+    page.wait_for_timeout(300)
+    box = page.evaluate(
+        "() => { const r = document.querySelector('#pFrame').contentWindow.document"
+        ".getElementById('board').getBoundingClientRect();"
+        " const f = document.querySelector('#pFrame').getBoundingClientRect();"
+        " return {x:r.x+f.x, y:r.y+f.y, w:r.width, h:r.height}; }"
+    )
+    cx, cy = box["x"] + box["w"] / 2, box["y"] + box["h"] / 2
+    # real swipes through the frame: left, right, up, down
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        page.mouse.move(cx - dx * box["w"] * 0.28, cy - dy * box["h"] * 0.28)
+        page.mouse.down()
+        page.mouse.move(cx + dx * box["w"] * 0.28, cy + dy * box["h"] * 0.28, steps=8)
+        page.mouse.up()
+        page.wait_for_timeout(280)
+    out["bl_after_swipe"] = frame_eval(page, "w.__BL.state")
+    out["bl_play_state"] = play_blitz(page, 10)
+    out["bl_game_overflow"] = frame_eval(page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth, sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})")
+    page.screenshot(path=str(SHOTS / (prefix + "-07-blitz-play.png")))
+    frame_eval(page, "w.__BL.forceOver()")
+    page.wait_for_timeout(1200)
+    out["bl_over_visible"] = frame_eval(page, "w.document.getElementById('overScreen').classList.contains('on')")
+    page.screenshot(path=str(SHOTS / (prefix + "-08-blitz-over.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+
+    page.click('[data-lang="ko"]')
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / (prefix + "-05-lobby-ko.png")))
+    out["overflow_ko"] = overflow(page)
+    out.update(rec.summary())
+    ctx.close()
+    return out
+
+
+def run_single(browser, path, prefix="single"):
+    ctx = browser.new_context(
+        viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True
+    )
+    page = ctx.new_page()
+    rec = Recorder(page)
+    out = {}
+    page.goto(pathlib.Path(path).as_uri(), wait_until="load")
+    page.wait_for_timeout(500)
+    out["title"] = page.title()
+    out["inline"] = page.evaluate("() => Object.keys(window.__INLINE_GAMES||{})")
+    page.screenshot(path=str(SHOTS / (prefix + "-01-lobby.png")))
+
+    # 2048 blitz inside the single file (srcdoc frame)
+    open_card(page, "2048-blitz", touch=True)
+    out["iframe_srcdoc"] = page.evaluate(
+        "() => (document.querySelector('#pFrame').getAttribute('srcdoc')||'').length")
+    out["bl_hook"] = frame_eval(page, "!!w.__BL")
+    frame_eval(page, "w.__BL.start()")
+    page.wait_for_timeout(300)
+    out["bl_play"] = play_blitz(page, 8)
+    page.screenshot(path=str(SHOTS / (prefix + "-02-blitz-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+
+    # stack pulse also still runs from the same build
+    open_card(page, "stack-pulse", touch=True)
+    out["sp_hook"] = frame_eval(page, "!!w.__SP")
+    frame_eval(page, "w.__SP.start()")
+    page.wait_for_timeout(300)
+    for _ in range(4):
+        frame_eval(page, "w.__SP.perfectTap()")
+        page.wait_for_timeout(200)
+    out["sp_state"] = frame_eval(page, "w.__SP.state")
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+
+    # best scores survive a reload of the single file
+    before = page.evaluate("window.__PORTAL.state.bests")
+    page.reload(wait_until="load")
+    page.wait_for_timeout(500)
+    out["bests_before_reload"] = before
+    out["bests_after_reload"] = page.evaluate("window.__PORTAL.state.bests")
+    out["bl_chip_after_reload"] = page.inner_text('.card[data-id="2048-blitz"] .bestchip') \
+        if page.query_selector('.card[data-id="2048-blitz"] .bestchip') else None
+    page.screenshot(path=str(SHOTS / (prefix + "-03-bests.png")))
+    out.update(rec.summary())
+    ctx.close()
+    return out
+
+
+def run_live(browser, url):
+    """Open the deployed URL as a stranger would and play the three games."""
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    rec = Recorder(page)
+    out = {"url": url}
+    resp = page.goto(url, wait_until="load")
+    out["status"] = resp.status if resp else None
+    page.wait_for_timeout(1200)
+    out["title"] = page.title()
+    out["portal_state"] = page.evaluate("window.__PORTAL.state")
+    out["cards"] = page.eval_on_selector_all(".card", "els => els.length")
+    out["live_cards"] = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")
+    out["overflow"] = overflow(page)
+    page.screenshot(path=str(SHOTS / "live-vercel.png"))
+
+    results = {}
+    for game in ("stack-pulse", "berry-perfect", "2048-blitz"):
+        open_card(page, game)
+        results[game] = frame_eval(page,
+            "({hooks:!!(w.__SP||w.__BP||w.__BL), title:(w.document.getElementById('title')||{}).textContent||''})")
+        if game == "2048-blitz":
+            frame_eval(page, "w.__BL.start()")
+            page.wait_for_timeout(250)
+            results[game]["play"] = play_blitz(page, 8)
+            page.screenshot(path=str(SHOTS / "live-vercel-blitz.png"))
+        elif game == "stack-pulse":
+            frame_eval(page, "w.__SP.start()")
+            page.wait_for_timeout(250)
+            for _ in range(5):
+                frame_eval(page, "w.__SP.perfectTap()")
+                page.wait_for_timeout(150)
+            results[game]["play"] = frame_eval(page, "w.__SP.state")
+        page.click("#pBack")
+        page.wait_for_timeout(350)
+    out["games"] = results
+
+    # legal pages must be live and free of placeholders
+    for name in ("about", "privacy", "terms"):
+        r = page.goto(url + "/" + name + ".html", wait_until="load")
+        out[name + "_status"] = r.status if r else None
+        body = page.inner_text("body")
+        out[name + "_placeholder"] = ("TODO" in body) or ("added here before" in body) \
+            or ("published here before" in body)
+    out.update(rec.summary())
+    ctx.close()
+    return out
+
+
+def main():
+    port = free_port()
+    server = subprocess.Popen(
+        [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+        cwd=str(SITE), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    base = "http://127.0.0.1:%d" % port
+    time.sleep(1.2)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+            report["runs"]["desktop"] = run_desktop(browser, base)
+            report["runs"]["mobile"] = run_mobile(browser, base)
+            report["runs"]["single"] = run_single(browser, ROOT / "pickle" / "popply-arcade.html")
+            if LIVE:
+                report["runs"]["live"] = run_live(browser, LIVE)
+            browser.close()
+    finally:
+        server.terminate()
+
+    d = report["runs"]["desktop"]
+    report["checks"] = {
+        "lobby_6_cards_3_live": d["cards"] == 6 and d["live_cards"] == 3,
+        "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 1,
+        "arcade_filter_2": d["filter_arcade_cards"] == 2,
+        "search_en_blitz": d["search_blitz_cards"] == 1,
+        "search_ko_berry": d["search_ko_berry_cards"] == 1,
+        "search_ko_blitz": d["search_ko_blitz_cards"] == 1,
+        "hero_is_blitz": "2048" in d["hero_title"],
+        "game1_stack_runs": d["sp_play_state"]["score"] > 0,
+        "game1_best_saved": str(d["sp_best_after"]) == d["sp_best_chip"].replace(",", ""),
+        "game2_berry_runs": d["bp_play_state"]["score"] > 0,
+        "game3_blitz_runs": d["bl_play_state"]["score"] > 0 and d["bl_play_state"]["merges"] > 0,
+        "game3_timer_earned": d["bl_play_state"]["timeLeft"] > 0,
+        "game3_over_screen": d["bl_over_visible"],
+        "game3_best_chip": bool(d["bl_best_chip"]),
+        "game3_portal_best_copy": d["bl_portal_best"] > 0,
+        "ko_lobby": "\ube14\ub9ac\uce20" in d["lang_ko_blitz_title"],
+        "game_lang_en": d["bl_lang_en"] == "en" and d["bl_start_btn_en"].strip().lower() == "play",
+        "deep_link": d["deeplink_open"] == "2048-blitz" and "200" in d["deeplink_challenge"],
+        "desktop_no_hscroll": d["overflow"]["sw"] == d["overflow"]["iw"]
+            and d["overflow_end"]["sw"] == d["overflow_end"]["iw"],
+        "mobile_no_hscroll": report["runs"]["mobile"]["overflow"]["sw"]
+            == report["runs"]["mobile"]["overflow"]["iw"],
+        "mobile_blitz_swipe": report["runs"]["mobile"]["bl_after_swipe"]["moves"] >= 1,
+        "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
+        "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
+            <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
+        "single_3_games": sorted(report["runs"]["single"]["inline"]) ==
+            ["2048-blitz", "berry-perfect", "stack-pulse"],
+        "single_blitz_runs": report["runs"]["single"]["bl_play"]["score"] > 0,
+        "single_bests_persist": report["runs"]["single"]["bests_after_reload"]["2048-blitz"] > 0,
+    }
+    if LIVE:
+        lv = report["runs"]["live"]
+        report["checks"].update({
+            "live_http_200": lv["status"] == 200,
+            "live_lobby_3_live": lv["live_cards"] == 3,
+            "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
+            "live_3_games_run": all(v.get("hooks") for v in lv["games"].values())
+                and lv["games"]["2048-blitz"]["play"]["score"] > 0,
+            "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
+                and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
+        })
+
+    for name, r in report["runs"].items():
+        for k in ("console_errors", "page_errors", "failed_requests"):
+            if r.get(k):
+                report["problems"].append({name: {k: r[k]}})
+    failed = [k for k, v in report["checks"].items() if not v]
+
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    print("\nCHECKS: %d passed, %d failed" % (len(report["checks"]) - len(failed), len(failed)))
+    if failed:
+        print("FAILED:", ", ".join(failed))
+    print("PROBLEMS:", len(report["problems"]))
+    return 1 if (failed or report["problems"]) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
