@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import pathlib
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -68,6 +69,13 @@ CARDS = [
         chips=["4x4 board", "Clock bonus", "No install"],
         frame="2048-blitz-play.png",
     ),
+    dict(
+        slug="beat-drop", accent="#7C5CFF", accent2="#4FE3FF",
+        title="Beat Drop", kicker="FOUR-LANE RHYTHM ARCADE",
+        hook="Catch every note, keep the combo, unlock a faster track.",
+        chips=["3 tracks", "PERFECT x4 combo", "No install"],
+        frame="beat-drop-play.png",
+    ),
 ]
 
 PLAY_JS = {
@@ -89,9 +97,10 @@ PLAY_JS = {
         const wait = ms => new Promise(r => setTimeout(r, ms));
         for (const d of ['left','up','right','down','left','left','up','right','down','left','up','right','down','left']) {
           g.move(d); await wait(160); } }""",
+    "beat-drop": """() => { const g = window.__BD; g.start(1); g.autoPlay(true); }""",
 }
 WAIT = {"core-breaker": 3200, "neon-orbit": 1500, "stack-pulse": 600,
-        "berry-perfect": 600, "2048-blitz": 500}
+        "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000}
 
 
 def capture(pw) -> None:
@@ -104,11 +113,22 @@ def capture(pw) -> None:
         pg.goto((SITE / "games" / slug / "index.html").as_uri(), wait_until="load")
         pg.wait_for_timeout(900)
         pg.evaluate(PLAY_JS[slug])
-        pg.wait_for_timeout(WAIT[slug])
+        if slug == "beat-drop":
+            # keep hitting the next note through the debug hook: a still frame of a real combo
+            t0 = time.time()
+            while time.time() - t0 < 11:
+                n = pg.evaluate("() => window.__BD.nextNote()")
+                if n and abs(n["dt"]) < 0.045:
+                    pg.evaluate("(l) => window.__BD.press(l)", n["lane"])
+                    time.sleep(0.02)
+                else:
+                    time.sleep(0.008)
+        else:
+            pg.wait_for_timeout(WAIT[slug])
         out = RAW / c["frame"]
         pg.screenshot(path=str(out))
         print("frame", out.relative_to(ROOT), pg.evaluate(
-            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL).state.screen"))
+            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD).state.screen"))
         ctx.close()
         if slug == "core-breaker":
             # the itch cover band is wide and short: shoot the same rally in a 1280x600 field

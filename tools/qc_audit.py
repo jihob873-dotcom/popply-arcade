@@ -37,7 +37,7 @@ URL = next((ARGS[i + 1].rstrip("/") for i, a in enumerate(ARGS) if a == "--url")
 TAG = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--tag"), "before")
 OUT = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--out"), None)
 
-GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit"]
+GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit", "beat-drop"]
 LEGAL = ["about", "privacy", "terms"]
 
 checks = []          # [{id, area, ok, detail}]
@@ -159,9 +159,9 @@ AUDIO_INIT = """(() => {
 })();"""
 
 OVER_HOOK = {"core-breaker": "__CB", "stack-pulse": "__SP", "berry-perfect": "__BP",
-             "2048-blitz": "__BL", "neon-orbit": "__NO"}
+             "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD"}
 OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfect": "endRun",
-           "2048-blitz": "forceOver", "neon-orbit": "forceOver"}
+           "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver"}
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -342,11 +342,11 @@ def audit_url(browser, url):
             if (b) b.click(); }""")
         page.wait_for_timeout(600)
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD;
             if (h && h.skipCountdown) h.skipCountdown(); }""")
         page.wait_for_timeout(700)
         st = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD;
             return h ? h.state : null; }""")
         g["state_after_start"] = st
         check("game_%s_starts" % gid, "game",

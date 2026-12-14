@@ -6,6 +6,7 @@
   <url><loc>https://popply-arcade.vercel.app/games/stack-pulse/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://popply-arcade.vercel.app/games/berry-perfect/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://popply-arcade.vercel.app/games/2048-blitz/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://popply-arcade.vercel.app/games/beat-drop/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://popply-arcade.vercel.app/about.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://popply-arcade.vercel.app/privacy.html</loc><changefreq>monthly</changefreq><priority>0.2</priority></url>
   <url><loc>https://popply-arcade.vercel.app/terms.html</loc><changefreq>monthly</changefreq><priority>0.2</priority></url>

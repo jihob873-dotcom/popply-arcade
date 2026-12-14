@@ -225,6 +225,35 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     page.wait_for_timeout(400)
     out["cb_best_chip"] = page.inner_text('.card[data-id="core-breaker"] .bestchip') if page.query_selector('.card[data-id="core-breaker"] .bestchip') else None
 
+    # ---- game 5: beat-drop (rhythm arcade) ----
+    open_card(page, "beat-drop")
+    out["bd_hook"] = frame_eval(page, "!!w.__BD")
+    page.screenshot(path=str(SHOTS / (prefix + "-16-beat-start.png")))
+    frame_eval(page, "w.__BD.start(1)")
+    page.wait_for_timeout(250)
+    hits = 0
+    for _ in range(500):
+        n = frame_eval(page, "w.__BD.nextNote()")
+        if not n:
+            break
+        if n["dt"] <= 0.03:
+            frame_eval(page, "w.__BD.press(%d)" % n["lane"])
+            hits += 1
+            if hits >= 8:
+                break
+        page.wait_for_timeout(15)
+    out["bd_play_state"] = frame_eval(page, "w.__BD.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-17-beat-play.png")))
+    frame_eval(page, "w.__BD.forceClear()")
+    page.wait_for_timeout(1200)
+    out["bd_clear_screen"] = frame_eval(page, "w.document.getElementById('scrClear').classList.contains('on')")
+    out["bd_clear_text"] = frame_eval(page, "w.document.getElementById('scrClear').innerText")
+    out["bd_progress"] = frame_eval(page, "w.__BD.progress")
+    page.screenshot(path=str(SHOTS / (prefix + "-18-beat-clear.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+    out["bd_best_chip"] = page.inner_text('.card[data-id="beat-drop"] .bestchip') if page.query_selector('.card[data-id="beat-drop"] .bestchip') else None
+
     # ---- language switch ----
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
@@ -419,10 +448,10 @@ def run_live(browser, url):
     page.screenshot(path=str(SHOTS / "live-vercel.png"))
 
     results = {}
-    for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz"):
+    for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop"):
         open_card(page, game)
         results[game] = frame_eval(page,
-            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB), title:(w.document.getElementById('title')||{}).textContent||''})")
+            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD), title:(w.document.getElementById('title')||{}).textContent||''})")
         if game == "core-breaker":
             frame_eval(page, "w.__CB.start(1)")
             page.wait_for_timeout(300)
@@ -442,6 +471,11 @@ def run_live(browser, url):
                 frame_eval(page, "w.__SP.perfectTap()")
                 page.wait_for_timeout(150)
             results[game]["play"] = frame_eval(page, "w.__SP.state")
+        elif game == "beat-drop":
+            frame_eval(page, "w.__BD.start(1)")
+            page.wait_for_timeout(250)
+            results[game]["play"] = frame_eval(page, "w.__BD.state")
+            page.screenshot(path=str(SHOTS / "live-vercel-beat.png"))
         page.click("#pBack")
         page.wait_for_timeout(350)
     out["games"] = results
@@ -480,9 +514,9 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_5_cards_all_live": d["cards"] == 5 and d["live_cards"] == 5,
+        "lobby_6_cards_all_live": d["cards"] == 6 and d["live_cards"] == 6,
         "puzzle_filter_1": d["filter_puzzle_cards"] == 1 and d["filter_puzzle_live"] == 1,
-        "arcade_filter_1": d["filter_arcade_cards"] == 1,
+        "arcade_filter_2": d["filter_arcade_cards"] == 2,
         "search_en_blitz": d["search_blitz_cards"] == 1,
         "search_ko_berry": d["search_ko_berry_cards"] == 1,
         "search_ko_blitz": d["search_ko_blitz_cards"] == 1,
@@ -506,14 +540,19 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_5_games": sorted(report["runs"]["single"]["inline"]) ==
-            ["2048-blitz", "berry-perfect", "core-breaker", "neon-orbit", "stack-pulse"],
+        "single_6_games": sorted(report["runs"]["single"]["inline"]) ==
+            ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "neon-orbit", "stack-pulse"],
         "single_cb_stage_runs": (report["runs"]["single"].get("single_cb_state") or {}).get("screen") == "play",
         "core_stage_plays": d["cb_play_state"]["bricks"] > 0 and d["cb_play_state"]["ball"]["live"],
         "core_clear_screen": d["cb_clear_screen"] and ("STAGE" in d["cb_clear_text"].upper()),
         "core_progress_saved": d["cb_progress"]["unlocked"] >= 2 and d["cb_progress"]["total"] >= 3,
         "core_portal_stars": (d["cb_stars_copy"] or "0") != "0",
         "core_best_chip": bool(d["cb_best_chip"]),
+        "beat_drop_plays": d["bd_play_state"]["score"] > 0 and d["bd_play_state"]["combo"] > 0,
+        "beat_drop_track_1": d["bd_play_state"]["track"] == 1 and d["bd_play_state"]["bpm"] == 100,
+        "beat_drop_clear_screen": d["bd_clear_screen"] and ("TRACK" in d["bd_clear_text"].upper()),
+        "beat_drop_unlock": d["bd_progress"]["unlocked"] >= 2 and d["bd_progress"]["total"] >= 1,
+        "beat_drop_best_chip": bool(d["bd_best_chip"]),
         "single_blitz_runs": report["runs"]["single"]["bl_play"]["score"] > 0,
         "single_bests_persist": report["runs"]["single"]["bests_after_reload"]["2048-blitz"] > 0,
     }
@@ -521,11 +560,12 @@ def main():
         lv = report["runs"]["live"]
         report["checks"].update({
             "live_http_200": lv["status"] == 200,
-            "live_lobby_5_live": lv["live_cards"] == 5,
+            "live_lobby_6_live": lv["live_cards"] == 6,
             "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
-            "live_4_games_run": all(v.get("hooks") for v in lv["games"].values())
+            "live_5_games_run": all(v.get("hooks") for v in lv["games"].values())
                 and lv["games"]["2048-blitz"]["play"]["score"] > 0
-                and lv["games"]["core-breaker"]["play"]["screen"] == "play",
+                and lv["games"]["core-breaker"]["play"]["screen"] == "play"
+                and lv["games"]["beat-drop"]["play"]["screen"] == "play",
             "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
                 and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
         })

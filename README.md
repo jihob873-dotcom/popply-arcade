@@ -8,11 +8,11 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: five hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: six hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 
-## 지금 플레이 가능한 게임 (5종)
+## 지금 플레이 가능한 게임 (6종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
@@ -21,8 +21,16 @@
 | 3 | **Stack Pulse** (스택 펄스) | 리플렉스 | 겹치는 순간을 탭해 하늘까지 블록 쌓기. 완벽한 탭이 콤보를 살립니다 | 탭 · 클릭 · 스페이스 |
 | 4 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
 | 5 | **2048 Blitz** (2048 블리츠) | 퍼즐 | 밀어서 타일을 합치며 60초 시계와 경쟁. **합칠 때마다 시간이 늘어납니다** | 스와이프 · 방향키 |
+| 6 | **Beat Drop** (비트 드롭) | 리듬 | 4레인으로 떨어지는 노트를 판정선에서 받아내고, 클리어하면 더 빠른 트랙이 열립니다 (100 → 125 → 145 BPM) | D F J K · 1 2 3 4 · 레인 탭 |
 
-준비 중(Soon): Merge Meadow · Beat Drop.
+준비 중(Soon): Merge Meadow.
+
+### 디자인 v4 (2026-12-14)
+
+- **6호 Beat Drop**: 4레인 리듬 아케이드. 3트랙(100/125/145 BPM) 잠금 해제, 별 1~3개(정확도 75%·90%), PERFECT/GREAT/GOOD 판정과 콤보 배율 ×1~×4, 에너지 게이지 실패 조건, 트랙별 스크롤 속도.
+- **오디오 파일 0개**: 킥·스네어·하이햇·베이스·리드를 Web Audio로 실시간 합성하고, 노트 판정음은 A단조 펜타토닉(440/523/659/784Hz)으로 레인별 음정을 냅니다. 히트음이 곡과 같은 조성이라 타격감이 음악 위에 얹힙니다.
+- **판정 동기**: 비주얼·판정·음악 스케줄이 모두 `performance.now()` 기준 한 타임라인에서 계산되고, 첫 비트는 시작 시점에 맞춰 예약됩니다. 실제 키 입력으로 13/13 PERFECT, 모바일 레인 터치로 3/3 PERFECT를 반복 확인했습니다.
+- **카탈로그 6종**: 로비 카드·썸네일·상세 시트·업적(여섯 게임 모두 기록)·SEO JSON-LD·sitemap·OG 카드(`og-beat-drop.png`)까지 6번째 게임 기준으로 확장.
 
 ### 디자인 v3 (2026-12-13)
 
@@ -33,7 +41,7 @@
 - **플레이어 프레임**: 스테이지 진행 칩, HOW, 미션, 조작 키캡, BEST를 상단에 정리. 베리 퍼펙트는 세로 560px 프레임으로 타이트하게 표시.
 - **사운드/언어**: 포털 토글이 5개 게임 모두에 미러링.
 
-검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(10개 영역 · 실제 플레이테스트 PT 10항목 · 스테이지 S 10항목 포함)로 자동 측정합니다. 현재 라이브 결과: **QC 63/63 PASS · verify 37/37 · 실제 플레이테스트 blocker 0 / major 0** ([QC_REPORT_003](QC_REPORT_003_PLAYTEST.md)).
+검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(10개 영역 · 실제 플레이테스트 PT 10항목 · 스테이지 S 10항목 포함)로 자동 측정합니다. 현재 라이브 결과: **QC 68/68 PASS · verify 42/42 · 실제 플레이테스트 blocker 0 / major 0** (2026-12-14, 6게임 기준).
 
 ### 2048 Blitz 설계 메모 — 3호의 손맛 기준
 

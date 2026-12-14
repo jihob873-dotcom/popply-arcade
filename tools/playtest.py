@@ -783,6 +783,120 @@ def play_core(page, tag):
     return out
 
 
+def play_beat(page, tag):
+    """Play Beat Drop track 1 with real key presses, then the clear/next/fail flow."""
+    out = {"hits": 0}
+    if not open_game(page, "beat-drop"):
+        note("blocker", "Beat Drop", "load", "home screen never appeared inside the player")
+        return out
+    out["home"] = js(page, "w.__BD.state")
+    if out["home"]["screen"] != "home":
+        note("blocker", "Beat Drop", "home", "the track list is not the first screen", str(out["home"])[:120])
+    if js(page, "w.document.querySelectorAll('#trackGrid [data-track]').length") != 3:
+        note("blocker", "Beat Drop", "home", "the home screen does not list three tracks")
+    shot(page, tag, "bd-home")
+    if not game_click(page, "#startBtn"):
+        note("blocker", "Beat Drop", "start", "the Play button is missing")
+        return out
+    page.wait_for_timeout(350)
+    st = js(page, "w.__BD.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Beat Drop", "start", "Play did not start track 1", str(st)[:120])
+        return out
+    box = element_box(page, "#cv")
+    if not box or box["w"] < 200:
+        note("blocker", "Beat Drop", "canvas", "the note field has no size")
+        return out
+    # click inside the field so the iframe owns the keyboard, then play the chart
+    page.mouse.click(box["x"] + box["w"] * 0.5, box["y"] + box["h"] * 0.5)
+    page.wait_for_timeout(120)
+    keymap = {0: "d", 1: "f", 2: "j", 3: "k"}
+    t0 = time.time()
+    hits = 0
+    while time.time() - t0 < 15:
+        n = js(page, "w.__BD.nextNote()")
+        if n and abs(n["dt"]) <= 0.045:
+            page.keyboard.press(keymap[n["lane"]])
+            hits += 1
+            page.wait_for_timeout(12)
+        else:
+            page.wait_for_timeout(6)
+    out["hits"] = hits
+    out["played"] = js(page, "w.__BD.state")
+    if hits < 5:
+        note("blocker", "Beat Drop", "input", "key presses did not register on any note", str(out["played"])[:160])
+    p = out["played"]
+    if p["score"] <= 0 or p["combo"] <= 0:
+        note("blocker", "Beat Drop", "scoring", "hitting notes did not score or build a combo", str(p)[:160])
+    if p["perfect"] + p["great"] < 3:
+        note("major", "Beat Drop", "judgement", "real key presses rarely land in the PERFECT/GREAT window", str(p)[:160])
+    if p["judged"] > hits + 4:
+        note("major", "Beat Drop", "judgement", "far more notes were judged than were hit (auto-miss firing early)",
+             "judged %s vs hits %s" % (p["judged"], hits))
+    shot(page, tag, "bd-play")
+
+    # the clear screen, its stars and the unlock it grants
+    js(page, "w.__BD.forceClear()")
+    page.wait_for_timeout(900)
+    clr = js(page, "w.__BD.state")
+    out["clear"] = clr
+    out["clear_visible"] = js(page, "w.document.getElementById('scrClear').classList.contains('on')")
+    if not out["clear_visible"]:
+        note("blocker", "Beat Drop", "clear", "the track clear screen did not open")
+    if clr["stars"] < 1:
+        note("major", "Beat Drop", "stars", "a cleared track carried no star")
+    if clr["unlocked"] < 2:
+        note("major", "Beat Drop", "unlock", "clearing track 1 did not unlock track 2")
+    shot(page, tag, "bd-clear")
+
+    # real click on Next track -> track 2 at 125 BPM
+    if not game_click(page, "#btnNext"):
+        note("major", "Beat Drop", "next", "the Next track button is missing")
+    page.wait_for_timeout(500)
+    t2 = js(page, "w.__BD.state")
+    out["track2"] = t2
+    if t2["track"] != 2 or t2["screen"] != "play" or t2["bpm"] != 125:
+        note("major", "Beat Drop", "next", "Next track did not start track 2 at 125 BPM", str(t2)[:160])
+    shot(page, tag, "bd-track2")
+
+    # fail the run, then one tap anywhere restarts it
+    js(page, "w.__BD.forceOver()")
+    page.wait_for_timeout(700)
+    out["over_visible"] = js(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    if not out["over_visible"]:
+        note("blocker", "Beat Drop", "over", "the failed screen did not open")
+    shot(page, tag, "bd-over")
+    page.mouse.click(box["x"] + box["w"] * 0.5, box["y"] + box["h"] * 0.55)
+    page.wait_for_timeout(700)
+    out["restart"] = js(page, "w.__BD.state")
+    if out["restart"]["screen"] != "play":
+        note("major", "Beat Drop", "restart", "a tap on the failed screen did not restart the track",
+             str(out["restart"])[:120])
+
+    # pause / resume with the real buttons
+    game_click(page, "#btnPause")
+    page.wait_for_timeout(250)
+    out["pause"] = js(page, "w.__BD.state.screen")
+    game_click(page, "#btnResume")
+    page.wait_for_timeout(250)
+    out["resume"] = js(page, "w.__BD.state.screen")
+    if out["pause"] != "pause" or out["resume"] != "play":
+        note("major", "Beat Drop", "pause", "pause/resume failed", "%s -> %s" % (out["pause"], out["resume"]))
+
+    # the portal mirrors the best score and the track chip is not clipped
+    page.wait_for_timeout(900)
+    out["portal"] = page.evaluate("window.__PORTAL.state")
+    out["portal_best"] = out["portal"]["bests"].get("beat-drop")
+    if not out["portal_best"]:
+        note("major", "Beat Drop", "portal sync", "the portal did not pick up the Beat Drop best score")
+    out["hud_clipped"] = hud_clipped(page, (".hud", ".hud-chip", "#score", "#acc"))
+    if out["hud_clipped"]:
+        note("minor", "Beat Drop", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    close_game(page)
+    return out
+
+
 def mobile_pass(browser, base, tag):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True)
@@ -805,64 +919,90 @@ def mobile_pass(browser, base, tag):
         "berry-perfect": ("#btnStart", [(100, 380), (290, 380), (100, 500), (290, 500), (195, 620), (195, 300)]),
         "2048-blitz": ("#startBtn", [(195, 400), (195, 400)]),
         "core-breaker": ("#btnContinue", [(195, 640), (195, 660), (120, 660), (260, 660)]),
+        "beat-drop": ("#startBtn", [(56, 670), (149, 670), (242, 670), (335, 670)]),
     }
     for game, (start_sel, taps) in plans.items():
         if not open_game(page, game, touch=True):
             note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
             continue
-        game_click(page, start_sel, touch=True)
-        # berry needs its 3s countdown
-        page.wait_for_timeout(3300 if game == "berry-perfect" else 400)
-        g = frame_overflow(page)
-        out[game + "_overflow"] = g
-        if g and g["sw"] > g["iw"] + 1:
-            note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
-        if g and g["sh"] > g["ih"] + 2:
-            note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
-        for (x, y) in taps:
-            click_game_point(page, x, y, touch=True)
-            page.wait_for_timeout(260 if game != "berry-perfect" else 220)
-        states = {
-            "stack-pulse": "w.__SP.state",
-            "neon-orbit": "w.__NO.state",
-            "berry-perfect": "w.__BP.state",
-            "2048-blitz": "w.__BL.state",
-            "core-breaker": "w.__CB.state",
-        }
-        st = js(page, states[game])
-        out[game + "_state"] = st
-        if st is None:
-            note("blocker", game, "mobile input", "game hooks unavailable after touch input")
-        shot(page, tag, "mobile-" + game)
-        # 2048 needs a real touch drag as well
-        if game == "core-breaker":
-            # real drag of the paddle across the touch screen
-            drag(page, 100, 660, 300, 660, steps=8)
-            page.wait_for_timeout(200)
-            out["cb_paddle_after_drag"] = js(page, "w.__CB.state.paddle")
-        if game == "2048-blitz":
-            b = element_box(page, "#board")
-            if b:
-                drag(page, b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.5,
-                     b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.85)
-                page.wait_for_timeout(220)
-                out["blitz_touch_swipe_moves"] = js(page, "w.__BL.state.moves")
-        # double tap must not zoom the game
-        click_game_point(page, 200, 500, touch=True)
-        click_game_point(page, 200, 500, touch=True)
-        page.wait_for_timeout(250)
-        scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
-        out[game + "_scale_after_doubletap"] = scale
-        if scale and scale > 1.05:
-            note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
-        meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
-        out[game + "_viewport_meta"] = meta
-        if "user-scalable=no" not in (meta or "") and "maximum-scale=1" not in (meta or ""):
-            note("minor", game, "double-tap zoom", "viewport meta allows browser zoom inside the game", str(meta))
-        bad = tap_targets(page)
-        out[game + "_small_targets"] = bad
-        if bad:
-            note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        try:
+            game_click(page, start_sel, touch=True)
+            # berry needs its 3s countdown
+            page.wait_for_timeout(3300 if game == "berry-perfect" else 400)
+            g = frame_overflow(page)
+            out[game + "_overflow"] = g
+            if g and g["sw"] > g["iw"] + 1:
+                note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
+            if g and g["sh"] > g["ih"] + 2:
+                note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
+            for (x, y) in taps:
+                click_game_point(page, x, y, touch=True)
+                page.wait_for_timeout(260 if game != "berry-perfect" else 220)
+            states = {
+                "stack-pulse": "w.__SP.state",
+                "neon-orbit": "w.__NO.state",
+                "berry-perfect": "w.__BP.state",
+                "2048-blitz": "w.__BL.state",
+                "core-breaker": "w.__CB.state",
+                "beat-drop": "w.__BD.state",
+            }
+            st = js(page, states[game])
+            out[game + "_state"] = st
+            if st is None:
+                note("blocker", game, "mobile input", "game hooks unavailable after touch input")
+            shot(page, tag, "mobile-" + game)
+            # beat-drop: tap the lane pad of the next note with a real touch
+            if game == "beat-drop" and st:
+                f = st["field"]
+                got = 0
+                for _ in range(240):
+                    n = js(page, "w.__BD.nextNote()")
+                    if n and abs(n["dt"]) <= 0.05:
+                        click_game_point(page, f["x"] + f["laneW"] * (n["lane"] + 0.5),
+                                         f["h"] - f["padH"] / 2, touch=True)
+                        got += 1
+                        if got >= 3:
+                            break
+                    page.wait_for_timeout(12)
+                out["bd_touch_strikes"] = got
+                out["bd_touch_state"] = js(page, "w.__BD.state")
+                hits = out["bd_touch_state"]
+                if (hits.get("combo") or 0) < 1:
+                    note("major", "beat-drop", "touch input", "tapping a lane pad did not register a hit",
+                         str(hits)[:160])
+                shot(page, tag, "mobile-beat-drop-hit")
+            # 2048 needs a real touch drag as well
+            if game == "core-breaker":
+                # real drag of the paddle across the touch screen
+                drag(page, 100, 660, 300, 660, steps=8)
+                page.wait_for_timeout(200)
+                out["cb_paddle_after_drag"] = js(page, "w.__CB.state.paddle")
+            if game == "2048-blitz":
+                b = element_box(page, "#board")
+                if b:
+                    drag(page, b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.5,
+                         b["x"] + b["w"] * 0.5, b["y"] + b["h"] * 0.85)
+                    page.wait_for_timeout(220)
+                    out["blitz_touch_swipe_moves"] = js(page, "w.__BL.state.moves")
+            # double tap must not zoom the game
+            click_game_point(page, 200, 500, touch=True)
+            click_game_point(page, 200, 500, touch=True)
+            page.wait_for_timeout(250)
+            scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
+            out[game + "_scale_after_doubletap"] = scale
+            if scale and scale > 1.05:
+                note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
+            meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
+            out[game + "_viewport_meta"] = meta
+            if "user-scalable=no" not in (meta or "") and "maximum-scale=1" not in (meta or ""):
+                note("minor", game, "double-tap zoom", "viewport meta allows browser zoom inside the game", str(meta))
+            bad = tap_targets(page)
+            out[game + "_small_targets"] = bad
+            if bad:
+                note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        except Exception as exc:  # one broken game must not hide the others
+            note("blocker", game, "mobile crash", repr(exc)[:200])
+            out[game + "_error"] = repr(exc)[:200]
         close_game(page)
     out["console_errors"] = errors
     if errors:
@@ -995,7 +1135,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
     ap.add_argument("--tag", default="v3")
-    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit")
+    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop")
     ap.add_argument("--skip-mobile", action="store_true")
     ap.add_argument("--skip-desktop-games", action="store_true")
     ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
@@ -1034,7 +1174,7 @@ def main() -> int:
             page.wait_for_timeout(400)
             for game, fn in (("stack-pulse", play_stack_pulse), ("berry-perfect", play_berry),
                              ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
-                             ("core-breaker", play_core)):
+                             ("core-breaker", play_core), ("beat-drop", play_beat)):
                 if game not in games or args.skip_desktop_games:
                     continue
                 print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")

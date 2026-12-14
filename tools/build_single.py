@@ -23,6 +23,7 @@ GAMES = [
     ("stack-pulse", SITE / "games" / "stack-pulse" / "index.html"),
     ("berry-perfect", SITE / "games" / "berry-perfect" / "index.html"),
     ("2048-blitz", SITE / "games" / "2048-blitz" / "index.html"),
+    ("beat-drop", SITE / "games" / "beat-drop" / "index.html"),
 ]
 
 

@@ -101,14 +101,26 @@ GAMES = [
         name="2048 Blitz",
         alt="2048 블리츠",
     ),
+    dict(
+        slug="beat-drop",
+        title="Beat Drop — four-lane rhythm arcade | Popply",
+        desc="A four-lane rhythm arcade with a soundtrack synthesised in the browser: three tracks at "
+             "100, 125 and 145 BPM that unlock as you clear them, with stars for accuracy.",
+        og_title="Beat Drop — a four-lane rhythm arcade, free in your browser",
+        og_desc="Notes fall to the line on four lanes. PERFECT and GREAT keep the combo climbing to "
+                "x4; misses drain your energy. Clear a track and the next runs faster.",
+        genre="Rhythm / Arcade",
+        name="Beat Drop",
+        alt="비트 드롭",
+    ),
 ]
 
 LEGAL = [
-    ("about.html", "About Popply — the free browser arcade of five hand-built HTML5 games, "
+    ("about.html", "About Popply — the free browser arcade of six hand-built HTML5 games, "
                    "who makes it and why it stays free to play."),
     ("privacy.html", "Popply's privacy policy: what the free browser arcade does and does not "
                      "collect, how anonymous analytics are used, and what stays on your device."),
-    ("terms.html", "The terms for playing Popply, a free browser arcade of five HTML5 games. "
+    ("terms.html", "The terms for playing Popply, a free browser arcade of six HTML5 games. "
                    "No install, no account, no purchase."),
 ]
 
@@ -230,7 +242,7 @@ def main() -> int:
     for g in GAMES:
         apply(SITE / "games" / g["slug"] / "index.html", page_fn(game=g))
 
-    # lobby: an ItemList of the five games, after the existing WebSite block
+    # lobby: an ItemList of the six games, after the existing WebSite block
     lobby = SITE / "index.html"
     html = lobby.read_text(encoding="utf-8")
     if "<!-- POPPLY_SEO_LOBBY -->" not in html:
