@@ -113,14 +113,26 @@ GAMES = [
         name="Beat Drop",
         alt="비트 드롭",
     ),
+    dict(
+        slug="merge-meadow",
+        title="Merge Meadow — six-stage merge puzzle | Popply",
+        desc="A six-column merge puzzle: drop a fruit, fuse matching pairs into the next one, and grow the stage target "
+             "before your drops run out. Six stages and an endless meadow.",
+        og_title="Merge Meadow — a six-column merge puzzle, free in your browser",
+        og_desc="Matching fruits fuse into the next one, and one fusion can set off the next. Six stages, a bigger "
+                "target each time, stars for the drops you save.",
+        genre="Puzzle / Merge",
+        name="Merge Meadow",
+        alt="머지 메도우",
+    ),
 ]
 
 LEGAL = [
-    ("about.html", "About Popply — the free browser arcade of six hand-built HTML5 games, "
+    ("about.html", "About Popply — the free browser arcade of seven hand-built HTML5 games, "
                    "who makes it and why it stays free to play."),
     ("privacy.html", "Popply's privacy policy: what the free browser arcade does and does not "
                      "collect, how anonymous analytics are used, and what stays on your device."),
-    ("terms.html", "The terms for playing Popply, a free browser arcade of six HTML5 games. "
+    ("terms.html", "The terms for playing Popply, a free browser arcade of seven HTML5 games. "
                    "No install, no account, no purchase."),
 ]
 
@@ -242,13 +254,14 @@ def main() -> int:
     for g in GAMES:
         apply(SITE / "games" / g["slug"] / "index.html", page_fn(game=g))
 
-    # lobby: an ItemList of the six games, after the existing WebSite block
+    # lobby: an ItemList of every game, kept in step with GAMES above
     lobby = SITE / "index.html"
     html = lobby.read_text(encoding="utf-8")
-    if "<!-- POPPLY_SEO_LOBBY -->" not in html:
+    fresh = upsert(html, LOBBY_BLOCK, "<!-- POPPLY_SEO_LOBBY -->",
+                   "<!-- /POPPLY_SEO_LOBBY -->", "</script>")
+    if fresh != html:
         if not check:
-            lobby.write_text(upsert(html, LOBBY_BLOCK, "<!-- POPPLY_SEO_LOBBY -->",
-                                    "<!-- /POPPLY_SEO_LOBBY -->", "</script>"), encoding="utf-8")
+            lobby.write_text(fresh, encoding="utf-8")
         report.append(("index.html (ItemList)", True))
 
     for name, changed in report:

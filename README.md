@@ -8,7 +8,7 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: six hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: seven hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 

@@ -897,6 +897,173 @@ def play_beat(page, tag):
     return out
 
 
+def play_merge(page, tag):
+    """Play Merge Meadow the way a person does: start, aim with the mouse, drop, clear a stage, lose a run."""
+    out = {"drops": 0}
+    if not open_game(page, "merge-meadow"):
+        note("blocker", "Merge Meadow", "load", "home screen never appeared inside the player")
+        return out
+    out["home"] = js(page, "w.__MM.state.screen")
+    if out["home"] != "home":
+        note("blocker", "Merge Meadow", "home", "the stage list is not the first screen", str(out["home"]))
+    if js(page, "w.document.querySelectorAll('#stageGrid [data-stage]').length") != 6:
+        note("blocker", "Merge Meadow", "home", "the stage list does not show six stages")
+    if js(page, "w.__MM.totalStages") != 6:
+        note("major", "Merge Meadow", "home", "the game only knows %s stages" % js(page, "w.__MM.totalStages"))
+    shot(page, tag, "mm-home")
+    if not game_click(page, "#startBtn"):
+        note("blocker", "Merge Meadow", "start", "the Play button is missing")
+        return out
+    page.wait_for_timeout(450)
+    st = js(page, "w.__MM.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Merge Meadow", "start", "Play did not open the board", str(st)[:120])
+        return out
+    box = element_box(page, "#cv")
+    if not box or box["w"] < 200:
+        note("blocker", "Merge Meadow", "board", "the board has no size")
+        return out
+    geo = js(page, "w.__MM.geom")
+
+    def click_column(col):
+        x = box["x"] + geo["margin"] * (box["w"] / geo["w"]) + (geo["cell"] * (col + 0.5)) * (box["w"] / geo["w"])
+        y = box["y"] + box["h"] * 0.6
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        return x, y
+
+    # first input: a real click must land a fruit and raise the score or the tier
+    click_column(2)
+    page.wait_for_timeout(520)
+    after_first = js(page, "w.__MM.state")
+    out["after_first"] = after_first
+    filled = sum(1 for row in after_first["board"] for v in row if v > 0)
+    if after_first["dropsLeft"] != st["dropsLeft"] - 1:
+        note("blocker", "Merge Meadow", "input", "a real click on a column did not use a drop",
+             "%s -> %s" % (st["dropsLeft"], after_first["dropsLeft"]))
+    if filled < 1:
+        note("blocker", "Merge Meadow", "input", "a real click on a column left the board empty", str(after_first["board"]))
+    shot(page, tag, "mm-play")
+
+    # play the stage out with real clicks, aiming where the game itself says a merge is available
+    t0 = time.time()
+    while time.time() - t0 < 75:
+        s = js(page, "w.__MM.state")
+        if not s or s["screen"] != "play":
+            break
+        if s["busy"] or not s["held"]:
+            page.wait_for_timeout(90)
+            continue
+        col = js(page, "w.__MM.bestColumn()")
+        click_column(int(col))
+        out["drops"] += 1
+        page.wait_for_timeout(240)
+    end = js(page, "w.__MM.state")
+    out["end"] = end
+    out["seconds"] = round(time.time() - t0, 1)
+    if end["score"] <= 0:
+        note("blocker", "Merge Meadow", "scoring", "a full stage of real drops scored nothing", str(end)[:160])
+    if end["bestTier"] < 3:
+        note("major", "Merge Meadow", "merge", "a full stage of real drops never fused past tier 2", str(end["bestTier"]))
+    if end["screen"] != "clear":
+        note("major", "Merge Meadow", "stage flow", "stage 1 did not clear inside its drop budget",
+             "screen=%s dropsLeft=%s bestTier=%s" % (end["screen"], end["dropsLeft"], end["bestTier"]))
+    else:
+        if end["stars"] < 1:
+            note("major", "Merge Meadow", "stars", "a cleared stage carried no star")
+        if not js(page, "w.document.getElementById('scrClear').classList.contains('on')"):
+            note("blocker", "Merge Meadow", "clear", "the stage-clear panel did not open")
+        shot(page, tag, "mm-clear")
+        prog = js(page, "w.__MM.progress")
+        out["progress"] = prog
+        if prog["unlocked"] < 2:
+            note("major", "Merge Meadow", "unlock", "clearing stage 1 did not unlock stage 2", str(prog))
+        # one real click on Next stage
+        if not game_click(page, "#btnNext"):
+            note("major", "Merge Meadow", "next", "the Next stage button is missing")
+        page.wait_for_timeout(450)
+        out["next"] = js(page, "w.__MM.state")
+        if out["next"]["stage"] != 2 or out["next"]["screen"] != "play":
+            note("major", "Merge Meadow", "next", "Next stage did not open stage 2", str(out["next"])[:120])
+
+    # a run that really runs out: stage 6 has the longest ladder, and careless drops do not build it
+    js(page, "w.__MM.start(6)")
+    page.wait_for_timeout(400)
+    t0 = time.time()
+    while time.time() - t0 < 90:
+        s = js(page, "w.__MM.state")
+        if not s or s["screen"] != "play":
+            break
+        if s["busy"] or not s["held"]:
+            page.wait_for_timeout(80)
+            continue
+        board = s["board"]
+        rows, held = len(board), s["held"]
+        cands = []
+        for c in range(6):
+            top = rows
+            for r in range(rows):
+                if board[r][c] != 0:
+                    top = r
+                    break
+            land = top - 1
+            if land < 0:
+                continue
+            same = 0
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                rr, cc = land + dr, c + dc
+                if 0 <= rr < rows and 0 <= cc < 6 and board[rr][cc] == held:
+                    same += 1
+            height = sum(1 for row in board if row[c] > 0)
+            cands.append((same, -height, c))
+        if not cands:
+            break
+        # play badly on purpose: fuse as little as possible so the run really ends
+        click_column(int(min(cands)[2]))
+        out["drops"] += 1
+        page.wait_for_timeout(220)
+    over = js(page, "w.__MM.state")
+    out["over"] = over
+    out["over_visible"] = js(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    if over["screen"] != "over":
+        note("major", "Merge Meadow", "game over", "careless drops on stage 6 never ended the run",
+             "screen=%s dropsLeft=%s" % (over["screen"], over["dropsLeft"]))
+    elif not out["over_visible"]:
+        note("blocker", "Merge Meadow", "game over", "the result panel did not open")
+    else:
+        if not js(page, "w.document.getElementById('ovReason').textContent.trim().length > 8"):
+            note("major", "Merge Meadow", "game over", "the result screen does not say why the run ended")
+        shot(page, tag, "mm-over")
+        # one tap anywhere starts a new run
+        page.mouse.move(box["x"] + box["w"] * 0.5, box["y"] + box["h"] * 0.5)
+        page.mouse.down()
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        again = js(page, "w.__MM.state")
+        out["restart"] = again["screen"]
+        if again["screen"] != "play":
+            note("blocker", "Merge Meadow", "restart", "a tap on the result screen did not start a new run",
+                 str(again)[:120])
+
+    # the portal sound toggle reaches the game, and the HUD is not cut
+    page.click("#pSound") if page.query_selector("#pSound") else None
+    page.wait_for_timeout(260)
+    out["muted"] = js(page, "w.__MM.state.muted")
+    page.click("#pSound") if page.query_selector("#pSound") else None
+    page.wait_for_timeout(200)
+    out["portal"] = page.evaluate("window.__PORTAL.state")
+    out["portal_best"] = out["portal"]["bests"].get("merge-meadow")
+    if not out["portal_best"]:
+        note("major", "Merge Meadow", "portal sync", "the portal did not pick up the Merge Meadow best score")
+    out["hud_clipped"] = hud_clipped(page, (".hud", "#score", "#hudDrops", "#hudGoal", ".ladder"))
+    if out["hud_clipped"]:
+        note("minor", "Merge Meadow", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    close_game(page)
+    return out
+
+
 def mobile_pass(browser, base, tag):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True)
@@ -920,6 +1087,7 @@ def mobile_pass(browser, base, tag):
         "2048-blitz": ("#startBtn", [(195, 400), (195, 400)]),
         "core-breaker": ("#btnContinue", [(195, 640), (195, 660), (120, 660), (260, 660)]),
         "beat-drop": ("#startBtn", [(56, 670), (149, 670), (242, 670), (335, 670)]),
+        "merge-meadow": ("#startBtn", [(65, 560), (195, 560), (65, 560), (325, 560)]),
     }
     for game, (start_sel, taps) in plans.items():
         if not open_game(page, game, touch=True):
@@ -945,6 +1113,7 @@ def mobile_pass(browser, base, tag):
                 "2048-blitz": "w.__BL.state",
                 "core-breaker": "w.__CB.state",
                 "beat-drop": "w.__BD.state",
+                "merge-meadow": "w.__MM.state",
             }
             st = js(page, states[game])
             out[game + "_state"] = st
@@ -1135,7 +1304,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
     ap.add_argument("--tag", default="v3")
-    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop")
+    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow")
     ap.add_argument("--skip-mobile", action="store_true")
     ap.add_argument("--skip-desktop-games", action="store_true")
     ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
@@ -1174,7 +1343,8 @@ def main() -> int:
             page.wait_for_timeout(400)
             for game, fn in (("stack-pulse", play_stack_pulse), ("berry-perfect", play_berry),
                              ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
-                             ("core-breaker", play_core), ("beat-drop", play_beat)):
+                             ("core-breaker", play_core), ("beat-drop", play_beat),
+                             ("merge-meadow", play_merge)):
                 if game not in games or args.skip_desktop_games:
                     continue
                 print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")

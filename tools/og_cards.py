@@ -76,6 +76,14 @@ CARDS = [
         chips=["3 tracks", "PERFECT x4 combo", "No install"],
         frame="beat-drop-play.png",
     ),
+    dict(
+        slug="merge-meadow", accent="#2F8F4E", accent2="#7FD98A",
+        title="Merge Meadow", kicker="SIX-STAGE MERGE PUZZLE",
+        hook="Fuse matching fruit, chain the pop, grow the target.",
+        chips=["6 stages", "Chain combos", "No install"],
+        frame="merge-meadow-play.png",
+        viewport=(900, 720),
+    ),
 ]
 
 PLAY_JS = {
@@ -98,9 +106,16 @@ PLAY_JS = {
         for (const d of ['left','up','right','down','left','left','up','right','down','left','up','right','down','left']) {
           g.move(d); await wait(160); } }""",
     "beat-drop": """() => { const g = window.__BD; g.start(1); g.autoPlay(true); }""",
+    "merge-meadow": """async () => { const g = window.__MM; g.start(3);
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        g.fast(true);
+        await wait(200);
+        for (const c of [2,1,3,2,4,3,1,4,0,5,2,0,3,1,5,0,4,2]) { g.drop(c); await wait(140); }
+        g.fast(false);
+        await wait(900); }""",
 }
 WAIT = {"core-breaker": 3200, "neon-orbit": 1500, "stack-pulse": 600,
-        "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000}
+        "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000, "merge-meadow": 700}
 
 
 def capture(pw) -> None:
@@ -128,7 +143,7 @@ def capture(pw) -> None:
         out = RAW / c["frame"]
         pg.screenshot(path=str(out))
         print("frame", out.relative_to(ROOT), pg.evaluate(
-            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD).state.screen"))
+            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM).state.screen"))
         ctx.close()
         if slug == "core-breaker":
             # the itch cover band is wide and short: shoot the same rally in a 1280x600 field

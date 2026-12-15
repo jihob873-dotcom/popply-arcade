@@ -1,6 +1,6 @@
 # 포플리(Popply) — 글로벌 킬링타임 아케이드 웹 게임 포털 기획서
 
-> 버전 1.3 · 2026-12-13 (v3 · 스테이지 캠페인 · 게임 5종 · 실제 플레이 검수) · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
+> 버전 1.5 · 2026-12-16 (v5 · 게임 7종 · 머지 메도우 6스테이지) · 지호 님 결정 사항(글로벌 · 영어/한국어 · 애드센스 수익)에 따른 1차 기획 + 동작 프로토타입 기준
 > 라이브 **https://popply-arcade.vercel.app** · 저장소 **github.com/jihob873-dotcom/popply-arcade**
 > 산출물: 이 문서 · `site/`(정적 포털) · `pickle/popply-arcade.html`(미니앱 단일 파일) · `shots/`(검증 스크린샷)
 
@@ -13,7 +13,7 @@
 | 무엇 | 설치·로그인 없이 1초에 켜지는 HTML5 미니게임 포털 (영어 기본 / 한국어 전환) |
 | 누구에게 | 전 세계 10~30대 캐주얼 이용자, 특히 모바일 브라우저로 짧게 노는 사람 |
 | 어떻게 돈을 법 | ① AdSense 디스플레이 + H5 게임 광고 → ② 최고점 챌린지 공유로 트래픽 → ③ 주 1게임 빠른 출시로 카탈로그 확장 |
-| 지금 상태 | **게임 5종 라이브(코어 브레이커 24스테이지 포함) + Vercel 공개 배포 + 미니앱 5종** (도메인 구매·애드센스 신청은 **하지 않음**, 승인 대기) |
+| 지금 상태 | **게임 7종 라이브(코어 브레이커 24스테이지 · 머지 메도우 6스테이지 포함) + Vercel 공개 배포 + 미니앱 7종 인라인** (도메인 구매·애드센스 신청은 **하지 않음**, 승인 대기) |
 | 첫 목표 | 애드센스 승인 → 월 10만 PV → 월 $100(약 13만 원) 수익 검증 → 게임 6종 → 월 100만 원 |
 | 지금 바로 열기 | 웹 **https://popply-arcade.vercel.app** · 미니앱 **Popply 아케이드** · `pickle://mini-app?id=49baeb78-9f5b-4de5-bac3-a821bee1eef8` (폰에서 로비→세 게임 모두 동작) |
 
@@ -134,7 +134,7 @@
 |---|---|---|---|---|---|
 | 1 | **Stack Pulse** (스택 펄스) | 리플렉스 | **완성·탑재** | 블록이 겹치는 순간 탭해 하늘까지 쌓기. 완벽 탭이 콤보를 살린다 | 완벽 탭 콤보, 10콤보마다 화면 플래시, 최고점 챌린지 |
 | 2 | **Berry Perfect** (완벽한 수확) | 아케이드 | **완성·탑재** (기존 `quick-launch-game` 그대로) | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 정확도·콤보, 업그레이드 상점(코인) |
-| 3 | Merge Meadow | 퍼즐 | 기획 | 작물을 떨어뜨려 합치기 (2048+물리) | "한 번 더" 루프, 일일 최고 조합 |
+| 3 | **Merge Meadow** (머지 메도우) | 퍼즐 | **완성·탑재** (2026-12-16, 7호) | 여섯 칸 밭에 열매를 떨어뜨려 같은 열매끼리 합체. 6스테이지 목표 티어 + 엔들리스 | 연쇄 합체 콤보, 별 3단계, 엔들리스 최고 티어 |
 | 4 | Neon Reflex | 리플렉스 | 기획 | 번뜩이는 빛을 즉시 타격, 레벨이 오르면 2개·3개 동시 | 반응속도 기록 공유 |
 | 5 | Beat Drop | 아케이드/리듬 | 기획 | 3레인 비트 낙하, 판정 PERFECT/GOOD | 리듬감 있는 사운드, 일일 챌린지 곡 |
 | 6 | **2048 Blitz** (2048 블리츠) | 퍼즐 | **완성·탑재** (2026-12-13, 3호) | 60초 시계와 경쟁하는 슬라이드 병합 퍼즐. 합칠 때마다 시간이 늘어난다 | "한 번 더" 루프, 시간 벌기 손맛 |
@@ -384,3 +384,17 @@ python3 tools/verify.py --live https://popply-arcade.vercel.app
 | 미니앱 | `pickle/popply-arcade.html` 337KB (5종 인라인) → `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 업데이트 |
 | 배포 | Vercel 프로덕션 배포 `dpl_4wVQJ38EsUaqf2S3kZ7qqbnxNESe` → https://popply-arcade.vercel.app |
 | 스크린샷 | `shots/v3-desktop-lobby.png`, `v3-mobile-lobby.png`, `v3-game5-stage.png`, `v3-game5-clear.png`, `v3-game5-map.png`, `v3-detail.png` |
+
+## 부록 E — v5 기록 (2026-12-16 · 7호 Merge Meadow · 7종 라인업)
+
+| 단계 | 결과 |
+|---|---|
+| 게임 7호 제작 | `site/games/merge-meadow/index.html` (75.6KB, 외부 요청 0) — 6열×7행 밭, 8단계 열매(씨앗→황금꽃), 6스테이지(목표 잎→수박), 돌 밭 제약, 합체 후 낙하 정리, 연쇄 콤보·별 3단계·엔들리스 |
+| 손맛 | 떨어뜨리기(낙하 가속) → 착지 스쿼시 → 합체 팝 + 파티클 + 음정 상승, 연쇄마다 `×n` 배지와 음 상승, 큰 합체는 화면 흔들림. Web Audio 합성음만 사용 |
+| 포털 v5 | 카탈로그 7종(NEW), 16:10 SVG 썸네일, `SOON`은 다음 대기작 Sky Hopper로 교체, 업적 '일곱 게임 모두', 로비 ItemList·sitemap·about/terms/README 문구 7종 기준, OG 카드 `assets/og-merge-meadow.png` 생성 |
+| 실제 플레이 검수 | `tools/playtest.py` — 스테이지 1 실제 마우스 클릭으로 3별 클리어, Next stage→2스테이지, 6스테이지에서 자연 소진 패배, 결과 화면 1탭 재시작, 포털 음소거 동기화. **0 blocker / 0 major / 0 minor** |
+| QC | 로컬·라이브 **73/73 PASS**, 콘솔/페이지/요청 오류 0 |
+| 회귀 | `verify.py --live` **49/49**, 단일 파일 7종·모바일 터치 열 매핑 포함 |
+| 미니앱 | `pickle/popply-arcade.html` 518.4KB (7종 인라인) → `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 업데이트 |
+| 배포 | Vercel 프로덕션 2회(`dpl_8CDerd9d2UY5GPMcgVcdkbcm8R6h` → 썸네일 보정본 `popply-arcade-q42e8knal`) → 별칭 https://popply-arcade.vercel.app |
+| 스크린샷 | `shots/night-v5-desktop-merge-card.png`, `night-v5-desktop-merge-play.png`, `night-v5-mobile-merge-home.png`, `night-v5-mobile-merge-play.png`, `live-vercel-merge.png` |

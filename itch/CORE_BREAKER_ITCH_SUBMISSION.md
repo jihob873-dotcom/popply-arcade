@@ -104,3 +104,21 @@ breakout, brick-breaker, arcade, 2d, singleplayer, short, score-attack, neon, ke
 - ZIP을 풀어 로컬 HTTP로 서빙 후 Chromium에서 실행: `__CB` 훅 존재, `start(1)` → `launch()` 후 `screen=play`, `ball.live=true`, 블록 2개 남김, **콘솔 오류 0 · 실패 요청 0** → `shots/itch-zip-play.png`
 - ZIP 안 `index.html`에 `_vercel/insights` 문자열 0건(itch 도메인에서 404 날 요소 제거), canonical·og:url 제거
 - 외부 요청 0건(폰트·이미지·라이브러리 전부 인라인)
+
+---
+
+## 6. 태그 (2026-12-15 시장조사 반영 · 등록 화면 Tags 필드)
+
+시장조사 표본(itch 「A Dance of Fire and Ice」·「Minato」, Newgrounds 「JollyWorld」)이 모두 카드에 태그를 달고 목록에서 검색·필터로 잡힌다. 우리 제출본에는 태그 필드가 비어 있었으므로 아래 5개로 채운다(최대 10개까지 가능, 5개로 제한 — 잡탕 태그는 목록 노출에 불리).
+
+```
+breakout
+arcade
+one-button
+high-score
+html5
+```
+
+- 근거·표본: `work/damgi-queue/benchmark-log.md` `## 2026-12-15 06:4x~07:0x`
+- **남은 보완 1개**: 카드 GIF(실제 플레이 2~3초). itch 목록 카드는 GIF가 있을 때만 움직이는 미리보기로 노출된다 — 아직 미제작(업로드 승인 후 제작·검수).
+- 업로드는 여전히 **미실행**(G-0-6: 외부 공개는 지호 님 승인 항목).

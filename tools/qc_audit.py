@@ -37,7 +37,8 @@ URL = next((ARGS[i + 1].rstrip("/") for i, a in enumerate(ARGS) if a == "--url")
 TAG = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--tag"), "before")
 OUT = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--out"), None)
 
-GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit", "beat-drop"]
+GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit", "beat-drop",
+         "merge-meadow"]
 LEGAL = ["about", "privacy", "terms"]
 
 checks = []          # [{id, area, ok, detail}]
@@ -159,9 +160,10 @@ AUDIO_INIT = """(() => {
 })();"""
 
 OVER_HOOK = {"core-breaker": "__CB", "stack-pulse": "__SP", "berry-perfect": "__BP",
-             "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD"}
+             "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD", "merge-meadow": "__MM"}
 OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfect": "endRun",
-           "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver"}
+           "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver",
+           "merge-meadow": "forceOver"}
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -342,11 +344,11 @@ def audit_url(browser, url):
             if (b) b.click(); }""")
         page.wait_for_timeout(600)
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM;
             if (h && h.skipCountdown) h.skipCountdown(); }""")
         page.wait_for_timeout(700)
         st = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM;
             return h ? h.state : null; }""")
         g["state_after_start"] = st
         check("game_%s_starts" % gid, "game",
@@ -454,7 +456,7 @@ def audit_single(browser, path):
     page.goto(pathlib.Path(path).as_uri(), wait_until="load")
     page.wait_for_timeout(700)
     out["inline"] = page.evaluate("() => Object.keys(window.__INLINE_GAMES||{})")
-    check("single_has_5_games", "single", len(out["inline"]) >= 5, str(out["inline"]))
+    check("single_has_all_games", "single", len(out["inline"]) >= 7, str(out["inline"]))
     o = overflow(page)
     check("single_no_hscroll", "single", o["sw"] <= o["iw"], str(o))
     playable = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")

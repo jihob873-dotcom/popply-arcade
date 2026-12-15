@@ -254,6 +254,32 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     page.wait_for_timeout(400)
     out["bd_best_chip"] = page.inner_text('.card[data-id="beat-drop"] .bestchip') if page.query_selector('.card[data-id="beat-drop"] .bestchip') else None
 
+    # ---- game 6: merge-meadow (stage merge puzzle) ----
+    open_card(page, "merge-meadow")
+    out["mm_hook"] = frame_eval(page, "!!w.__MM")
+    out["mm_title"] = frame_eval(page, "(w.document.getElementById('title')||{}).textContent||''")
+    page.screenshot(path=str(SHOTS / (prefix + "-19-merge-start.png")))
+    frame_eval(page, "w.__MM.start(2)")
+    page.wait_for_timeout(300)
+    out["mm_state_start"] = frame_eval(page, "w.__MM.state")
+    drops = 0
+    for col in (2, 1, 3, 2, 4, 3, 1, 4, 0, 5, 2, 0):
+        frame_eval(page, "w.__MM.drop(%d)" % col)
+        page.wait_for_timeout(420)
+        drops += 1
+    out["mm_play_state"] = frame_eval(page, "w.__MM.state")
+    page.screenshot(path=str(SHOTS / (prefix + "-20-merge-play.png")))
+    frame_eval(page, "w.__MM.forceClear()")
+    page.wait_for_timeout(900)
+    out["mm_clear_visible"] = frame_eval(page, "w.document.getElementById('scrClear').classList.contains('on')")
+    out["mm_clear_text"] = frame_eval(page, "w.document.getElementById('scrClear').innerText")
+    out["mm_progress"] = frame_eval(page, "w.__MM.progress")
+    page.screenshot(path=str(SHOTS / (prefix + "-21-merge-clear.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(400)
+    out["mm_best_chip"] = page.inner_text('.card[data-id="merge-meadow"] .bestchip') if page.query_selector('.card[data-id="merge-meadow"] .bestchip') else None
+    out["mm_portal_best"] = page.evaluate("window.__PORTAL.state.bests['merge-meadow']")
+
     # ---- language switch ----
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
@@ -360,6 +386,28 @@ def run_mobile(browser, base, prefix="mobile"):
     page.click("#pBack")
     page.wait_for_timeout(400)
 
+    # merge meadow on touch: two real taps on columns
+    out["mm_mobile_overflow"] = overflow(page)
+    open_card(page, "merge-meadow", touch=True)
+    page.frame_locator("#pFrame").locator("#startBtn").tap()
+    page.wait_for_timeout(400)
+    box = page.evaluate(
+        "() => { const w = document.querySelector('#pFrame').contentWindow;"
+        " const r = w.document.getElementById('cv').getBoundingClientRect();"
+        " const g = w.__MM.geom; const f = document.querySelector('#pFrame').getBoundingClientRect();"
+        " return {x:r.x+f.x, y:r.y+f.y, w:r.width, h:r.height, cell:g.cell, margin:g.margin}; }"
+    )
+    for col in (1, 1, 3, 3):
+        page.touchscreen.tap(box["x"] + box["margin"] + box["cell"] * (col + 0.5),
+                             box["y"] + box["h"] * 0.6)
+        page.wait_for_timeout(540)
+    out["mm_mobile_state"] = frame_eval(page, "w.__MM.state")
+    out["mm_mobile_game_overflow"] = frame_eval(page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth, sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})")
+    page.screenshot(path=str(SHOTS / (prefix + "-09-merge-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(350)
+
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-05-lobby-ko.png")))
@@ -448,10 +496,11 @@ def run_live(browser, url):
     page.screenshot(path=str(SHOTS / "live-vercel.png"))
 
     results = {}
-    for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop"):
+    for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop",
+                 "merge-meadow"):
         open_card(page, game)
         results[game] = frame_eval(page,
-            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD), title:(w.document.getElementById('title')||{}).textContent||''})")
+            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM), title:(w.document.getElementById('title')||{}).textContent||''})")
         if game == "core-breaker":
             frame_eval(page, "w.__CB.start(1)")
             page.wait_for_timeout(300)
@@ -476,6 +525,14 @@ def run_live(browser, url):
             page.wait_for_timeout(250)
             results[game]["play"] = frame_eval(page, "w.__BD.state")
             page.screenshot(path=str(SHOTS / "live-vercel-beat.png"))
+        elif game == "merge-meadow":
+            frame_eval(page, "w.__MM.start(3)")
+            page.wait_for_timeout(250)
+            for col in (2, 1, 3, 2, 4, 1, 3, 2):
+                frame_eval(page, "w.__MM.drop(%d)" % col)
+                page.wait_for_timeout(380)
+            results[game]["play"] = frame_eval(page, "w.__MM.state")
+            page.screenshot(path=str(SHOTS / "live-vercel-merge.png"))
         page.click("#pBack")
         page.wait_for_timeout(350)
     out["games"] = results
@@ -514,9 +571,20 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_6_cards_all_live": d["cards"] == 6 and d["live_cards"] == 6,
-        "puzzle_filter_1": d["filter_puzzle_cards"] == 1 and d["filter_puzzle_live"] == 1,
+        "lobby_7_cards_all_live": d["cards"] == 7 and d["live_cards"] == 7,
+        "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 2,
         "arcade_filter_2": d["filter_arcade_cards"] == 2,
+        "merge_meadow_runs": d["mm_play_state"]["score"] > 0 and d["mm_play_state"]["bestTier"] >= 2,
+        "merge_meadow_clear_screen": d["mm_clear_visible"] and "STAGE" in d["mm_clear_text"].upper(),
+        "merge_meadow_unlock": d["mm_progress"]["unlocked"] >= 3 and len(d["mm_progress"]["stars"]) >= 1,
+        "merge_meadow_best_chip": bool(d["mm_best_chip"]),
+        "merge_meadow_portal_best": d["mm_portal_best"] > 0,
+        "merge_meadow_mobile_drops": (
+            report["runs"]["mobile"]["mm_mobile_state"]["dropsLeft"]
+            <= report["runs"]["mobile"]["mm_mobile_state"]["dropsTotal"] - 2
+            and sum(1 for row in report["runs"]["mobile"]["mm_mobile_state"]["board"] for v in row if v > 0) >= 1),
+        "merge_meadow_mobile_no_hscroll": report["runs"]["mobile"]["mm_mobile_game_overflow"]["sw"]
+            <= report["runs"]["mobile"]["mm_mobile_game_overflow"]["iw"],
         "search_en_blitz": d["search_blitz_cards"] == 1,
         "search_ko_berry": d["search_ko_berry_cards"] == 1,
         "search_ko_blitz": d["search_ko_blitz_cards"] == 1,
@@ -540,8 +608,9 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_6_games": sorted(report["runs"]["single"]["inline"]) ==
-            ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "neon-orbit", "stack-pulse"],
+        "single_7_games": sorted(report["runs"]["single"]["inline"]) ==
+            ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "merge-meadow",
+             "neon-orbit", "stack-pulse"],
         "single_cb_stage_runs": (report["runs"]["single"].get("single_cb_state") or {}).get("screen") == "play",
         "core_stage_plays": d["cb_play_state"]["bricks"] > 0 and d["cb_play_state"]["ball"]["live"],
         "core_clear_screen": d["cb_clear_screen"] and ("STAGE" in d["cb_clear_text"].upper()),
@@ -560,12 +629,14 @@ def main():
         lv = report["runs"]["live"]
         report["checks"].update({
             "live_http_200": lv["status"] == 200,
-            "live_lobby_6_live": lv["live_cards"] == 6,
+            "live_lobby_7_live": lv["live_cards"] == 7,
             "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
-            "live_5_games_run": all(v.get("hooks") for v in lv["games"].values())
+            "live_6_games_run": all(v.get("hooks") for v in lv["games"].values())
                 and lv["games"]["2048-blitz"]["play"]["score"] > 0
                 and lv["games"]["core-breaker"]["play"]["screen"] == "play"
-                and lv["games"]["beat-drop"]["play"]["screen"] == "play",
+                and lv["games"]["beat-drop"]["play"]["screen"] == "play"
+                and lv["games"]["merge-meadow"]["play"]["dropsLeft"]
+                < lv["games"]["merge-meadow"]["play"]["dropsTotal"],
             "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
                 and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
         })
