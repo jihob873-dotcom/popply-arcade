@@ -1,5 +1,6 @@
 # local-only tooling (prebuilt X libs for headless Chromium in the build container)
 tools/libs/
+vendor/
 __pycache__/
 *.pyc
 .vercel/

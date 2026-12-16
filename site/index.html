@@ -423,6 +423,75 @@
   .a-drift{animation:drift 4s ease-in-out infinite alternate;}
   .a-ball{animation:ballFloat 2.6s ease-in-out infinite;}
 
+  /* ---------------- v6 polish: tactile cards, hero, detail sheet, badges ---------------- */
+  #progress,#modes,#games,#achievements{scroll-margin-top:82px;}
+  .card[data-live="1"]{will-change:transform;isolation:isolate;}
+  .card[data-live="1"]:active{transform:translateY(-2px) scale(.988);transition-duration:.08s;box-shadow:var(--shadow-card);}
+  .card[data-live="1"]:focus-within{border-color:#CFC6F2;box-shadow:0 0 0 4px rgba(108,76,255,.14),var(--shadow-card);}
+  .thumb > svg{transform-origin:50% 55%;}
+  .thumb::before{content:"";position:absolute;top:0;bottom:0;left:0;width:46%;z-index:2;pointer-events:none;
+    background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.24) 50%,transparent 100%);
+    transform:translateX(-150%) skewX(-12deg);opacity:0;transition:transform .75s cubic-bezier(.2,.7,.2,1),opacity .2s;}
+  .card[data-live="1"]:hover .thumb::before,.card[data-live="1"]:focus-within .thumb::before{transform:translateX(340%) skewX(-12deg);opacity:1;}
+  .card[data-live="1"]:hover .thumb-play{box-shadow:0 18px 30px -12px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.16);}
+  .card[data-live="1"]:active .thumb-play{transform:translate(-50%,-50%) scale(.9);}
+  .badge{box-shadow:0 6px 14px -8px rgba(0,0,0,.55);}
+  .badge.new{background:linear-gradient(135deg,#FF5C82,#FF2D5B);}
+  .bestchip{background:rgba(8,10,22,.82);border:1px solid rgba(255,255,255,.22);color:#FFF3C4;
+    box-shadow:0 8px 18px -12px rgba(0,0,0,.8);}
+  .bestchip svg{color:#FFC24B;filter:drop-shadow(0 0 4px rgba(255,194,75,.55));}
+  .details{transition:transform .14s ease,background .16s,color .16s,border-color .16s;}
+  .details:hover{transform:scale(1.06);}
+  .details:active{transform:scale(.92);}
+
+  .hero-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);}
+  .hero-art{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s;}
+  .hero-card:hover .hero-art{transform:translateY(-3px);}
+  .artplay:active span{transform:scale(.95);}
+  .btn-play{position:relative;overflow:hidden;}
+  .btn-play::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);
+    transform:translateX(-120%);transition:transform .6s ease;}
+  .btn-play:hover::after{transform:translateX(120%);}
+  .btn-ghost{transition:border-color .16s,background .16s,transform .12s ease;}
+  .btn-ghost:active{transform:scale(.97);}
+
+  .stat{transition:transform .18s ease,box-shadow .18s ease;}
+  .stat:hover{transform:translateY(-2px);box-shadow:0 18px 30px -24px rgba(14,16,32,.5);}
+  .mode:active{transform:translateY(-1px) scale(.992);}
+  .mode-cta{transition:transform .12s ease,box-shadow .16s;}
+  .mode-cta:hover{box-shadow:0 10px 20px -12px rgba(255,255,255,.5);}
+  .mode-cta:active{transform:scale(.96);}
+  .chip{transition:background .16s,border-color .16s,color .16s,transform .1s ease;}
+  .chip:active{transform:scale(.96);}
+
+  .ach-card{position:relative;overflow:hidden;}
+  .ach-card:hover{transform:translateY(-2px);box-shadow:0 16px 28px -24px rgba(14,16,32,.4);}
+  .ach-card.on .ach-ico{background:linear-gradient(120deg,#FFE59A,#FFC24B,#FFE59A);background-size:220% 100%;
+    box-shadow:0 8px 16px -10px rgba(180,130,20,.7),inset 0 1px 0 rgba(255,255,255,.7);
+    animation:achGlow 3.6s ease-in-out infinite;}
+  @keyframes achGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  .ach-card.on .ach-bar i{background:linear-gradient(90deg,#FFC24B,#FF8A3D);}
+
+  .detail-art::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;pointer-events:none;
+    background:linear-gradient(0deg,rgba(7,10,24,.52),transparent);}
+  .detail-close{transition:transform .14s ease,background .16s,color .16s;}
+  .detail-close:hover{background:#fff;color:var(--ink);}
+  .detail-close:active{transform:scale(.9);}
+  .detail-copy{position:relative;}
+  .detail-copy::before{content:"";position:absolute;left:24px;right:24px;top:0;height:3px;border-radius:0 0 4px 4px;
+    background:linear-gradient(90deg,var(--violet),var(--coral));opacity:.9;}
+  .detail-stats{gap:10px;}
+  .detail-stats div{flex:1;min-width:0;background:linear-gradient(180deg,#FBFAF6,#F5F3EC);border:1px solid var(--line);
+    border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 #fff;}
+  .detail-keys span{transition:transform .14s ease;}
+  .detail-keys span:hover{transform:translateY(-1px);}
+  .detail-actions .btn-play{justify-content:center;width:100%;background:linear-gradient(100deg,#2A2360,#0E1020);
+    box-shadow:0 18px 30px -16px rgba(108,76,255,.7);}
+  .detail-actions .btn-play:hover{transform:translateY(-2px);}
+  .detail-panel:focus{outline:none;}
+
   /* ---------------- responsive ---------------- */
   @media (max-width:1240px){ .pkeys{display:none;} }
   @media (max-width:1120px){ .pmission{display:none;} }
@@ -521,6 +590,19 @@
     .mode h3{font-size:20px;}
     .time-big{font-size:54px;opacity:.32;}
     .minimap{grid-template-columns:repeat(8,1fr);max-width:240px;}
+    /* touch devices: no sticky hover lift, use a press-in instead */
+    .card[data-live="1"]:hover{transform:none;box-shadow:none;}
+    .card[data-live="1"]:active{transform:scale(.985);box-shadow:0 10px 24px -18px rgba(14,16,32,.5);}
+    .card:hover .thumb > svg{transform:none;}
+    .card[data-live="1"]:active .thumb > svg{transform:scale(1.03);}
+    .thumb::before{display:none;}
+    .hero-card:hover .hero-art{transform:none;}
+    .ach-card:hover,.stat:hover{transform:none;}
+    .detail-stats{gap:8px;}
+    .detail-stats div{padding:8px 9px;border-radius:12px;}
+    .detail-stats b{font-size:15px;}
+    .detail-copy::before{left:18px;right:18px;}
+    #progress,#modes,#games,#achievements{scroll-margin-top:178px;}
   }
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
@@ -1668,6 +1750,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var g = gameById(id);
     if(!g) return;
     state.detail = g;
+    detailReturnFocus = document.activeElement;
     var s = readStats();
     $('detailKicker').textContent = modeName(g.mode) + ' · ' + genreLabel(g.genre);
     $('detailTitle').textContent = g.title[LANG];
@@ -1687,12 +1770,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('detail').classList.add('on');
     $('detail').setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    setTimeout(function(){ if(state.detail){ try{ $('detailPlay').focus({ preventScroll:true }); }catch(e){} } }, 30);
   }
+  var detailReturnFocus = null;
   function closeDetail(){
+    var back = detailReturnFocus; detailReturnFocus = null;
     $('detail').classList.remove('on');
     $('detail').setAttribute('aria-hidden', 'true');
     if(!state.open) document.body.style.overflow = '';
     state.detail = null;
+    if(back && back.focus && document.contains(back)){ try{ back.focus({ preventScroll:true }); }catch(e){} }
   }
 
   /* =========================================================
@@ -1739,6 +1826,14 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(card && card.getAttribute('data-live') === '1') openGame(card.getAttribute('data-id'));
   });
   document.addEventListener('keydown', function(e){
+    if(state.detail && e.key === 'Tab'){
+      var f = $('detail').querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if(f.length){
+        var first = f[0], lastEl = f[f.length - 1];
+        if(e.shiftKey && document.activeElement === first){ e.preventDefault(); lastEl.focus(); }
+        else if(!e.shiftKey && document.activeElement === lastEl){ e.preventDefault(); first.focus(); }
+      }
+    }
     if(e.key === 'Escape'){
       if(state.detail){ closeDetail(); return; }
       if(state.open){ closeGame(); return; }
