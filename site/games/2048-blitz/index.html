@@ -216,7 +216,7 @@
   .screen{
     position:fixed;inset:0;z-index:20;display:none;place-items:center;
     padding:24px 20px calc(24px + env(safe-area-inset-bottom));
-    background:rgba(245,241,255,.74);backdrop-filter:blur(12px) saturate(1.1);
+    background:rgba(245,241,255,.92);
   }
   .screen.on{display:grid;}
   .card{
@@ -699,12 +699,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('statMerges').textContent = S.merges.toLocaleString('en-US');
     $('statCombo').textContent = combo >= 2 ? '×' + combo : '–';
   }
+  var lastTval = '', lastTlow = null;
   function paintTimer(){
     var show = Math.max(0, timeLeft);
-    $('tval').textContent = show.toFixed(1);
+    var txt = show.toFixed(1);
+    if(txt !== lastTval){ $('tval').textContent = txt; lastTval = txt; }
     var frac = Math.max(0, Math.min(1, show / BASE_TIME));
     $('tfill').style.transform = 'scaleX(' + frac.toFixed(4) + ')';
-    $('timer').classList.toggle('low', screen === 'play' && show <= 10);
+    var isLow = screen === 'play' && show <= 10;
+    if(isLow !== lastTlow){ $('timer').classList.toggle('low', isLow); lastTlow = isLow; }
   }
 
   /* =========================================================

@@ -110,7 +110,7 @@
   .screen{position:absolute;inset:0;z-index:10;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
     padding:calc(env(safe-area-inset-top) + 20px) 18px calc(20px + env(safe-area-inset-bottom));}
   .screen.on{display:block;}
-  .screen.center.on{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;}  .screen.tint.on{background:radial-gradient(80% 60% at 50% 40%,rgba(8,10,26,.90),rgba(8,10,26,.72));backdrop-filter:blur(3px);}
+  .screen.center.on{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;}  .screen.tint.on{background:radial-gradient(80% 60% at 50% 40%,rgba(8,10,26,.94),rgba(8,10,26,.82));}
   #scrHome.on{display:flex;flex-direction:column;justify-content:center;align-items:center;}
 
   .kicker{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.24em;text-transform:uppercase;
@@ -609,6 +609,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   /* =========================================================
      4. layout
      ========================================================= */
+  var bdBgCache = null;
+  function buildBdBgCache(){
+    bdBgCache = document.createElement('canvas');
+    bdBgCache.width = cv.width; bdBgCache.height = cv.height;
+    var bc = bdBgCache.getContext('2d');
+    bc.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var g = bc.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#151045'); g.addColorStop(0.45, '#0B0E28'); g.addColorStop(1, '#07091A');
+    bc.fillStyle = g; bc.fillRect(0, 0, W, H);
+    var ax = W/2, ay = FIELD.top + (FIELD.hitY - FIELD.top) * 0.28;
+    var rad = bc.createRadialGradient(ax, ay, 0, ax, ay, Math.max(W, H) * 0.62);
+    rad.addColorStop(0, 'rgba(180,156,255,0.12)');
+    rad.addColorStop(0.55, 'rgba(79,227,255,0.04)');
+    rad.addColorStop(1, 'rgba(8,10,26,0)');
+    bc.fillStyle = rad; bc.fillRect(0, 0, W, H);
+  }
   function layout(){
     var r = cv.getBoundingClientRect();
     W = Math.max(280, r.width); H = Math.max(360, r.height);
@@ -625,6 +641,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     FIELD.top = Math.max(64, hudR.bottom + 6);
     FIELD.hitY = H - FIELD.padH - 30 * U;
     if(FIELD.hitY < FIELD.top + 220) FIELD.hitY = Math.max(FIELD.top + 160, H - FIELD.padH - 8);
+    buildBdBgCache();
   }
   function hitSpeed(){
     var span = FIELD.hitY - FIELD.top + 70;
@@ -937,43 +954,37 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function beatIndex(){ return cfg ? Math.floor(songPos / (60 / cfg.bpm)) : 0; }
 
   function drawBg(){
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#151045'); g.addColorStop(0.45, '#0B0E28'); g.addColorStop(1, '#07091A');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if(bdBgCache) ctx.drawImage(bdBgCache, 0, 0, W, H);
+    else { ctx.fillStyle = '#0B0E28'; ctx.fillRect(0, 0, W, H); }
 
-    // soft aurora behind the lanes, breathing with the beat
-    var pulse = Math.pow(1 - beatPhase(), 2.2) * (cfg ? 1 : 0.4);
-    var ax = W/2, ay = FIELD.top + (FIELD.hitY - FIELD.top) * 0.28;
-    var rad = ctx.createRadialGradient(ax, ay, 0, ax, ay, Math.max(W, H) * 0.62);
-    rad.addColorStop(0, 'rgba(180,156,255,' + (0.10 + pulse * 0.06) + ')');
-    rad.addColorStop(0.55, 'rgba(79,227,255,' + (0.03 + pulse * 0.03) + ')');
-    rad.addColorStop(1, 'rgba(8,10,26,0)');
-    ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
-
-    // scrolling horizontal grid
-    ctx.save();
+    // scrolling horizontal grid (single batched path)
     ctx.strokeStyle = 'rgba(164,176,255,.055)'; ctx.lineWidth = 1;
     var gap = 54 * U, off = (songPos * 26 * U) % gap;
+    ctx.beginPath();
     for(var y = FIELD.top - gap + off; y < FIELD.hitY + 4; y += gap){
-      ctx.beginPath(); ctx.moveTo(FIELD.x, y); ctx.lineTo(FIELD.x + FIELD.w, y); ctx.stroke();
+      ctx.moveTo(FIELD.x, y); ctx.lineTo(FIELD.x + FIELD.w, y);
     }
-    ctx.restore();
+    ctx.stroke();
   }
 
   function drawLanes(){
     var p = Math.pow(1 - beatPhase(), 2);
+    var laneH = FIELD.hitY - FIELD.top;
     for(var l=0;l<LANES;l++){
       var x = FIELD.x + FIELD.laneW * l;
-      var lg = ctx.createLinearGradient(0, FIELD.top, 0, FIELD.hitY);
-      var base = laneGlow[l] * 0.16 + p * 0.012;
-      lg.addColorStop(0, 'rgba(255,255,255,0)');
-      lg.addColorStop(0.55, 'rgba(255,255,255,.012)');
-      lg.addColorStop(1, hexA(cfg ? cfg.accent[l] : '#B49CFF', base));
-      ctx.fillStyle = lg;
-      ctx.fillRect(x, FIELD.top, FIELD.laneW, FIELD.hitY - FIELD.top);
+      var col = cfg ? cfg.accent[l] : '#B49CFF';
+      var base = laneGlow[l] * 0.14 + p * 0.012;
+      if(base > 0.004){
+        ctx.globalAlpha = Math.min(0.28, base);
+        ctx.fillStyle = col;
+        ctx.fillRect(x, FIELD.top + laneH * 0.45, FIELD.laneW, laneH * 0.55);
+        ctx.globalAlpha = 1;
+      }
       if(laneDown[l]){
-        ctx.fillStyle = hexA(cfg ? cfg.accent[l] : '#fff', 0.05);
-        ctx.fillRect(x, FIELD.top, FIELD.laneW, FIELD.hitY - FIELD.top);
+        ctx.globalAlpha = 0.06;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, FIELD.top, FIELD.laneW, laneH);
+        ctx.globalAlpha = 1;
       }
       if(l > 0){
         ctx.strokeStyle = 'rgba(190,200,255,.07)'; ctx.lineWidth = 1;
@@ -990,51 +1001,47 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   function drawReceivers(){
     var pulse = 1 - beatPhase();
-    // the lane floor runs from the judging line down to the pads
     var floorBot = Math.min(H, H - FIELD.padH + 6);
     if(floorBot > FIELD.hitY){
-      var fg = ctx.createLinearGradient(0, FIELD.hitY, 0, floorBot);
-      fg.addColorStop(0, 'rgba(9,11,30,0)');
-      fg.addColorStop(1, 'rgba(9,11,30,.92)');
-      ctx.fillStyle = fg;
+      ctx.fillStyle = 'rgba(9,11,30,.65)';
       ctx.fillRect(FIELD.x, FIELD.hitY, FIELD.w, floorBot - FIELD.hitY);
+      ctx.strokeStyle = 'rgba(190,200,255,.05)'; ctx.lineWidth = 1;
+      ctx.beginPath();
       for(var k=1;k<LANES;k++){
-        ctx.strokeStyle = 'rgba(190,200,255,.05)'; ctx.lineWidth = 1;
         var lx = FIELD.x + FIELD.laneW * k;
-        ctx.beginPath(); ctx.moveTo(lx, FIELD.hitY); ctx.lineTo(lx, floorBot); ctx.stroke();
+        ctx.moveTo(lx, FIELD.hitY); ctx.lineTo(lx, floorBot);
       }
+      ctx.stroke();
     }
     for(var l=0;l<LANES;l++){
       var cx = laneX(l), w = FIELD.laneW * 0.70, h = 20 * U;
       var glow = laneGlow[l];
       var col = cfg ? cfg.accent[l] : '#B49CFF';
-      // beam up the lane on a hit
       if(laneBeam[l] > 0.02){
-        var bg = ctx.createLinearGradient(0, FIELD.hitY - 260 * U, 0, FIELD.hitY);
-        bg.addColorStop(0, hexA(col, 0));
-        bg.addColorStop(1, hexA(col, 0.22 * laneBeam[l]));
-        ctx.fillStyle = bg;
-        ctx.fillRect(cx - w/2, FIELD.hitY - 260 * U, w, 260 * U);
+        ctx.globalAlpha = 0.14 * laneBeam[l];
+        ctx.fillStyle = col;
+        ctx.fillRect(cx - w/2, FIELD.hitY - 220 * U, w, 220 * U);
+        ctx.globalAlpha = 1;
       }
-      ctx.save();
-      ctx.shadowColor = hexA(col, 0.35 + glow * 0.6);
-      ctx.shadowBlur = 10 + glow * 22;
-      ctx.strokeStyle = hexA(col, 0.28 + glow * 0.7);
-      ctx.lineWidth = 1.6 + glow * 1.4;
+      if(glow > 0.05){
+        ctx.globalAlpha = glow * 0.25;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5 + glow * 4;
+        roundRect(cx - w/2, FIELD.hitY - h/2, w, h, h/2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = hexA(col, 0.34 + glow * 0.65);
+      ctx.lineWidth = 1.8 + glow * 1.2;
       roundRect(cx - w/2, FIELD.hitY - h/2, w, h, h/2);
       ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = hexA(col, 0.05 + glow * 0.22 + pulse * 0.01);
+      ctx.fillStyle = hexA(col, 0.06 + glow * 0.24 + pulse * 0.01);
       roundRect(cx - w/2, FIELD.hitY - h/2, w, h, h/2);
       ctx.fill();
     }
-    // the line itself
-    var pulseW = 1 + hitPulse * 2.2;
-    var lg = ctx.createLinearGradient(FIELD.x, 0, FIELD.x + FIELD.w, 0);
-    lg.addColorStop(0, 'rgba(79,227,255,.05)');
-    lg.addColorStop(0.5, 'rgba(255,255,255,' + (0.30 + hitPulse * 0.45) + ')');
-    lg.addColorStop(1, 'rgba(255,107,214,.05)');
-    ctx.strokeStyle = lg; ctx.lineWidth = pulseW;
+    var pulseW = 1.4 + hitPulse * 2.0;
+    ctx.strokeStyle = 'rgba(220,230,255,' + (0.28 + hitPulse * 0.45) + ')';
+    ctx.lineWidth = pulseW;
     ctx.beginPath(); ctx.moveTo(FIELD.x, FIELD.hitY); ctx.lineTo(FIELD.x + FIELD.w, FIELD.hitY); ctx.stroke();
   }
 
@@ -1048,46 +1055,41 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.clip();
     for(var l=0;l<LANES;l++){
       var q = notesByLane[l];
+      var col = cfg.accent[l];
       for(var i=lanePtr[l]; i<q.length; i++){
         var nt = q[i];
         if(nt.judged) continue;
         var y = FIELD.hitY - (nt.t - songPos) * speed;
         if(y < FIELD.top - 60) break;
         if(y > FIELD.hitY + 90) continue;
-        var cx = laneX(l), col = cfg.accent[l];
+        var cx = laneX(l);
         var h = nt.accent ? noteH * 1.18 : noteH;
         var w = nt.accent ? noteW * 1.04 : noteW;
-        // fade in as the note enters the top of the lane
-        ctx.globalAlpha = Math.min(1, Math.max(0, (y - FIELD.top + 20) / 70));
-        // streak
-        var sg = ctx.createLinearGradient(0, y - 90 * U, 0, y);
-        sg.addColorStop(0, hexA(col, 0));
-        sg.addColorStop(1, hexA(col, 0.18));
-        ctx.fillStyle = sg;
-        ctx.fillRect(cx - w * 0.30, y - 90 * U, w * 0.60, 90 * U);
+        var alpha = Math.min(1, Math.max(0, (y - FIELD.top + 20) / 70));
+        // lightweight streak
+        ctx.globalAlpha = alpha * 0.14;
+        ctx.fillStyle = col;
+        ctx.fillRect(cx - w * 0.28, y - 64 * U, w * 0.56, 64 * U);
+        // lightweight outer glow
+        ctx.globalAlpha = alpha * (nt.accent ? 0.34 : 0.24);
+        roundRect(cx - w/2 - 3, y - h/2 - 2.5, w + 6, h + 5, h * 0.48);
+        ctx.fill();
         // body
-        ctx.save();
-        ctx.shadowColor = hexA(col, 0.55);
-        ctx.shadowBlur = nt.accent ? 20 : 12;
-        var body = ctx.createLinearGradient(cx - w/2, y - h/2, cx + w/2, y + h/2);
-        body.addColorStop(0, '#FFFFFF');
-        body.addColorStop(0.35, col);
-        body.addColorStop(1, hexA(col, 0.75));
-        ctx.fillStyle = body;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = col;
         roundRect(cx - w/2, y - h/2, w, h, h * 0.42);
         ctx.fill();
-        ctx.restore();
-        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fillStyle = 'rgba(255,255,255,.58)';
         roundRect(cx - w/2 + 3, y - h/2 + 2.5, w - 6, h * 0.28, h * 0.16);
         ctx.fill();
         if(nt.accent){
-          ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4;
+          ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = 1.4;
           roundRect(cx - w/2 - 3, y - h/2 - 3, w + 6, h + 6, h * 0.5);
           ctx.stroke();
         }
-        ctx.globalAlpha = 1;
       }
     }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -1115,7 +1117,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var a = Math.max(0, f.life / f.max);
       ctx.globalAlpha = a;
       ctx.fillStyle = f.color;
-      ctx.font = '900 ' + Math.round(f.size) + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--display');
+      ctx.font = '900 ' + Math.round(f.size) + 'px ui-rounded,Pretendard,Arial,sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(f.txt, f.x, f.y);
     }
@@ -1133,7 +1135,6 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.scale(pop * judgeStamp.scale, pop * judgeStamp.scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '900 ' + Math.round(22 * U) + 'px ' + 'ui-rounded,Pretendard,Arial,sans-serif';
-    ctx.shadowColor = judgeStamp.color; ctx.shadowBlur = 22;
     ctx.fillStyle = judgeStamp.color;
     ctx.fillText(judgeStamp.txt, 0, 0);
     ctx.restore();
@@ -1148,9 +1149,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.scale(pop, pop);
     ctx.fillStyle = 'rgba(255,255,255,.94)';
     ctx.font = '900 ' + Math.round(40 * U) + 'px ui-rounded,Pretendard,Arial,sans-serif';
-    ctx.shadowColor = 'rgba(180,156,255,.75)'; ctx.shadowBlur = 26;
     ctx.fillText(String(combo), 0, 0);
-    ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(169,173,214,.9)';
     ctx.font = '800 ' + Math.round(9.5 * U) + 'px Pretendard,Arial,sans-serif';
     ctx.fillText('COMBO · ×' + comboMult(), 0, 26 * U);
@@ -1167,9 +1166,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.globalAlpha = Math.min(1, left * 4);
     ctx.fillStyle = 'rgba(246,244,255,.96)';
     ctx.font = '900 ' + Math.round(54 * U) + 'px ui-rounded,Pretendard,Arial,sans-serif';
-    ctx.shadowColor = 'rgba(79,227,255,.8)'; ctx.shadowBlur = 30;
     ctx.fillText(String(n), W/2, FIELD.top + (FIELD.hitY - FIELD.top) * 0.42);
-    ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(169,173,214,.85)';
     ctx.font = '800 ' + Math.round(10 * U) + 'px Pretendard,Arial,sans-serif';
     ctx.fillText(t('trackWord').toUpperCase() + ' ' + trackNo + ' · ' + cfg.bpm + ' BPM', W/2, FIELD.top + (FIELD.hitY - FIELD.top) * 0.42 + 44 * U);

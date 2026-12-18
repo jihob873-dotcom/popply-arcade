@@ -59,7 +59,7 @@
   .streak.pop{animation:pop .26s ease;}
   @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
   .sound{pointer-events:auto;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
-    background:rgba(20,22,38,.72);backdrop-filter:blur(6px);color:var(--ink);font-size:16px;
+    background:rgba(20,22,38,.9);color:var(--ink);font-size:16px;
     display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .12s;}
   .sound:active{transform:scale(.92);}
 
@@ -316,7 +316,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     R1 = m * 0.265;
     U = Math.max(0.8, Math.min(m / 430, 1.7));
     buildStars();
+    noBgGrad = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(W, H) * 0.75);
+    noBgGrad.addColorStop(0, '#171A38'); noBgGrad.addColorStop(0.45, '#0D0F22'); noBgGrad.addColorStop(1, '#07080F');
+    noCoreGlow = ctx.createRadialGradient(CX, CY, 0, CX, CY, CORE * 2.1);
+    noCoreGlow.addColorStop(0, 'rgba(255,227,107,.85)'); noCoreGlow.addColorStop(0.28, 'rgba(255,107,154,.55)'); noCoreGlow.addColorStop(1, 'rgba(255,107,154,0)');
+    noCoreFill = ctx.createRadialGradient(CX - CORE*0.3, CY - CORE*0.35, 0, CX, CY, CORE);
+    noCoreFill.addColorStop(0, '#FFF6C8'); noCoreFill.addColorStop(0.5, '#FFC46B'); noCoreFill.addColorStop(1, '#FF5E8A');
+    noVigGrad = ctx.createRadialGradient(CX, CY, Math.min(W,H)*0.28, CX, CY, Math.max(W,H)*0.72);
+    noVigGrad.addColorStop(0, 'rgba(0,0,0,0)'); noVigGrad.addColorStop(1, 'rgba(0,0,0,.55)');
   }
+  var noBgGrad = null, noCoreGlow = null, noCoreFill = null, noVigGrad = null, lastFlashVal = -1;
 
   var stars = [];
   function buildStars(){
@@ -577,10 +586,19 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(r.rot);
-    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
-    ctx.shadowColor = r.hue ? 'rgba(255,77,109,.85)' : 'rgba(255,140,69,.85)';
-    ctx.shadowBlur = 16 * U;
+    var a = alpha === undefined ? 1 : alpha;
+    ctx.globalAlpha = a * 0.25;
     ctx.fillStyle = r.hue ? '#FF4D6D' : '#FF8A45';
+    ctx.beginPath();
+    ctx.moveTo(-s*1.22, -s * 0.43);
+    ctx.lineTo(-s * 0.30, -s*1.22);
+    ctx.lineTo(s * 0.98, -s * 0.67);
+    ctx.lineTo(s*1.22, s * 0.37);
+    ctx.lineTo(s * 0.24, s*1.22);
+    ctx.lineTo(-s * 1.04, s * 0.67);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = a;
     ctx.beginPath();
     ctx.moveTo(-s, -s * 0.35);
     ctx.lineTo(-s * 0.25, -s);
@@ -590,7 +608,6 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.lineTo(-s * 0.85, s * 0.55);
     ctx.closePath();
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255,255,255,.35)';
     ctx.beginPath();
     ctx.moveTo(-s * 0.5, -s * 0.4);
@@ -612,11 +629,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.translate(sx, sy);
 
     // space
-    var bg = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(W, H) * 0.75);
-    bg.addColorStop(0, '#171A38');
-    bg.addColorStop(0.45, '#0D0F22');
-    bg.addColorStop(1, '#07080F');
-    ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.fillStyle = noBgGrad || '#0D0F22'; ctx.fillRect(-20, -20, W + 40, H + 40);
 
     var now = performance.now() / 1000;
     for(var i=0;i<stars.length;i++){
@@ -645,18 +658,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.setLineDash([]);
 
     // core
-    var cg = ctx.createRadialGradient(CX, CY, 0, CX, CY, CORE * 2.1);
-    cg.addColorStop(0, 'rgba(255,227,107,.85)');
-    cg.addColorStop(0.28, 'rgba(255,107,154,.55)');
-    cg.addColorStop(1, 'rgba(255,107,154,0)');
-    ctx.fillStyle = cg;
+    ctx.fillStyle = noCoreGlow;
     ctx.beginPath(); ctx.arc(CX, CY, CORE * 2.1, 0, Math.PI*2); ctx.fill();
 
-    var coreG = ctx.createRadialGradient(CX - CORE*0.3, CY - CORE*0.35, 0, CX, CY, CORE);
-    coreG.addColorStop(0, '#FFF6C8');
-    coreG.addColorStop(0.5, '#FFC46B');
-    coreG.addColorStop(1, '#FF5E8A');
-    ctx.fillStyle = coreG;
+    ctx.fillStyle = noCoreFill;
     ctx.beginPath(); ctx.arc(CX, CY, CORE, 0, Math.PI*2); ctx.fill();
 
     ctx.strokeStyle = 'rgba(255,255,255,.35)';
@@ -751,10 +756,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.globalAlpha = 1;
 
     // vignette
-    var vg = ctx.createRadialGradient(CX, CY, Math.min(W,H)*0.28, CX, CY, Math.max(W,H)*0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,.55)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if(noVigGrad){ ctx.fillStyle = noVigGrad; ctx.fillRect(0, 0, W, H); }
 
     ctx.restore();
   }
@@ -766,9 +768,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     last = now;
     if(dt > 0.06) dt = 0.06;
     if(trauma > 0) trauma = Math.max(0, trauma - dt * 2.3);
+    if(flashA !== lastFlashVal){
+      $('flash').style.opacity = flashA ? String(flashA) : '0';
+      lastFlashVal = flashA;
+    }
     if(now < hitStopUntil){
-      var fl = $('flash');
-      fl.style.opacity = flashA ? String(flashA) : '0';
       draw();
       requestAnimationFrame(frame);
       return;

@@ -309,7 +309,7 @@
   .player.on{display:flex;}
   .player:focus{outline:none;}
   .pbar{flex:none;min-height:62px;display:flex;align-items:center;gap:10px;padding:8px 12px;
-    background:rgba(10,11,18,.92);backdrop-filter:blur(14px);border-bottom:1px solid #1D2032;}
+    background:#0A0B12;border-bottom:1px solid #1D2032;}
   .pbtn{width:40px;height:40px;flex:none;border-radius:11px;border:1px solid #2A2E44;background:#151726;
     display:grid;place-items:center;cursor:pointer;color:#E9E8F2;transition:.15s;padding:0;}
   .pbtn:hover{background:#1D2033;border-color:#3A3F5C;}
@@ -422,6 +422,7 @@
   .a-spin-rev{animation:spinSlow 34s linear infinite reverse;transform-origin:center;}
   .a-drift{animation:drift 4s ease-in-out infinite alternate;}
   .a-ball{animation:ballFloat 2.6s ease-in-out infinite;}
+  body.in-game .a-slide,body.in-game .a-bob,body.in-game .a-twinkle,body.in-game .a-pop,body.in-game .a-spin,body.in-game .a-spin-rev,body.in-game .a-drift,body.in-game .a-ball{animation-play-state:paused !important;}
 
   /* ---------------- v6 polish: tactile cards, hero, detail sheet, badges ---------------- */
   #progress,#modes,#games,#achievements{scroll-margin-top:82px;}
@@ -1672,19 +1673,29 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     state.challengeWon = false;
     player.classList.add('on');
     player.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('in-game');
     document.body.style.overflow = 'hidden';
     paintPlayer(g);
     paintUpNext(g.id);
     loadGame(g, opts);
     if(bestTimer) clearInterval(bestTimer);
+    var lastPollBest = bestOf(g) || 0;
+    var lastPollStage = '';
     bestTimer = setInterval(function(){
       if(!state.open) return;
+      var beforeBest = bestOf(state.open) || 0;
       harvestBest(state.open);
       harvestStage();
-      paintPlayer(state.open);
-      refreshBestChips();
-      paintStats();
-    }, 1800);
+      var afterBest = bestOf(state.open) || 0;
+      var afterStage = '';
+      try{ afterStage = frame.contentWindow.localStorage.getItem('popply.cb.stage') || ''; }catch(e){}
+      if(afterBest !== beforeBest || afterBest !== lastPollBest || afterStage !== lastPollStage){
+        lastPollBest = afterBest; lastPollStage = afterStage;
+        paintPlayer(state.open);
+        refreshBestChips();
+        paintStats();
+      }
+    }, 2500);
     try{ history.replaceState(null, '', '#play=' + id + (state.challenge ? '&c=' + state.challenge : '') + (opts.view ? '&view=' + opts.view : '')); }catch(e){}
     try{ player.focus({ preventScroll:true }); }catch(e){}
     return true;
@@ -1709,6 +1720,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     state.open = null; state.view = null;
     player.classList.remove('on');
     player.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('in-game');
     document.body.style.overflow = '';
     frame.removeAttribute('srcdoc');
     frame.src = 'about:blank';

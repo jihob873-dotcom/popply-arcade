@@ -79,8 +79,7 @@
   @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
   .sound{
     pointer-events:auto;width:40px;height:40px;border-radius:999px;
-    border:1px solid rgba(20,18,43,.10);background:rgba(255,255,255,.82);
-    backdrop-filter:blur(6px);
+    border:1px solid rgba(20,18,43,.10);background:rgba(255,255,255,.92);
     color:var(--ink);font-size:15px;line-height:1;display:grid;place-items:center;
     cursor:pointer;padding:0;transition:transform .12s ease;
   }
@@ -834,12 +833,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.stroke();
       ctx.restore();
 
-      ctx.save();
-      ctx.shadowColor = 'rgba(20,18,43,.28)';
-      ctx.shadowBlur = 18 * U;
-      ctx.shadowOffsetY = 8 * U;
+      ctx.fillStyle = 'rgba(20,18,43,.14)';
+      roundRect(mover.x + 2, mY + 6 * U, mover.w, BH, Math.min(8 * U, BH * 0.28));
+      ctx.fill();
       drawBlock(mover.x, mY, mover.w, BH, mover.c, {});
-      ctx.restore();
     }
 
     // drop animation
@@ -896,6 +893,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   /* =========================================================
      7. loop
      ========================================================= */
+  var spLastFlash = -1;
   function frame(now){
     if(!last) last = now;
     var dt = (now - last) / 1000;
@@ -903,8 +901,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(dt > 0.08) dt = 0.08;
     update(dt);
     draw();
-    var fl = $('flash');
-    fl.style.opacity = flashA ? String(flashA) : '0';
+    if(flashA !== spLastFlash){
+      $('flash').style.opacity = flashA ? String(flashA) : '0';
+      spLastFlash = flashA;
+    }
     requestAnimationFrame(frame);
   }
 
