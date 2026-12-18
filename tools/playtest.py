@@ -1064,6 +1064,247 @@ def play_merge(page, tag):
     return out
 
 
+def play_sky(page, tag):
+    """Play Sky Hopper with real mouse / keyboard / touch: clear stage 1, ride endless, fall and restart."""
+    out = {"stage_clears": []}
+    if not open_game(page, "sky-hopper"):
+        note("blocker", "Sky Hopper", "load", "home screen never appeared inside the player")
+        return out
+    out["home"] = js(page, "w.__SH.state")
+    tiles = js(page, "w.document.querySelectorAll('#stageGrid [data-stage]').length")
+    out["tiles"] = tiles
+    if tiles != 12:
+        note("blocker", "Sky Hopper", "home", "the stage list does not show twelve stages", str(tiles))
+    if js(page, "w.__SH.totalStages") != 12:
+        note("major", "Sky Hopper", "home", "the game only knows %s stages" % js(page, "w.__SH.totalStages"))
+    if not js(page, "!!w.document.getElementById('endlessBtn')"):
+        note("major", "Sky Hopper", "home", "the endless mode button is missing")
+    shot(page, tag, "sky-home")
+
+    btn = element_box(page, "#startBtn")
+    if not btn:
+        note("blocker", "Sky Hopper", "start", "the Play button is missing")
+        return out
+    page.mouse.move(btn["x"] + btn["w"] / 2, btn["y"] + btn["h"] / 2)
+    page.mouse.down(); page.mouse.up()
+    page.wait_for_timeout(300)
+    st = js(page, "w.__SH.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Sky Hopper", "start", "Play did not open the play field", str(st)[:140])
+        return out
+    if st["hintT"] <= 0:
+        note("minor", "Sky Hopper", "onboarding", "the first-2s steering hint was already gone on start")
+    shot(page, tag, "sky-play")
+
+    cv = element_box(page, "#cv")
+    if not cv or cv["w"] < 100:
+        note("blocker", "Sky Hopper", "canvas", "the play field has no size")
+        return out
+
+    bot = {"lands": -1, "plat": None, "stage": None, "mode": None}
+
+    def aim_once():
+        info = js(page, "({s:w.__SH.state, plats:w.__SH.plats, stars:w.__SH.stars, pl:w.__SH.player, g:w.__SH.geom})")
+        if not info or info["s"]["screen"] != "play":
+            return info["s"] if info else None
+        s_, plats, stars, pl, g = info["s"], info["plats"], info["stars"], info["pl"], info["g"]
+        RISE, FALL, JUMP, MAXV = 2300.0, 2600.0, 1000.0, 470.0
+        APEX = JUMP * JUMP / (2 * RISE)
+
+        def reach_time(pdy):
+            if pdy <= 0 or pdy >= APEX:
+                return 0.0
+            return JUMP / RISE + math.sqrt(max(0.0, 2.0 * (APEX - pdy) / FALL))
+
+        cur = bot["plat"]
+        if (cur is None or cur.get("dead") or s_["lands"] != bot["lands"]
+                or s_["stage"] != bot["stage"] or s_["mode"] != bot["mode"]):
+            bot["lands"], bot["stage"], bot["mode"] = s_["lands"], s_["stage"], s_["mode"]
+            fe = pl["y"] - pl["r"]
+            vy = pl["vy"]
+            cap = max(0.0, vy * vy / (2 * RISE) - 12) if vy > 0 else -1
+            max_pdy = min(APEX - 16, cap)
+            best, best_sc = None, -1e9
+            for p in plats:
+                if p["dead"] or p["kind"] == "base":
+                    continue
+                pdy = p["y"] - fe
+                if pdy < 12 or pdy > max_pdy:
+                    continue
+                px = p["x"]
+                dx = abs(px - pl["x"])
+                reach = MAXV * reach_time(pdy)
+                if 0 < cap < APEX:
+                    tu = vy / RISE
+                    tf = math.sqrt(max(0.0, 2.0 * (cap - pdy) / FALL)) if vy > 0 else 0.0
+                    reach = MAXV * (tu + tf)
+                if reach <= 1:
+                    continue
+                ratio = dx / reach
+                if ratio > 0.76:
+                    continue
+                sc = p["y"] - ratio * ratio * 380 + (70 if p["spring"] else 0) - (35 if p["kind"] == "wisp" else 0)
+                for st_ in stars:
+                    if not st_["taken"] and abs(st_["x"] - px) < 26 and 28 < st_["y"] - p["y"] < 130:
+                        sc += 170
+                if sc > best_sc:
+                    best_sc, best = sc, p
+            bot["plat"] = cur = best
+        tx = cur["x"] if cur is not None else g["fx0"] + g["fw"] / 2
+        cssx = max(6, min(cv["w"] - 6, tx * g["scale"]))
+        page.mouse.move(cv["x"] + cssx, cv["y"] + cv["h"] * 0.55)
+        return s_
+
+    # ---- stage 1: clear it with real mouse steering ----
+    t0 = time.time()
+    while time.time() - t0 < 60:
+        cur = aim_once()
+        if not cur or cur["screen"] != "play":
+            break
+        page.wait_for_timeout(26)
+    end = js(page, "w.__SH.state")
+    out["stage1"] = end
+    out["stage1_seconds"] = round(time.time() - t0, 1)
+    if end["screen"] == "clear":
+        if not js(page, "w.document.getElementById('scrClear').classList.contains('on')"):
+            note("blocker", "Sky Hopper", "clear", "the stage clear panel did not open")
+        if end["starsEarned"] < 1 or end["starsEarned"] > 3:
+            note("major", "Sky Hopper", "stars", "clear rating is outside 1-3", str(end["starsEarned"]))
+        if out["stage1_seconds"] > 45:
+            note("minor", "Sky Hopper", "tempo", "stage 1 took %.1fs to clear with real input" % out["stage1_seconds"])
+        else:
+            note("ok", "Sky Hopper", "tempo", "stage 1 cleared in %.1fs with real mouse steering" % out["stage1_seconds"])
+        shot(page, tag, "sky-clear")
+        prog = js(page, "w.__SH.progress")
+        out["progress"] = prog
+        if prog["unlocked"] < 2:
+            note("major", "Sky Hopper", "unlock", "clearing stage 1 did not unlock stage 2", str(prog))
+        if end["collected"] < 1:
+            note("minor", "Sky Hopper", "stars", "the stage 1 run cleared without touching a star")
+        # the portal mirrors the best height and keeps Sky Hopper progress apart from Core Breaker
+        page.wait_for_timeout(900)
+        out["portal"] = page.evaluate("window.__PORTAL.state")
+        out["portal_progress"] = page.evaluate("localStorage.getItem('popply.shprogress')")
+        if not out["portal_progress"] or "sky-hopper" not in out["portal_progress"]:
+            note("major", "Sky Hopper", "portal sync", "the portal did not keep Sky Hopper progress")
+        if not out["portal"]["bests"].get("sky-hopper"):
+            note("major", "Sky Hopper", "portal sync", "the portal did not pick up the Sky Hopper best")
+        if out["portal"]["cleared"] != 0:
+            note("major", "Sky Hopper", "portal sync", "Sky Hopper progress overwrote Core Breaker's cleared count",
+                 str(out["portal"]["cleared"]))
+        # real click on Next stage
+        if not game_click(page, "#btnNext"):
+            note("major", "Sky Hopper", "next", "the Next stage button is missing")
+        page.wait_for_timeout(420)
+        nxt = js(page, "w.__SH.state")
+        out["next"] = nxt
+        if nxt["stage"] != 2 or nxt["screen"] != "play":
+            note("major", "Sky Hopper", "next", "Next stage did not open stage 2", str(nxt)[:140])
+        # pause / resume through the real HUD buttons, then leave through the pause menu
+        game_click(page, "#pauseBtn")
+        page.wait_for_timeout(240)
+        out["pause"] = js(page, "w.__SH.state.screen")
+        game_click(page, "#btnResume")
+        page.wait_for_timeout(200)
+        out["resume"] = js(page, "w.__SH.state.screen")
+        if out["pause"] != "pause" or out["resume"] != "play":
+            note("major", "Sky Hopper", "pause", "pause/resume failed", "%s -> %s" % (out["pause"], out["resume"]))
+    else:
+        note("major", "Sky Hopper", "stage flow", "stage 1 did not clear within 60s of real mouse play",
+             "screen=%s alt=%s/%s" % (end["screen"], end["altitude"], end["target"]))
+
+    # difficulty curve is data-driven
+    stages = js(page, "w.__SH.stages") or []
+    out["stages"] = stages
+    if len(stages) == 12:
+        a, z = stages[0], stages[-1]
+        if not (z["gapMax"] > a["gapMax"] and z["move"] > 0 and z["wisp"] > 0 and z["wind"] > 0 and z["w"] < a["w"]):
+            note("major", "Sky Hopper", "curve", "stage 12 does not ramp gaps, movers, wisps or wind over stage 1", str(z)[:160])
+        else:
+            note("ok", "Sky Hopper", "curve", "gapMax %s->%s, w %s->%s, move %s, wisp %s, wind %s" % (
+                a["gapMax"], z["gapMax"], a["w"], z["w"], z["move"], z["wisp"], z["wind"]))
+    else:
+        note("major", "Sky Hopper", "curve", "stage data is incomplete", str(len(stages)))
+
+    # ---- endless: go home via pause, start with a real click, climb, fall, restart in one tap ----
+    if js(page, "w.__SH.state.screen") != "pause":
+        game_click(page, "#pauseBtn")
+        page.wait_for_timeout(240)
+    if not game_click(page, "#btnPauseList"):
+        note("major", "Sky Hopper", "home", "the pause menu has no Stages button")
+    page.wait_for_timeout(350)
+    out["back_home"] = js(page, "w.__SH.state.screen")
+    if out["back_home"] != "home":
+        note("major", "Sky Hopper", "home", "Stages did not return to the home screen", str(out["back_home"]))
+    if not game_click(page, "#endlessBtn"):
+        note("blocker", "Sky Hopper", "endless", "the endless button is missing")
+        close_game(page)
+        return out
+    page.wait_for_timeout(380)
+    es = js(page, "w.__SH.state")
+    out["endless_start"] = es
+    if es["mode"] != "endless" or es["screen"] != "play":
+        note("blocker", "Sky Hopper", "endless", "the endless button did not start an endless run", str(es)[:140])
+    t0 = time.time()
+    while time.time() - t0 < 12:
+        cur = aim_once()
+        if not cur or cur["screen"] != "play":
+            break
+        page.wait_for_timeout(26)
+    ep = js(page, "w.__SH.state")
+    out["endless_play"] = ep
+    shot(page, tag, "sky-endless")
+    if ep["screen"] == "play" and ep["score"] <= 0:
+        note("blocker", "Sky Hopper", "endless", "12s of real steering in endless scored no height", str(ep)[:160])
+    elif ep["score"] > 0:
+        note("ok", "Sky Hopper", "endless", "endless reached %sm in 12s" % ep["score"])
+    # stop steering: drag the pointer to the wall so the hopper misses and falls
+    if ep["screen"] == "play":
+        page.mouse.move(cv["x"] + 3, cv["y"] + cv["h"] * 0.55)
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            if js(page, "w.__SH.state.screen") != "play":
+                break
+            page.wait_for_timeout(150)
+        page.wait_for_timeout(500)
+    over = js(page, "w.__SH.state")
+    out["endless_over"] = over
+    out["over_visible"] = js(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    out["over_text"] = js(page, "w.document.getElementById('scrOver').innerText")
+    if over["screen"] != "over":
+        note("major", "Sky Hopper", "game over", "steering off the clouds never ended the endless run", str(over)[:140])
+    elif not out["over_visible"]:
+        note("blocker", "Sky Hopper", "game over", "the result panel did not open")
+    else:
+        if len((js(page, "w.document.getElementById('ovReason').textContent") or "").strip()) < 8:
+            note("major", "Sky Hopper", "game over", "the result screen does not say why the run ended")
+        shot(page, tag, "sky-over")
+        # one tap anywhere starts a new endless run
+        page.mouse.move(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.5)
+        page.mouse.down(); page.mouse.up()
+        page.wait_for_timeout(420)
+        again = js(page, "w.__SH.state")
+        out["restart"] = again
+        if again["screen"] != "play" or again["mode"] != "endless":
+            note("blocker", "Sky Hopper", "restart", "a tap on the result screen did not restart in one tap", str(again)[:120])
+    # portal sound toggle reaches the game and the mute key is written
+    if page.query_selector("#pSound"):
+        page.click("#pSound")
+        page.wait_for_timeout(240)
+        out["muted"] = js(page, "w.__SH.state.muted")
+        out["mute_key"] = page.evaluate("localStorage.getItem('sh.mute')")
+        page.click("#pSound")
+        page.wait_for_timeout(180)
+        if not out["muted"] or out["mute_key"] != "1":
+            note("major", "Sky Hopper", "mute", "portal sound toggle did not mute Sky Hopper", str(out.get("mute_key")))
+    out["hud_clipped"] = hud_clipped(page, (".hud", "#score", "#hudBest", "#hudTarget", "#hudStars"))
+    if out["hud_clipped"]:
+        note("minor", "Sky Hopper", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    close_game(page)
+    return out
+
+
 def mobile_pass(browser, base, tag):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True)
@@ -1173,6 +1414,58 @@ def mobile_pass(browser, base, tag):
             note("blocker", game, "mobile crash", repr(exc)[:200])
             out[game + "_error"] = repr(exc)[:200]
         close_game(page)
+    # sky hopper on touch: tap left/right on the screen to steer onto the next cloud
+    game = "sky-hopper"
+    if open_game(page, game, touch=True):
+        try:
+            game_click(page, "#startBtn", touch=True)
+            page.wait_for_timeout(80)
+            cvb = element_box(page, "#cv")
+            taps_done = 0
+            for _ in range(24):
+                cur = js(page, "w.__SH.state")
+                if not cur or cur["screen"] != "play":
+                    break
+                tx = js(page, "w.__SH.nextX()")
+                sc = js(page, "w.__SH.geom.scale")
+                cssx = max(14, min(cvb["w"] - 14, tx * sc))
+                page.touchscreen.tap(cvb["x"] + cssx, cvb["y"] + cvb["h"] * 0.6)
+                taps_done += 1
+                page.wait_for_timeout(205)
+            st = js(page, "w.__SH.state")
+            out["sky-hopper_state"] = st
+            out["sky-hopper_taps"] = taps_done
+            g = frame_overflow(page)
+            out[game + "_overflow"] = g
+            if g and g["sw"] > g["iw"] + 1:
+                note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
+            if g and g["sh"] > g["ih"] + 2:
+                note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
+            if not st or st.get("screen") not in ("play", "clear") or st.get("altitude", 0) <= 3:
+                note("major", game, "touch input", "touch taps did not climb the clouds", str(st)[:160])
+            else:
+                note("ok", game, "touch input", f"{taps_done} real taps climbed to {st.get('altitude')}m ({st.get('screen')})")
+            shot(page, tag, "mobile-sky-hopper")
+            click_game_point(page, 200, 500, touch=True)
+            click_game_point(page, 200, 500, touch=True)
+            page.wait_for_timeout(250)
+            scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
+            out[game + "_scale_after_doubletap"] = scale
+            if scale and scale > 1.05:
+                note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
+            meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
+            out[game + "_viewport_meta"] = meta
+            bad = tap_targets(page)
+            out[game + "_small_targets"] = bad
+            if bad:
+                note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        except Exception as exc:
+            note("blocker", game, "mobile crash", repr(exc)[:200])
+            out[game + "_error"] = repr(exc)[:200]
+        close_game(page)
+    else:
+        note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
+
     out["console_errors"] = errors
     if errors:
         note("blocker", "portal", "console", f"{len(errors)} console errors during the mobile pass: {errors[:3]}")
@@ -1304,7 +1597,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
     ap.add_argument("--tag", default="v3")
-    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow")
+    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow,sky-hopper")
     ap.add_argument("--skip-mobile", action="store_true")
     ap.add_argument("--skip-desktop-games", action="store_true")
     ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
@@ -1344,7 +1637,7 @@ def main() -> int:
             for game, fn in (("stack-pulse", play_stack_pulse), ("berry-perfect", play_berry),
                              ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
                              ("core-breaker", play_core), ("beat-drop", play_beat),
-                             ("merge-meadow", play_merge)):
+                             ("merge-meadow", play_merge), ("sky-hopper", play_sky)):
                 if game not in games or args.skip_desktop_games:
                     continue
                 print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")

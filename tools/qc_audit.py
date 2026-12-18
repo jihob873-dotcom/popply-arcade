@@ -38,7 +38,7 @@ TAG = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--tag"), "before")
 OUT = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--out"), None)
 
 GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit", "beat-drop",
-         "merge-meadow"]
+         "merge-meadow", "sky-hopper"]
 LEGAL = ["about", "privacy", "terms"]
 
 checks = []          # [{id, area, ok, detail}]
@@ -160,10 +160,11 @@ AUDIO_INIT = """(() => {
 })();"""
 
 OVER_HOOK = {"core-breaker": "__CB", "stack-pulse": "__SP", "berry-perfect": "__BP",
-             "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD", "merge-meadow": "__MM"}
+             "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD", "merge-meadow": "__MM",
+             "sky-hopper": "__SH"}
 OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfect": "endRun",
            "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver",
-           "merge-meadow": "forceOver"}
+           "merge-meadow": "forceOver", "sky-hopper": "forceOver"}
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -344,15 +345,22 @@ def audit_url(browser, url):
             if (b) b.click(); }""")
         page.wait_for_timeout(600)
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH;
             if (h && h.skipCountdown) h.skipCountdown(); }""")
         page.wait_for_timeout(700)
         st = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH;
             return h ? h.state : null; }""")
         g["state_after_start"] = st
         check("game_%s_starts" % gid, "game",
               bool(st) and st.get("screen") in ("play", "countdown", "ready"), str(st)[:120])
+        if gid == "sky-hopper":
+            sh = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
+                return { stages: w.__SH ? w.__SH.totalStages : 0,
+                         tiles: w.document.querySelectorAll('#stageGrid [data-stage]').length,
+                         mode: w.__SH ? w.__SH.state.mode : null }; }""")
+            g["sky_hopper"] = sh
+            check("sky_hopper_stages", "game", sh["stages"] == 12 and sh["tiles"] == 12, str(sh))
         g["audio_contexts"] = page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow;"
                                             " return {made: w.__qcAudio || 0, hasApi: !!(w.AudioContext || w.webkitAudioContext)}; }")
         check("game_%s_audio" % gid, "juice",
@@ -456,7 +464,7 @@ def audit_single(browser, path):
     page.goto(pathlib.Path(path).as_uri(), wait_until="load")
     page.wait_for_timeout(700)
     out["inline"] = page.evaluate("() => Object.keys(window.__INLINE_GAMES||{})")
-    check("single_has_all_games", "single", len(out["inline"]) >= 7, str(out["inline"]))
+    check("single_has_all_games", "single", len(out["inline"]) >= 8, str(out["inline"]))
     o = overflow(page)
     check("single_no_hscroll", "single", o["sw"] <= o["iw"], str(o))
     playable = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")

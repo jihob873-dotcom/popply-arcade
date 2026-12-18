@@ -125,14 +125,26 @@ GAMES = [
         name="Merge Meadow",
         alt="머지 메도우",
     ),
+    dict(
+        slug="sky-hopper",
+        title="Sky Hopper — 12-stage cloud jumper | Popply",
+        desc="Bounce from cloud to cloud, ride spring boosters and dodge the wind while collecting stars. "
+             "Twelve stages and an endless climb, free in your browser.",
+        og_title="Sky Hopper — a 12-stage cloud jumper, free in your browser",
+        og_desc="Landing bounces you automatically: steer with the arrows or a drag, ride springs, "
+                "shatter wispy clouds and collect stars for a three-star clear.",
+        genre="Arcade / Platformer",
+        name="Sky Hopper",
+        alt="스카이 호퍼",
+    ),
 ]
 
 LEGAL = [
-    ("about.html", "About Popply — the free browser arcade of seven hand-built HTML5 games, "
+    ("about.html", "About Popply — the free browser arcade of eight hand-built HTML5 games, "
                    "who makes it and why it stays free to play."),
     ("privacy.html", "Popply's privacy policy: what the free browser arcade does and does not "
                      "collect, how anonymous analytics are used, and what stays on your device."),
-    ("terms.html", "The terms for playing Popply, a free browser arcade of seven HTML5 games. "
+    ("terms.html", "The terms for playing Popply, a free browser arcade of eight HTML5 games. "
                    "No install, no account, no purchase."),
 ]
 

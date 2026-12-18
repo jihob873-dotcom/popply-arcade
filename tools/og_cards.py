@@ -84,6 +84,14 @@ CARDS = [
         frame="merge-meadow-play.png",
         viewport=(900, 720),
     ),
+    dict(
+        slug="sky-hopper", accent="#2AA8FF", accent2="#FFB020",
+        title="Sky Hopper", kicker="12-STAGE CLOUD JUMPER",
+        hook="Bounce up cloud platforms, ride the springs and collect stars.",
+        chips=["12 stages", "Endless climb", "No install"],
+        frame="sky-hopper-play.png",
+        viewport=(900, 720),
+    ),
 ]
 
 PLAY_JS = {
@@ -113,9 +121,12 @@ PLAY_JS = {
         for (const c of [2,1,3,2,4,3,1,4,0,5,2,0,3,1,5,0,4,2]) { g.drop(c); await wait(140); }
         g.fast(false);
         await wait(900); }""",
+    "sky-hopper": """async () => { const g = window.__SH; g.start(1); g.autoPlay(40);
+        await new Promise(r => setTimeout(r, 1350)); }""",
 }
 WAIT = {"core-breaker": 3200, "neon-orbit": 1500, "stack-pulse": 600,
-        "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000, "merge-meadow": 700}
+        "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000, "merge-meadow": 700,
+        "sky-hopper": 400}
 
 
 def capture(pw) -> None:
@@ -143,7 +154,7 @@ def capture(pw) -> None:
         out = RAW / c["frame"]
         pg.screenshot(path=str(out))
         print("frame", out.relative_to(ROOT), pg.evaluate(
-            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM).state.screen"))
+            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM||window.__SH).state.screen"))
         ctx.close()
         if slug == "core-breaker":
             # the itch cover band is wide and short: shoot the same rally in a 1280x600 field

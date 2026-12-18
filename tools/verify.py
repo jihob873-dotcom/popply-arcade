@@ -280,6 +280,45 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     out["mm_best_chip"] = page.inner_text('.card[data-id="merge-meadow"] .bestchip') if page.query_selector('.card[data-id="merge-meadow"] .bestchip') else None
     out["mm_portal_best"] = page.evaluate("window.__PORTAL.state.bests['merge-meadow']")
 
+    # ---- game 8: sky-hopper (12-stage cloud jumper) ----
+    open_card(page, "sky-hopper")
+    out["sh_hook"] = frame_eval(page, "!!w.__SH")
+    out["sh_title"] = frame_eval(page, "(w.document.getElementById('title')||{}).textContent||''")
+    out["sh_tiles"] = frame_eval(page, "w.document.querySelectorAll('#stageGrid [data-stage]').length")
+    page.screenshot(path=str(SHOTS / (prefix + "-22-sky-home.png")))
+    frame_eval(page, "w.__SH.start(1)")
+    page.wait_for_timeout(350)
+    out["sh_state_start"] = frame_eval(page, "({screen:w.__SH.state.screen, mode:w.__SH.state.mode, stage:w.__SH.state.stage, target:w.__SH.state.target, hint:w.__SH.state.hintT})")
+    frame_eval(page, "w.__SH.autoPlay(35)")
+    page.wait_for_timeout(2600)
+    out["sh_play_state"] = frame_eval(page, "({screen:w.__SH.state.screen, stage:w.__SH.state.stage, score:w.__SH.state.score, altitude:w.__SH.state.altitude, collected:w.__SH.state.collected})")
+    page.screenshot(path=str(SHOTS / (prefix + "-23-sky-play.png")))
+    frame_eval(page, "w.__SH.stopAuto()")
+    frame_eval(page, "w.__SH.forceClear()")
+    page.wait_for_timeout(900)
+    out["sh_clear_visible"] = frame_eval(page, "w.document.getElementById('scrClear').classList.contains('on')")
+    out["sh_clear_text"] = frame_eval(page, "w.document.getElementById('scrClear').innerText")
+    out["sh_progress"] = frame_eval(page, "w.__SH.progress")
+    page.screenshot(path=str(SHOTS / (prefix + "-24-sky-clear.png")))
+    frame_eval(page, "w.__SH.startEndless()")
+    page.wait_for_timeout(300)
+    out["sh_endless_start"] = frame_eval(page, "({screen:w.__SH.state.screen, mode:w.__SH.state.mode})")
+    frame_eval(page, "w.__SH.autoPlay(35)")
+    page.wait_for_timeout(2600)
+    out["sh_endless_play"] = frame_eval(page, "({screen:w.__SH.state.screen, mode:w.__SH.state.mode, score:w.__SH.state.score, altitude:w.__SH.state.altitude})")
+    page.screenshot(path=str(SHOTS / (prefix + "-25-sky-endless.png")))
+    frame_eval(page, "w.__SH.stopAuto()")
+    frame_eval(page, "w.__SH.forceOver()")
+    page.wait_for_timeout(900)
+    out["sh_over_visible"] = frame_eval(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    out["sh_over_text"] = frame_eval(page, "w.document.getElementById('scrOver').innerText")
+    page.screenshot(path=str(SHOTS / (prefix + "-26-sky-over.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(500)
+    out["sh_best_chip"] = page.inner_text('.card[data-id="sky-hopper"] .bestchip') if page.query_selector('.card[data-id="sky-hopper"] .bestchip') else None
+    out["sh_portal_best"] = page.evaluate("window.__PORTAL.state.bests['sky-hopper']")
+    out["sh_portal_progress"] = page.evaluate("localStorage.getItem('popply.shprogress')")
+
     # ---- language switch ----
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
@@ -408,6 +447,28 @@ def run_mobile(browser, base, prefix="mobile"):
     page.click("#pBack")
     page.wait_for_timeout(350)
 
+    # sky hopper on touch: tap the screen to steer onto the next cloud
+    open_card(page, "sky-hopper", touch=True)
+    page.frame_locator("#pFrame").locator("#startBtn").tap()
+    page.wait_for_timeout(80)
+    cb = page.evaluate("""() => { const f = document.querySelector('#pFrame'); const r = f.getBoundingClientRect();
+        const c = f.contentDocument.getElementById('cv'); const cr = c.getBoundingClientRect();
+        return {x:r.x + cr.x, y:r.y + cr.y, w:cr.width, h:cr.height}; }""")
+    for _ in range(22):
+        if frame_eval(page, "w.__SH.state.screen") != "play":
+            break
+        tx = frame_eval(page, "w.__SH.nextX()")
+        sc = frame_eval(page, "w.__SH.geom.scale")
+        cssx = max(14, min(cb["w"] - 14, tx * sc))
+        page.touchscreen.tap(cb["x"] + cssx, cb["y"] + cb["h"] * 0.6)
+        page.wait_for_timeout(210)
+    out["sh_mobile_state"] = frame_eval(page, "w.__SH.state")
+    out["sh_mobile_game_overflow"] = frame_eval(page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth, sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})")
+    page.screenshot(path=str(SHOTS / (prefix + "-10-sky-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(350)
+
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-05-lobby-ko.png")))
@@ -473,6 +534,15 @@ def run_single(browser, path, prefix="single"):
     out["single_cb_state"] = frame_eval(page, "w.__CB.state")
     page.click("#pBack")
     page.wait_for_timeout(400)
+
+    # sky hopper also runs from the single file
+    open_card(page, "sky-hopper", touch=True)
+    out["single_sh_hook"] = frame_eval(page, "!!w.__SH")
+    frame_eval(page, "w.__SH.start(1)")
+    page.wait_for_timeout(350)
+    out["single_sh_state"] = frame_eval(page, "({screen:w.__SH.state.screen, stage:w.__SH.state.stage, target:w.__SH.state.target})")
+    page.click("#pBack")
+    page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-03-bests.png")))
     out.update(rec.summary())
     ctx.close()
@@ -497,10 +567,10 @@ def run_live(browser, url):
 
     results = {}
     for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop",
-                 "merge-meadow"):
+                 "merge-meadow", "sky-hopper"):
         open_card(page, game)
         results[game] = frame_eval(page,
-            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM), title:(w.document.getElementById('title')||{}).textContent||''})")
+            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM||w.__SH), title:(w.document.getElementById('title')||{}).textContent||''})")
         if game == "core-breaker":
             frame_eval(page, "w.__CB.start(1)")
             page.wait_for_timeout(300)
@@ -533,6 +603,14 @@ def run_live(browser, url):
                 page.wait_for_timeout(380)
             results[game]["play"] = frame_eval(page, "w.__MM.state")
             page.screenshot(path=str(SHOTS / "live-vercel-merge.png"))
+        elif game == "sky-hopper":
+            frame_eval(page, "w.__SH.start(1)")
+            page.wait_for_timeout(300)
+            frame_eval(page, "w.__SH.autoPlay(40)")
+            page.wait_for_timeout(2200)
+            results[game]["play"] = frame_eval(page, "({screen:w.__SH.state.screen, stage:w.__SH.state.stage, score:w.__SH.state.score, altitude:w.__SH.state.altitude})")
+            frame_eval(page, "w.__SH.stopAuto()")
+            page.screenshot(path=str(SHOTS / "live-vercel-sky.png"))
         page.click("#pBack")
         page.wait_for_timeout(350)
     out["games"] = results
@@ -571,9 +649,9 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_7_cards_all_live": d["cards"] == 7 and d["live_cards"] == 7,
+        "lobby_8_cards_all_live": d["cards"] == 8 and d["live_cards"] == 8,
         "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 2,
-        "arcade_filter_2": d["filter_arcade_cards"] == 2,
+        "arcade_filter_3": d["filter_arcade_cards"] == 3,
         "merge_meadow_runs": d["mm_play_state"]["score"] > 0 and d["mm_play_state"]["bestTier"] >= 2,
         "merge_meadow_clear_screen": d["mm_clear_visible"] and "STAGE" in d["mm_clear_text"].upper(),
         "merge_meadow_unlock": d["mm_progress"]["unlocked"] >= 3 and len(d["mm_progress"]["stars"]) >= 1,
@@ -608,9 +686,9 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_7_games": sorted(report["runs"]["single"]["inline"]) ==
+        "single_8_games": sorted(report["runs"]["single"]["inline"]) ==
             ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "merge-meadow",
-             "neon-orbit", "stack-pulse"],
+             "neon-orbit", "sky-hopper", "stack-pulse"],
         "single_cb_stage_runs": (report["runs"]["single"].get("single_cb_state") or {}).get("screen") == "play",
         "core_stage_plays": d["cb_play_state"]["bricks"] > 0 and d["cb_play_state"]["ball"]["live"],
         "core_clear_screen": d["cb_clear_screen"] and ("STAGE" in d["cb_clear_text"].upper()),
@@ -624,19 +702,33 @@ def main():
         "beat_drop_best_chip": bool(d["bd_best_chip"]),
         "single_blitz_runs": report["runs"]["single"]["bl_play"]["score"] > 0,
         "single_bests_persist": report["runs"]["single"]["bests_after_reload"]["2048-blitz"] > 0,
+        "sky_hopper_runs": d["sh_state_start"]["screen"] == "play" and d["sh_play_state"]["altitude"] > 0,
+        "sky_hopper_clear_screen": d["sh_clear_visible"] and "STAGE" in d["sh_clear_text"].upper(),
+        "sky_hopper_unlock": d["sh_progress"]["unlocked"] >= 2 and len(d["sh_progress"]["stars"]) >= 1,
+        "sky_hopper_best_chip": bool(d["sh_best_chip"]),
+        "sky_hopper_portal_best": d["sh_portal_best"] > 0,
+        "sky_hopper_portal_progress": "sky-hopper" in (d.get("sh_portal_progress") or ""),
+        "sky_hopper_endless_score": d["sh_endless_play"]["mode"] == "endless" and d["sh_endless_play"]["altitude"] > 0,
+        "sky_hopper_over_screen": d["sh_over_visible"],
+        "sky_hopper_mobile_taps": report["runs"]["mobile"]["sh_mobile_state"]["altitude"] > 0,
+        "sky_hopper_mobile_no_hscroll": report["runs"]["mobile"]["sh_mobile_game_overflow"]["sw"]
+            <= report["runs"]["mobile"]["sh_mobile_game_overflow"]["iw"],
+        "single_sh_runs": (report["runs"]["single"].get("single_sh_state") or {}).get("screen") == "play",
     }
     if LIVE:
         lv = report["runs"]["live"]
         report["checks"].update({
             "live_http_200": lv["status"] == 200,
-            "live_lobby_7_live": lv["live_cards"] == 7,
+            "live_lobby_8_live": lv["live_cards"] == 8,
             "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
-            "live_6_games_run": all(v.get("hooks") for v in lv["games"].values())
+            "live_7_games_run": all(v.get("hooks") for v in lv["games"].values())
                 and lv["games"]["2048-blitz"]["play"]["score"] > 0
                 and lv["games"]["core-breaker"]["play"]["screen"] == "play"
                 and lv["games"]["beat-drop"]["play"]["screen"] == "play"
                 and lv["games"]["merge-meadow"]["play"]["dropsLeft"]
-                < lv["games"]["merge-meadow"]["play"]["dropsTotal"],
+                < lv["games"]["merge-meadow"]["play"]["dropsTotal"]
+                and lv["games"]["sky-hopper"]["play"]["screen"] == "play"
+                and lv["games"]["sky-hopper"]["play"]["altitude"] > 0,
             "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
                 and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
         })

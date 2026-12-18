@@ -8,11 +8,11 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: seven hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: eight hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 
-## 지금 플레이 가능한 게임 (6종)
+## 지금 플레이 가능한 게임 (8종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
@@ -22,8 +22,18 @@
 | 4 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
 | 5 | **2048 Blitz** (2048 블리츠) | 퍼즐 | 밀어서 타일을 합치며 60초 시계와 경쟁. **합칠 때마다 시간이 늘어납니다** | 스와이프 · 방향키 |
 | 6 | **Beat Drop** (비트 드롭) | 리듬 | 4레인으로 떨어지는 노트를 판정선에서 받아내고, 클리어하면 더 빠른 트랙이 열립니다 (100 → 125 → 145 BPM) | D F J K · 1 2 3 4 · 레인 탭 |
+| 7 | **Merge Meadow** (머지 메도우) | 퍼즐 | 6열 밭에 열매를 떨어뜨려 같은 열매끼리 합체. 6스테이지+엔들리스, 남은 열매로 별 1~3개 | 열 탭 · ←→ · SPACE |
+| 8 | **Sky Hopper** (스카이 호퍼) | 아케이드 | 구름을 밟고 자동 점프로 하늘을 오르며 스프링·부서지는 구름·바람을 넘고 별을 모읍니다. 12스테이지 + 엔들리스 | ← → / A D · 드래그 · 포인터 |
 
-준비 중(Soon): Merge Meadow.
+준비 중(Soon): 없음 — 예고한 대기작까지 모두 라이브 8종이 되었습니다.
+
+### 디자인 v7 (2026-12-19)
+
+- **8호 Sky Hopper**: 구름·발판·스프링 부스터·움직이는 발판·부서지는 구름·바람을 지나 목표 고도에 닿는 수직 점프 아케이드. 12스테이지(목표 30m→202m, 별 1~3개 판정·해금 저장) + 엔들리스 최고 고도.
+- **손맛**: 착지 스쿼시·점프 스트레치, 스프링 코일 압축·방출과 파티클, 별 수집 히트스톱(40~50ms)·링 충격파·펜타토닉 상승음, trauma 기반 사인 카메라 흔들림, Web Audio 실시간 합성(오디오 파일 0).
+- **모바일 60fps 규칙**: 캔버스 `shadowBlur` 0(반투명 외곽 레이어로 대체), 그라디언트 리사이즈 시 1회 캐싱, DPR 상한 2, 플레이 화면 `backdrop-filter` 0, HUD dirty-check, `prefers-reduced-motion` 존중.
+- **포털**: 카탈로그 8종·NEW 배지·16:10 SVG 썸네일(`sky-hopper`), 업적 '여덟 게임 모두', SOON 비움(작업 중 섹션 숨김), about/terms/sitemap/README 8종 기준, OG 카드 `assets/og-sky-hopper.png`.
+- **계약**: `sh.best`·`sh.lang`·`sh.mute`·`sh.progress`, `postMessage(score | home | lang | progress)` (포털은 `popply.shprogress`에 별도 보관 — Core Breaker 진행을 덮지 않음), `window.__SH` 훅.
 
 ### 디자인 v4 (2026-12-14)
 
