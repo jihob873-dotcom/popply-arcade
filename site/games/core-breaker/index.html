@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#070A18">
 <title>Core Breaker — 24-stage breakout | Popply</title>
 <!-- POPPLY_SEO -->
-<meta name="description" content="A free 24-stage breakout campaign in your browser: steel plates that never break, armoured blocks, drifting rows and a paddle that narrows stage by stage.">
+<meta name="description" content="A free 24-stage breakout campaign: faster balls, armoured blocks, bomb blocks, four power capsules and an Overdrive gauge that doubles every hit.">
 <link rel="canonical" href="https://popply-arcade.vercel.app/games/core-breaker/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Popply">
-<meta property="og:title" content="Core Breaker — a 24-stage breakout campaign, free in your browser">
-<meta property="og:description" content="Steel plates, armoured blocks and a ball that speeds up every stage. Clear a stage without losing a life for three stars.">
+<meta property="og:title" content="Core Breaker — a 24-stage breakout with power-ups and Overdrive">
+<meta property="og:description" content="Steel plates, bomb blocks and four capsules: multi-ball, wide paddle, laser and fireball. Charge Overdrive and turn a rally into a rampage.">
 <meta property="og:url" content="https://popply-arcade.vercel.app/games/core-breaker/">
 <meta property="og:image" content="https://popply-arcade.vercel.app/assets/og-core-breaker.png">
 <meta property="og:image:width" content="1200">
@@ -19,11 +19,11 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Core Breaker — a 24-stage breakout campaign, free in your browser">
-<meta name="twitter:description" content="Steel plates, armoured blocks and a ball that speeds up every stage. Clear a stage without losing a life for three stars.">
+<meta name="twitter:title" content="Core Breaker — a 24-stage breakout with power-ups and Overdrive">
+<meta name="twitter:description" content="Steel plates, bomb blocks and four capsules: multi-ball, wide paddle, laser and fireball. Charge Overdrive and turn a rally into a rampage.">
 <meta name="twitter:image" content="https://popply-arcade.vercel.app/assets/og-core-breaker.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"VideoGame","name":"Core Breaker","alternateName":"코어 브레이커","url":"https://popply-arcade.vercel.app/games/core-breaker/","description":"A free 24-stage breakout campaign in your browser: steel plates that never break, armoured blocks, drifting rows and a paddle that narrows stage by stage.","genre":"Breakout / Arcade","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (runs in a web browser)","playMode":"SinglePlayer","inLanguage":["en","ko"],"isAccessibleForFree":true,"image":"https://popply-arcade.vercel.app/assets/og-core-breaker.png","publisher":{"@type":"Organization","name":"Popply","url":"https://popply-arcade.vercel.app/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"isPartOf":{"@type":"WebSite","name":"Popply","url":"https://popply-arcade.vercel.app/"}}
+{"@context":"https://schema.org","@type":"VideoGame","name":"Core Breaker","alternateName":"코어 브레이커","url":"https://popply-arcade.vercel.app/games/core-breaker/","description":"A free 24-stage breakout campaign: faster balls, armoured blocks, bomb blocks, four power capsules and an Overdrive gauge that doubles every hit.","genre":"Breakout / Arcade","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (runs in a web browser)","playMode":"SinglePlayer","inLanguage":["en","ko"],"isAccessibleForFree":true,"image":"https://popply-arcade.vercel.app/assets/og-core-breaker.png","publisher":{"@type":"Organization","name":"Popply","url":"https://popply-arcade.vercel.app/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock"},"isPartOf":{"@type":"WebSite","name":"Popply","url":"https://popply-arcade.vercel.app/"}}
 </script>
 <!-- /POPPLY_SEO -->
 <style>
@@ -49,7 +49,8 @@
     touch-action:manipulation;overscroll-behavior:none;-webkit-font-smoothing:antialiased;}
   button{font-family:inherit;color:inherit;}
   #app{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;
-    background:radial-gradient(70% 50% at 50% 0%,#161C4A 0%,#0A0E26 52%,var(--night) 100%);}
+    background:radial-gradient(70% 50% at 50% 0%,#161C4A 0%,#0A0E26 52%,var(--night) 100%);transition:background .4s ease;}
+  #app.od{background:radial-gradient(70% 55% at 50% 0%,#3A1C52 0%,#150E33 52%,#0A0620 100%);}
   canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
   .screen{position:absolute;inset:0;z-index:6;display:none;overflow-y:auto;
     padding:calc(env(safe-area-inset-top) + 18px) 18px calc(20px + env(safe-area-inset-bottom));
@@ -151,11 +152,12 @@
     display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
     opacity:0;transition:opacity .25s;}
   .hud.on{opacity:1;}
-  .hud-l{display:flex;flex-direction:column;gap:2px;}
+  .hud-l{display:flex;flex-direction:column;gap:2px;flex:none;}
+  .hud-c{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1 1 0;min-width:0;max-width:200px;padding-top:2px;}
   .hud-stage{font-size:9.5px;font-weight:900;letter-spacing:.2em;color:var(--violet-2);text-transform:uppercase;}
   .hud-score{font-family:var(--display);font-weight:900;font-size:34px;line-height:.95;letter-spacing:-.03em;
     font-variant-numeric:tabular-nums;text-shadow:0 2px 18px rgba(0,0,0,.6);}
-  .hud-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+  .hud-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;}
   .lives{display:flex;gap:4px;}
   .lives svg{width:15px;height:15px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));}
   .lives svg.off{opacity:.18;}
@@ -166,28 +168,44 @@
     transform-origin:left;transition:transform .2s linear;}
   .timer.low i{background:var(--coral);}
   .timer-num{font-size:10px;font-weight:900;color:var(--ink-2);font-variant-numeric:tabular-nums;margin-right:2px;}
+  .odwrap{width:100%;display:flex;flex-direction:column;gap:3px;align-items:center;}
+  .odlbl{font-size:8.5px;font-weight:900;letter-spacing:.2em;color:var(--ink-3);text-transform:uppercase;white-space:nowrap;}
+  .odbar{width:100%;height:7px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;}
+  .odbar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);
+    background:linear-gradient(90deg,#4FE3FF,#7C5CFF 45%,#FF8A45);}
+  .odwrap.on .odlbl{color:#FFB86B;}
+  .odwrap.on .odbar{box-shadow:0 0 0 1px rgba(255,138,69,.75);}
+  .powrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
+  .pw{font-size:8.5px;font-weight:900;letter-spacing:.07em;padding:3px 7px;border-radius:999px;white-space:nowrap;color:#0A0E26;}
+  .pw.wide{background:#B49CFF}.pw.laser{background:#3BE8C0}.pw.fire{background:#FF8A45}.pw.od{background:#FFD24A}
   .tb{pointer-events:auto;width:40px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.14);
     background:rgba(10,14,38,.88);display:grid;place-items:center;cursor:pointer;font-size:13px;padding:0;}
   .tb:active{transform:scale(.93);}
-  /* launch hint + chain */
+  /* launch hint + chain + callout */
   .launch{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);z-index:4;pointer-events:none;
     font-size:10.5px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);
     background:rgba(10,14,38,.88);border:1px solid rgba(255,255,255,.16);padding:8px 13px;border-radius:999px;
     animation:bob 1.6s ease-in-out infinite;display:none;white-space:nowrap;}
   .launch.on{display:block;}
   @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
-  .chain{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:4;pointer-events:none;
+  .chain{position:absolute;left:50%;top:20%;transform:translateX(-50%);z-index:4;pointer-events:none;
     font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.1em;color:var(--sun);
     text-transform:uppercase;opacity:0;transition:opacity .2s;text-shadow:0 0 18px rgba(255,194,75,.6);}
   .chain.on{opacity:1;}
   .chain.pop{animation:chainPop .26s cubic-bezier(.2,.8,.3,1.2);}
   @keyframes chainPop{0%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.22)}100%{transform:translateX(-50%) scale(1)}}
+  .callout{position:absolute;left:50%;top:29%;transform:translate(-50%,0) scale(.6);z-index:4;pointer-events:none;
+    font-family:var(--display);font-weight:900;font-size:clamp(22px,6vw,42px);letter-spacing:.02em;text-transform:uppercase;
+    color:#FFD24A;opacity:0;white-space:nowrap;text-shadow:0 6px 24px rgba(0,0,0,.6);}
+  .callout.on{animation:calloutPop .8s cubic-bezier(.2,1.3,.4,1) forwards;}
+  @keyframes calloutPop{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}70%{opacity:1;transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5;}
   @media (max-width:380px){
     .hud-score{font-size:29px}
     .clear-score{font-size:46px}
     .howto b{font-size:9.5px}
     .howto span{font-size:8.5px}
+    .odlbl{letter-spacing:.12em}
   }
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
@@ -220,6 +238,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       <div class="hud-score" id="score">0</div>
       <div class="bricks" id="bricksLeft">5 BLOCKS LEFT</div>
     </div>
+    <div class="hud-c">
+      <div class="odwrap" id="odWrap">
+        <span class="odlbl" id="odLbl">Overdrive</span>
+        <div class="odbar"><i id="odFill"></i></div>
+      </div>
+      <div class="powrow" id="powRow"></div>
+    </div>
     <div class="hud-r">
       <div style="display:flex;gap:6px;align-items:center">
         <button class="tb" id="btnSound" aria-label="Sound">♪</button>
@@ -233,6 +258,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   <div class="launch" id="launchHint">Tap to launch</div>
   <div class="chain" id="chain"></div>
+  <div class="callout" id="callout"></div>
   <div class="flash" id="flash"></div>
 
   <!-- home -->
@@ -240,7 +266,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="card">
       <div class="kicker"><span class="dot"></span><span id="homeKicker">24-stage challenge</span></div>
       <h1 id="homeTitle">Core<br><em>Breaker</em></h1>
-      <p class="sub" id="homeSub">Break every block to crack the core. Clear a stage and the next one gets faster, narrower and meaner.</p>
+      <p class="sub" id="homeSub">Break every block to crack the core. Catch power capsules, chain combos into Overdrive — and every stage gets faster, narrower and meaner.</p>
       <div class="stats">
         <div class="stat"><b id="homeStars">0</b><span id="lblStars">stars</span></div>
         <div class="stat"><b id="homeStage">1</b><span id="lblStage">stage</span></div>
@@ -253,7 +279,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       <div class="howto" id="howto">
         <div><i>🕹️</i><b id="how1">Drag</b><span id="how1s">move the paddle</span></div>
         <div><i>👆</i><b id="how2">Tap</b><span id="how2s">launch the ball</span></div>
-        <div><i>💥</i><b id="how3">Clear</b><span id="how3s">every block</span></div>
+        <div><i>⚡</i><b id="how3">Power</b><span id="how3s">catch capsules · charge Overdrive</span></div>
       </div>
       <div style="display:flex;justify-content:center;gap:8px;margin-top:16px">
         <button class="iconbtn lang" id="btnLang" aria-label="Language">KO</button>
@@ -347,10 +373,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var STR = {
     en:{
       homeKicker:'24-stage challenge',
-      homeSub:'Break every block to crack the core. Clear a stage and the next one gets faster, narrower and meaner.',
+      homeSub:'Break every block to crack the core. Catch power capsules, chain combos into Overdrive — and every stage gets faster, narrower and meaner.',
       stars:'stars', stage:'stage', best:'best',
       cont:'Continue · Stage {n}', start:'Start · Stage 1', map:'Stage map', home:'Home',
-      how1:'Drag', how1s:'move the paddle', how2:'Tap', how2s:'launch the ball', how3:'Clear', how3s:'every block',
+      how1:'Drag', how1s:'move the paddle', how2:'Tap', how2s:'launch the ball', how3:'Power', how3s:'catch capsules · charge Overdrive',
       mapTitle:'Stage map', mapSub:'{c} / 24 cleared · ★ {s} / 72',
       mapFoot:'Pick any stage you have unlocked.',
       clearKicker:'Stage clear', clearStage:'Stage {n} · {name}', score:'score',
@@ -366,14 +392,17 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       resume:'Resume', restart:'Restart stage',
       blocks:'{n} blocks left', block:'{n} block left',
       tapLaunch:'Tap to launch', chainTxt:'Chain ×{n}',
-      stageLabel:'Stage {n} / 24', soundOn:'Sound on', soundOff:'Sound off'
+      stageLabel:'Stage {n} / 24', soundOn:'Sound on', soundOff:'Sound off',
+      od:'Overdrive', odOn:'Overdrive!', smash:'Smash!', boom:'Boom!',
+      powMulti:'Multi ×3', powWide:'Wide paddle', powLaser:'Laser', powFire:'Fireball',
+      pW:'Wide', pL:'Laser', pF:'Fire', pO:'OD ×2'
     },
     ko:{
       homeKicker:'24스테이지 챌린지',
-      homeSub:'모든 블록을 부수고 코어를 깨세요. 스테이지를 클리어할수록 공은 빨라지고 패들은 좁아집니다.',
+      homeSub:'모든 블록을 부수고 코어를 깨세요. 파워업 캡슐을 받아 연쇄 폭발과 오버드라이브로 터뜨리세요. 스테이지를 클리어할수록 공은 더 빨라지고 패들은 좁아집니다.',
       stars:'별', stage:'스테이지', best:'최고',
       cont:'계속 · {n}스테이지', start:'시작 · 1스테이지', map:'스테이지 맵', home:'홈',
-      how1:'드래그', how1s:'패들 이동', how2:'탭', how2s:'공 발사', how3:'클리어', how3s:'블록 전부 제거',
+      how1:'드래그', how1s:'패들 이동', how2:'탭', how2s:'공 발사', how3:'파워업', how3s:'캡슐 획득 · 오버드라이브',
       mapTitle:'스테이지 맵', mapSub:'{c} / 24 클리어 · ★ {s} / 72',
       mapFoot:'해금한 스테이지는 어디서든 다시 도전할 수 있어요.',
       clearKicker:'스테이지 클리어', clearStage:'{n}스테이지 · {name}', score:'점수',
@@ -389,7 +418,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       resume:'계속하기', restart:'스테이지 재시작',
       blocks:'블록 {n}개 남음', block:'블록 {n}개 남음',
       tapLaunch:'탭해서 발사', chainTxt:'연쇄 ×{n}',
-      stageLabel:'{n}스테이지 / 24', soundOn:'소리 켜짐', soundOff:'소리 꺼짐'
+      stageLabel:'{n}스테이지 / 24', soundOn:'소리 켜짐', soundOff:'소리 꺼짐',
+      od:'오버드라이브', odOn:'오버드라이브!', smash:'스매시!', boom:'쾅!',
+      powMulti:'멀티 볼 ×3', powWide:'패들 확장', powLaser:'레이저', powFire:'불꽃 공',
+      pW:'확장', pL:'레이저', pF:'불꽃', pO:'OD ×2'
     }
   };
   var LANG = lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en');
@@ -404,7 +436,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   /* =========================================================
      1. stages
      ========================================================= */
-  // rows are 8 characters: 1/2/3 = hit points, S = steel (never breaks), . = empty
+  // rows are 8 characters: 1/2/3 = hit points, S = steel (never breaks), B = bomb block, . = empty
   var STAGES = [
     {en:'First Spark',    ko:'첫 불꽃',       rows:['...111..'], spd:0.86, pw:1.06},
     {en:'Two Lines',      ko:'두 줄',         rows:['...11...','...11...'], spd:0.90, pw:1.03},
@@ -413,23 +445,23 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     {en:'Drift Row',      ko:'흐르는 줄',     rows:['...111..'], drift:[{row:0,amp:0.20,speed:0.7}], spd:0.99, pw:1.0},
     {en:'Twin Cores',     ko:'쌍둥이 코어',   rows:['.2....2.','..1111..'], spd:1.0, pw:1.0},
     {en:'Pockets',        ko:'주머니',        rows:['S1S..S1S'], spd:1.02, pw:0.99},
-    {en:'Speed Gate',     ko:'속도 관문',     rows:['11111111','...11...'], spd:1.05, pw:0.98},
+    {en:'Speed Gate',     ko:'속도 관문',     rows:['11111111','...B1...'], spd:1.05, pw:0.98},
     {en:'Narrow Path',    ko:'좁은 길',       rows:['11111111','11111111'], spd:1.06, pw:0.9},
     {en:'Armor',          ko:'장갑',          rows:['.333333.','..1111..'], spd:1.07, pw:0.97},
     {en:'Twin Drift',     ko:'이중 흐름',     rows:['1.1.1.1.','........','.1.1.1.1'], drift:[{row:0,amp:0.16,speed:0.8},{row:2,amp:0.16,speed:0.8}], spd:1.08, pw:0.96},
-    {en:'Time Lock',      ko:'시간 잠금',     rows:['22111122','11111111'], spd:1.09, pw:0.95, time:75},
+    {en:'Time Lock',      ko:'시간 잠금',     rows:['22111122','111BB111'], spd:1.09, pw:0.95, time:75},
     {en:'Steel Cage',     ko:'강철 우리',     rows:['SS1SS1SS','..1111..'], spd:1.10, pw:0.94},
     {en:'Fast Lane',      ko:'빠른 차선',     rows:['11111111','11111111','...22...'], spd:1.14, pw:0.93},
-    {en:'Heart of Core',  ko:'코어의 심장',   rows:['..3333..','..3113..'], spd:1.12, pw:0.92},
+    {en:'Heart of Core',  ko:'코어의 심장',   rows:['..3333..','..3B13..'], spd:1.12, pw:0.92},
     {en:'Split',          ko:'분리',          rows:['1S1..1S1','11111111'], spd:1.13, pw:0.91},
     {en:'Drift Wall',     ko:'흐르는 벽',     rows:['11111111','........','11111111'], drift:[{row:0,amp:0.18,speed:0.85},{row:2,amp:0.18,speed:0.85}], spd:1.15, pw:0.9},
-    {en:'Sprint',         ko:'스프린트',      rows:['.1111111','........','.2222222'], spd:1.17, pw:0.89, time:65},
+    {en:'Sprint',         ko:'스프린트',      rows:['.1111111','........','.2B22222'], spd:1.17, pw:0.89, time:65},
     {en:'Narrow Drift',   ko:'좁은 흐름',     rows:['S111111S','........','S111111S'], drift:[{row:0,amp:0.14,speed:0.9},{row:2,amp:0.14,speed:0.9}], spd:1.18, pw:0.86},
     {en:'Armor Wall',     ko:'장갑 벽',       rows:['.333333.','33333333','.111111.'], spd:1.19, pw:0.86},
-    {en:'Maze',           ko:'미로',          rows:['S11S11S.','........','.S11S11S'], spd:1.2, pw:0.85},
-    {en:'Overdrive',      ko:'오버드라이브',  rows:['11111111','1.1.1.1.','11111111','...11...'], spd:1.26, pw:0.84},
-    {en:'The Vault',      ko:'금고',          rows:['SS3333SS','..3113..','..1111..'], spd:1.24, pw:0.83},
-    {en:'The Core',       ko:'코어',          rows:['S333333S','S311113S','S311113S','S.1111.S'], drift:[{row:0,amp:0.10,speed:0.9},{row:3,amp:0.10,speed:0.9}], spd:1.3, pw:0.8, time:80}
+    {en:'Maze',           ko:'미로',          rows:['S11S11S.','........','.S1B11S.'], spd:1.2, pw:0.85},
+    {en:'Overdrive',      ko:'오버드라이브',  rows:['11111111','1.1.1.1.','11111111','...BB...'], spd:1.26, pw:0.84},
+    {en:'The Vault',      ko:'금고',          rows:['SS3333SS','..3113..','..B1B1..'], spd:1.24, pw:0.83},
+    {en:'The Core',       ko:'코어',          rows:['S333333S','S311113S','S31BB13S','S.1111.S'], drift:[{row:0,amp:0.10,speed:0.9},{row:3,amp:0.10,speed:0.9}], spd:1.3, pw:0.8, time:80}
   ];
   var TOTAL = STAGES.length;
   var COLS = 8;
@@ -506,6 +538,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   var sfx = {
     paddle: function(){ tone(190, 0.08, 'square', 0.06, 150); tone(420, 0.06, 'sine', 0.05, 440, 0.01); },
+    wall: function(){ tone(260, 0.04, 'sine', 0.035, 300); },
     brick: function(row, chain){
       var f = 300 * Math.pow(2, Math.min(6, row) / 12);
       if(chain) f *= Math.pow(2, Math.min(chain - 1, 6) * 2 / 12);
@@ -520,6 +553,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     },
     crack: function(row){ tone(180 + row*16, 0.07, 'sawtooth', 0.05, 140); },
     steel: function(){ tone(880, 0.05, 'square', 0.04, 700); noise(0.04, 0.04, 4200); },
+    explode: function(){ noise(0.34, 0.22, 700); tone(110, 0.3, 'sawtooth', 0.12, 42); tone(240, 0.12, 'square', 0.06, 60); },
+    laser: function(){ tone(1400, 0.05, 'square', 0.035, 520); },
+    smash: function(){ tone(520, 0.07, 'square', 0.06, 900); noise(0.05, 0.05, 3600); },
+    power: function(kind){
+      if(kind === 'multi'){ [523, 659, 784].forEach(function(f,i){ tone(f, 0.12, 'triangle', 0.07, f*1.01, i*0.045); }); }
+      else if(kind === 'wide'){ tone(392, 0.12, 'sine', 0.07, 523); tone(523, 0.14, 'sine', 0.06, 659, 0.06); }
+      else if(kind === 'laser'){ tone(880, 0.08, 'square', 0.05, 1320); tone(1320, 0.1, 'sine', 0.05, 1760, 0.05); }
+      else { tone(330, 0.14, 'sawtooth', 0.06, 660); tone(660, 0.16, 'triangle', 0.06, 990, 0.07); }
+    },
+    overdrive: function(){
+      [392, 523, 659, 784, 1047].forEach(function(f,i){ tone(f, 0.16, 'triangle', 0.075, f*1.01, i*0.05); });
+      tone(1568, 0.32, 'sine', 0.055, 1568, 0.28);
+      noise(0.28, 0.09, 2400);
+    },
     lose: function(){ tone(220, 0.18, 'triangle', 0.1, 120); noise(0.2, 0.06, 600); },
     launch: function(){ tone(320, 0.09, 'sine', 0.07, 520); },
     clear: function(){
@@ -539,10 +586,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
      3. canvas + layout
      ========================================================= */
   var cv = $('cv'), ctx = cv.getContext('2d');
-  var W = 0, H = 0, DPR = 1, U = 1;
+  var W = 0, H = 0, DPR = 1, U = 1, FS = 1;
   var BR = { x:0, y:0, w:0, h:0, cols:COLS, rows:0, bw:0, bh:0, gap:6 };
 
   var bgCache = null, lastTimerSec = -1, lastTimerLow = null, lastTimedVis = null;
+  var padGrad = null, padGradH = 0;
   function buildBgCache(){
     bgCache = document.createElement('canvas');
     bgCache.width = cv.width; bgCache.height = cv.height;
@@ -569,14 +617,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     U = Math.max(0.85, Math.min(W / 390, 1.5));
+    FS = Math.sqrt(W * H);
     buildBgCache();
+    padGrad = null;
     BR.w = Math.min(W - 28, 760);
     BR.x = (W - BR.w) / 2;
     BR.gap = Math.max(4, Math.round(6 * U));
     BR.bw = (BR.w - BR.gap * (COLS - 1)) / COLS;
     if(bricks.length) rebuildBricks();
-    if(paddle){ paddle.w = paddleW(); paddle.x = Math.min(Math.max(0, paddle.x), W - paddle.w); paddle.y = paddleY(); }
-    if(ball && !ball.live){ ball.x = paddle.x + paddle.w/2; ball.y = paddle.y - ball.r - 1; }
+    if(paddle){ syncPaddleW(); var pb0 = primary(); if(pb0 && !pb0.live){ pb0.x = paddle.x + paddle.w/2; pb0.y = paddle.y - pb0.r - 2; } }
   }
   function paddleY(){ return H - Math.max(34, 44 * U) - envBottom(); }
   function envBottom(){ var s = getComputedStyle(document.documentElement).getPropertyValue('--sab'); return 0; }
@@ -588,11 +637,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var prevScreen = 'home';
   var stageNo = 1, stage = null;
   var bricksAll = [], bricks = [];
-  var paddle = null, ball = null;
-  var lives = 3, lives0 = 3, score = 0, chain = 0, chainN = 0, chainT = 0;
+  var paddle = null;
+  var balls = [];               // every ball on the field (held or flying)
+  var lives = 3, lives0 = 3, score = 0, chain = 0, chainN = 0, chainT = 0, maxChain = 0;
   var bestAtStart = 0, stageStart = 0, timeLeft = 0, timed = false;
   var lastStars = 0, lastClear = null;
-  var particles = [], floats = [], trail = [], stars = [], rings = [], flashA = 0;
+  var particles = [], floats = [], stars = [], rings = [], flashA = 0;
   var trauma = 0, hitStopUntil = 0, paddleSquash = 0, hitStopCount = 0;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   try{
@@ -606,6 +656,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var last = 0, paused = false, tick = 0;
   var launchT = 0;
   var bricksLeft = 0;
+  var clearQueued = false;
+
+  /* power-ups & overdrive */
+  var drops = [], bolts = [];
+  var wideT = 0, laserT = 0, fireT = 0, od = 0, odT = 0, laserCd = 0;
+  var WIDE_DUR = 12, LASER_DUR = 10, FIRE_DUR = 8, OD_DUR = 5.5;
+  var rally = 1;                // tiny speed-up on every paddle hit (capped +32%)
+  var POW_COL = { multi:'#4FE3FF', wide:'#B49CFF', laser:'#3BE8C0', fire:'#FF8A45' };
+  var POW_LET = { multi:'M', wide:'W', laser:'L', fire:'F' };
+  var POW_BAG = [];
+  var sinceDrop = 0, dropCount = 0;
+  var lastSmash = 0, calloutTimer = null;
 
   function brickColor(hp){
     if(hp >= 3) return ['#FF6B8A','#FF4D6D'];
@@ -614,11 +676,40 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   function paddleW(){
     var base = W * (0.255 - Math.min(0.085, stageNo * 0.0032)) * ((stage && stage.pw) || 1);
-    return Math.max(58 * U, Math.round(base));
+    var w = Math.max(58 * U, Math.round(base));
+    if(odT > 0 || wideT > 0) w = Math.round(w * (odT > 0 ? 1.5 : 1.42));
+    return Math.min(w, W - 14);
   }
   function ballSpeed(){
+    // FS (geometric mean of the field) keeps the pace fast on tall phone screens too
     var f = (stage && stage.spd) || 1;
-    return W * (0.50 + stageNo * 0.011) * f;
+    return FS * (0.83 + stageNo * 0.010) * f;
+  }
+  function effSpeed(){ return ballSpeed() * rally * (odT > 0 ? 1.18 : 1); }
+  function isFire(){ return fireT > 0 || odT > 0; }
+  function mult(){ return odT > 0 ? 2 : 1; }
+  function primary(){
+    for(var i=0;i<balls.length;i++){ if(balls[i].live) return balls[i]; }
+    return balls[0] || null;
+  }
+  function rescaleBalls(){
+    var target = effSpeed();
+    for(var i=0;i<balls.length;i++){
+      var b = balls[i];
+      if(!b.live) continue;
+      var m = Math.hypot(b.vx, b.vy);
+      if(m > 0.001){ var k = target / m; b.vx *= k; b.vy *= k; }
+      b.speed = target;
+    }
+  }
+  function syncPaddleW(){
+    if(!paddle) return;
+    var w = paddleW();
+    var cx = paddle.x + paddle.w/2;
+    paddle.w = w;
+    paddle.h = 12 * U;
+    paddle.x = Math.max(2, Math.min(W - w - 2, cx - w/2));
+    paddle.y = paddleY();
   }
 
   function makeStars(){
@@ -637,8 +728,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var bw = BR.bw, bh = BR.bh;
       var x = BR.x + b.col * (bw + BR.gap);
       var y = BR.y + b.row * (bh + BR.gap);
-      return {col:b.col, row:b.row, hp:b.hp, maxHp:b.maxHp, steel:b.steel,
-        bx:x, by:y, x:x, y:y, w:bw, h:bh, alive:true, hitT:0, drift:b.drift, phase:b.phase};
+      return {col:b.col, row:b.row, hp:b.hp, maxHp:b.maxHp, steel:b.steel, bomb:!!b.bomb,
+        bx:x, by:y, x:x, y:y, w:bw, h:bh, alive:true, hitT:0, lastHit:0, drift:b.drift, phase:b.phase};
     });
     bricksLeft = bricks.filter(function(b){ return !b.steel; }).length;
   }
@@ -654,38 +745,46 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         var ch = row.charAt(c) || '.';
         if(ch === '.') continue;
         var steel = ch === 'S';
-        var hp = steel ? 0 : parseInt(ch, 10);
-        bricksAll.push({col:c, row:ri, hp:hp, maxHp:hp, steel:steel,
+        var bomb = ch === 'B';
+        var hp = steel ? 0 : (bomb ? 1 : parseInt(ch, 10));
+        bricksAll.push({col:c, row:ri, hp:hp, maxHp:Math.max(1, hp), steel:steel, bomb:bomb,
           drift: driftRows[ri] || null, phase: Math.random()*6.28});
       }
     });
     rebuildBricks();
-    lives = 3; lives0 = 3; score = 0; chain = 0; chainN = 0; chainT = 0;
+    lives = 3; lives0 = 3; score = 0; chain = 0; chainN = 0; chainT = 0; maxChain = 0;
     timed = !!stage.time; timeLeft = stage.time || 0;
     bestAtStart = S.best;
     lastStars = 0;
-    paddle = {x: W/2 - paddleW()/2, y: paddleY(), w: paddleW(), h: 12 * U, vx:0};
-    ball = null;
+    rally = 1; wideT = 0; laserT = 0; fireT = 0; od = 0; odT = 0; laserCd = 0;
+    drops = []; bolts = []; sinceDrop = 0; dropCount = 0; clearQueued = false;
+    paddle = {x: W/2 - paddleW()/2, y: paddleY(), w: paddleW(), h: 12 * U, vx:0, px: W/2};
     newBall();
-    particles = []; floats = []; trail = []; rings = []; trauma = 0; hitStopUntil = 0; paddleSquash = 0; flashA = 0;
+    particles = []; floats = []; rings = []; trauma = 0; hitStopUntil = 0; paddleSquash = 0; flashA = 0;
+    lastOdPct = -1; lastPowSig = '';
     stageStart = performance.now();
+    $('chain').classList.remove('on');
+    $('callout').classList.remove('on');
     paintHud(); paintTimer();
   }
 
   function newBall(){
     var r = Math.max(6, 7 * U);
-    ball = {x: paddle.x + paddle.w/2, y: paddle.y - r - 2, vx:0, vy:0, r:r, live:false, speed:ballSpeed()};
+    balls = [{x: paddle.x + paddle.w/2, y: paddle.y - r - 2, vx:0, vy:0, r:r, live:false, speed:effSpeed(), trail:[]}];
   }
   function launchBall(){
-    if(!ball || ball.live || paused) return;
+    if(paused) return;
+    if(balls.length !== 1 || balls[0].live) return;
+    var b = balls[0];
     var a = (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random()*0.24);
-    ball.vx = Math.sin(a) * bent();
-    ball.vy = -Math.cos(a) * bent();
-    ball.live = true;
+    var sp = effSpeed();
+    b.vx = Math.sin(a) * sp;
+    b.vy = -Math.cos(a) * sp;
+    b.speed = sp;
+    b.live = true;
     sfx.launch();
     $('launchHint').classList.remove('on');
   }
-  function bent(){ return ball.speed; }
 
   function startStage(n, opts){
     opts = opts || {};
@@ -703,13 +802,14 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   function endStageClear(){
+    if(screen !== 'play') return;
     var star = lives === lives0 ? 3 : (lives === lives0 - 1 ? 2 : 1);
     lastStars = star;
     var prev = progress.stars[stageNo] || 0;
     progress.stars[stageNo] = Math.max(prev, star);
     if(stageNo + 1 > progress.unlocked) progress.unlocked = Math.min(TOTAL, stageNo + 1);
     saveProgress();
-    var bonus = 400 + lives * 250 + (timed ? Math.round(timeLeft * 8) : Math.round((performance.now()-stageStart)/1000) * 0 );
+    var bonus = 400 + lives * 250 + (timed ? Math.round(timeLeft * 8) : 0);
     score += bonus;
     if(score > S.best){ S.best = score; lsSet(KEY.best, S.best); }
     lastClear = {stage:stageNo, score:score, stars:star, lives:lives,
@@ -718,6 +818,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('hud').classList.remove('on');
     $('launchHint').classList.remove('on');
     $('chain').classList.remove('on');
+    $('app').classList.remove('od');
     sfx.clear();
     addTrauma(0.55);
     flashA = REDUCED ? 0 : 0.30;
@@ -738,6 +839,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('hud').classList.remove('on');
     $('launchHint').classList.remove('on');
     $('chain').classList.remove('on');
+    $('app').classList.remove('od');
     sfx.over();
     $('overKicker').textContent = t('overKicker');
     $('overTitle').innerHTML = t('overTitle');
@@ -781,7 +883,129 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function fmt(n){ return Math.round(n||0).toLocaleString('en-US'); }
 
   /* =========================================================
-     5. physics
+     5. power-ups, overdrive, bombs
+     ========================================================= */
+  function pickPower(){
+    if(!POW_BAG.length){
+      POW_BAG = ['multi','wide','laser','fire'];
+      for(var i=POW_BAG.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0; var tmp=POW_BAG[i]; POW_BAG[i]=POW_BAG[j]; POW_BAG[j]=tmp; }
+    }
+    return POW_BAG.pop();
+  }
+  function spawnPower(type, x, y){
+    if(!type || !POW_COL[type]) type = pickPower();
+    drops.push({type:type, x:Math.max(22, Math.min(W-22, x)), y:y, r:13*U, vy:Math.max(95, H*0.19), t:0});
+  }
+  function dropPower(br){
+    sinceDrop++;
+    // the first two breaks of a stage always drop: the player meets power-ups straight away
+    if(dropCount < 2 || sinceDrop >= 5 || Math.random() < 0.14){
+      spawnPower(pickPower(), br.x + br.w/2, br.y + br.h/2);
+      sinceDrop = 0; dropCount++;
+    }
+  }
+  function applyPower(type){
+    if(!type) return;
+    sfx.power(type);
+    var msg = '', col = POW_COL[type] || '#FFD24A';
+    if(type === 'multi'){
+      var main = null, i;
+      for(i=0;i<balls.length;i++){ if(balls[i].live){ main = balls[i]; break; } }
+      if(main){
+        var sp = Math.hypot(main.vx, main.vy) || effSpeed();
+        var ang = Math.atan2(main.vy, main.vx);
+        var want = Math.min(5, Math.max(3, balls.length + 2));
+        for(var n=balls.length; n<want; n++){
+          var da = (n % 2 ? 1 : -1) * 0.42 * Math.ceil(n / 2);
+          balls.push({x:main.x, y:main.y, vx:Math.cos(ang + da) * sp, vy:Math.sin(ang + da) * sp,
+            r:main.r, live:true, speed:sp, trail:[]});
+        }
+      }
+      msg = t('powMulti'); col = '#4FE3FF';
+    }else if(type === 'wide'){ wideT = WIDE_DUR; syncPaddleW(); msg = t('powWide'); }
+    else if(type === 'laser'){ laserT = LASER_DUR; laserCd = 0; msg = t('powLaser'); }
+    else if(type === 'fire'){ fireT = FIRE_DUR; msg = t('powFire'); }
+    if(msg) callout(msg, col);
+    ringAt(paddle.x + paddle.w/2, paddle.y, col, 0.24);
+    burstAt(paddle.x + paddle.w/2, paddle.y, 14, [col, '#FFFFFF'], 1.1);
+    paintHud();
+  }
+  function checkOverdrive(){
+    if(odT > 0 || screen !== 'play') return;
+    if(od >= 100) activateOverdrive();
+  }
+  function activateOverdrive(){
+    odT = OD_DUR; od = 100;
+    callout(t('odOn'), '#FFD24A');
+    sfx.overdrive();
+    addTrauma(0.5); flashA = Math.max(flashA, REDUCED ? 0 : 0.2);
+    ringAt(paddle.x + paddle.w/2, paddle.y, '#FFD24A', 0.5);
+    ringAt(W/2, H*0.45, '#FF8A45', 0.6);
+    burstAt(W/2, H*0.45, 40, ['#FFD24A','#FF8A45','#4FE3FF','#FFFFFF'], 1.8);
+    rescaleBalls(); syncPaddleW();
+    paintHud();
+  }
+  function updateTimers(dt){
+    if(wideT > 0){ wideT -= dt; if(wideT <= 0){ wideT = 0; syncPaddleW(); } }
+    if(laserT > 0){ laserT -= dt; if(laserT < 0) laserT = 0; }
+    if(fireT > 0){ fireT -= dt; if(fireT < 0) fireT = 0; }
+    if(odT > 0){
+      odT -= dt;
+      if(odT <= 0){ odT = 0; od = 0; rescaleBalls(); syncPaddleW(); }
+      else od = 100 * odT / OD_DUR;
+    }
+  }
+  function fireBolts(){
+    if(bolts.length > 10) return;
+    var sp = Math.max(560, H * 0.95);
+    var y = paddle.y - 2;
+    bolts.push({x: paddle.x + 8*U, y: y, vy: -sp});
+    bolts.push({x: paddle.x + paddle.w - 8*U, y: y, vy: -sp});
+    sfx.laser();
+  }
+  function updateBolts(dt){
+    for(var i=bolts.length-1;i>=0;i--){
+      var o = bolts[i];
+      o.y += o.vy * dt;
+      if(o.y < -20){ bolts.splice(i,1); continue; }
+      var hitB = false;
+      for(var j=0;j<bricks.length;j++){
+        var br = bricks[j];
+        if(!br.alive) continue;
+        if(o.x >= br.x - 2 && o.x <= br.x + br.w + 2 && o.y <= br.y + br.h + 4 && o.y >= br.y - 8){
+          hitB = true;
+          if(br.steel){ sfx.steel(); burstAt(o.x, o.y, 6, ['#C9CCE6','#FFFFFF'], 0.7); }
+          else { br.lastHit = performance.now(); damageBrick(br, 1, true); }
+          break;
+        }
+      }
+      if(hitB){ burstAt(o.x, o.y, 5, ['#3BE8C0','#FFFFFF'], 0.7); bolts.splice(i,1); }
+    }
+  }
+  function updateDrops(dt){
+    for(var i=drops.length-1;i>=0;i--){
+      var d = drops[i];
+      d.t += dt; d.y += d.vy * dt;
+      if(paddle && d.y + d.r >= paddle.y && d.y - d.r <= paddle.y + paddle.h + 4 &&
+         d.x >= paddle.x - d.r*0.6 && d.x <= paddle.x + paddle.w + d.r*0.6){
+        drops.splice(i,1);
+        applyPower(d.type);
+        continue;
+      }
+      if(d.y - d.r > H) drops.splice(i,1);
+    }
+  }
+  function callout(txt, col){
+    var el = $('callout');
+    el.textContent = txt;
+    el.style.color = col || '#FFD24A';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(calloutTimer);
+    calloutTimer = setTimeout(function(){ el.classList.remove('on'); }, 820);
+  }
+
+  /* =========================================================
+     6. physics
      ========================================================= */
   function rowDrift(b, tsec){
     if(!b.drift) return b.bx;
@@ -798,129 +1022,216 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     paddle.x = target;
   }
 
-  function stepBall(dt){
-    if(!ball || !ball.live) return;
-    var sp = Math.hypot(ball.vx, ball.vy) || ball.speed;
-    // keep the ball from going too flat, and keep the speed constant
-    var ang = Math.atan2(ball.vy, ball.vx);
-    var minVy = 0.34;
-    if(Math.abs(Math.sin(ang)) < minVy){
-      var sgn = Math.sin(ang) >= 0 ? 1 : -1;
-      ang = sgn > 0 ? Math.PI - Math.asin(minVy) : Math.asin(minVy) * -1;
-      ball.vx = Math.cos(ang) * sp;
-      ball.vy = Math.sin(ang) * sp;
-    }
-    var steps = Math.max(1, Math.ceil((sp * dt) / Math.max(3, ball.r * 0.55)));
-    var sub = dt / steps;
-    for(var s=0;s<steps;s++){
-      ball.x += ball.vx * sub;
-      ball.y += ball.vy * sub;
-      // walls
-      if(ball.x - ball.r < 0){ ball.x = ball.r; ball.vx = Math.abs(ball.vx); sfx.paddle(); }
-      if(ball.x + ball.r > W){ ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); sfx.paddle(); }
-      if(ball.y - ball.r < 0){ ball.y = ball.r; ball.vy = Math.abs(ball.vy); sfx.paddle(); }
-      // paddle
-      if(ball.vy > 0 && ball.y + ball.r >= paddle.y && ball.y - ball.r <= paddle.y + paddle.h + 6 &&
-         ball.x >= paddle.x - ball.r && ball.x <= paddle.x + paddle.w + ball.r){
-        ball.y = paddle.y - ball.r - 0.6;
-        var rel = (ball.x - (paddle.x + paddle.w/2)) / (paddle.w/2);
-        rel = Math.max(-1, Math.min(1, rel));
-        var a = rel * 1.02;
-        ball.vx = Math.sin(a) * sp;
-        ball.vy = -Math.cos(a) * sp;
-        chain = 0; chainN = 0;
-        sfx.paddle();
-        paddleSquash = 1;
-        addTrauma(0.07);
-        ringAt(ball.x, paddle.y, '#B49CFF', 0.12);
-        burstAt(ball.x, paddle.y, 6, ['#7C5CFF','#B49CFF','#FFFFFF'], 0.8);
-        continue;
+  function stepBalls(dt){
+    for(var bi = balls.length - 1; bi >= 0; bi--){
+      var b = balls[bi];
+      if(!b.live) continue;
+      var sp = Math.hypot(b.vx, b.vy) || b.speed || effSpeed();
+      // keep the ball from going too flat
+      var ang = Math.atan2(b.vy, b.vx);
+      var minVy = 0.34;
+      if(Math.abs(Math.sin(ang)) < minVy){
+        var sgn = Math.sin(ang) >= 0 ? 1 : -1;
+        ang = sgn > 0 ? Math.PI - Math.asin(minVy) : -Math.asin(minVy);
+        b.vx = Math.cos(ang) * sp;
+        b.vy = Math.sin(ang) * sp;
       }
-      // bricks
-      if(hitBricks()) continue;
-      // bottom
-      if(ball.y - ball.r > H){
-        loseLife();
-        return;
+      var steps = Math.max(1, Math.ceil((sp * dt) / Math.max(3, b.r * 0.55)));
+      var sub = dt / steps;
+      var gone = false;
+      for(var s=0;s<steps;s++){
+        b.x += b.vx * sub;
+        b.y += b.vy * sub;
+        // walls
+        if(b.x - b.r < 0){ b.x = b.r; b.vx = Math.abs(b.vx); sfx.wall(); addTrauma(0.03); }
+        if(b.x + b.r > W){ b.x = W - b.r; b.vx = -Math.abs(b.vx); sfx.wall(); addTrauma(0.03); }
+        if(b.y - b.r < 0){ b.y = b.r; b.vy = Math.abs(b.vy); sfx.wall(); addTrauma(0.03); }
+        // paddle — angle from where it lands, plus a little paddle motion, plus smash at the edges
+        if(b.vy > 0 && b.y + b.r >= paddle.y && b.y - b.r <= paddle.y + paddle.h + 6 &&
+           b.x >= paddle.x - b.r && b.x <= paddle.x + paddle.w + b.r){
+          b.y = paddle.y - b.r - 0.6;
+          var rel = (b.x - (paddle.x + paddle.w/2)) / (paddle.w/2);
+          rel = Math.max(-1, Math.min(1, rel));
+          var bias = Math.max(-0.22, Math.min(0.22, (paddle.vx || 0) / (W * 2.2)));
+          var a = Math.max(-1.2, Math.min(1.2, rel * 1.16 + bias));
+          rally = Math.min(1.32, rally + 0.02);
+          var nsp = effSpeed();
+          b.vx = Math.sin(a) * nsp;
+          b.vy = -Math.cos(a) * nsp;
+          b.speed = nsp;
+          chain = 0; chainN = 0; chainT = 0; paintChain();
+          sfx.paddle();
+          if(Math.abs(rel) > 0.72){
+            var nowS = performance.now();
+            if(nowS - lastSmash > 600){ lastSmash = nowS; callout(t('smash'), '#FFD24A'); }
+            sfx.smash(); rally = Math.min(1.32, rally + 0.04);
+            addTrauma(0.14); flashA = Math.max(flashA, REDUCED ? 0 : 0.07);
+          }
+          paddleSquash = 1;
+          addTrauma(0.07);
+          ringAt(b.x, paddle.y, '#B49CFF', 0.12);
+          burstAt(b.x, paddle.y, 6, ['#7C5CFF','#B49CFF','#FFFFFF'], 0.8);
+          continue;
+        }
+        // bricks
+        if(hitBricks(b)) continue;
+        // bottom — this ball is lost
+        if(b.y - b.r > H){
+          burstAt(b.x, H - 6, 14, ['#FF4D6D','#FFC24B','#FFFFFF'], 1.0);
+          sfx.lose();
+          balls.splice(bi, 1);
+          gone = true;
+          break;
+        }
       }
+      if(gone) continue;
     }
+    if(screen === 'play' && balls.length === 0) loseLife();
   }
 
-  function hitBricks(){
+  function hitBricks(b){
+    var fire = isFire();
     for(var i=0;i<bricks.length;i++){
-      var b = bricks[i];
-      if(!b.alive) continue;
-      var bcx = b.x + b.w/2, bcy = b.y + b.h/2;
-      var ox = (b.w/2 + ball.r) - Math.abs(ball.x - bcx);
-      var oy = (b.h/2 + ball.r) - Math.abs(ball.y - bcy);
+      var br = bricks[i];
+      if(!br.alive) continue;
+      var bcx = br.x + br.w/2, bcy = br.y + br.h/2;
+      var ox = (br.w/2 + b.r) - Math.abs(b.x - bcx);
+      var oy = (br.h/2 + b.r) - Math.abs(b.y - bcy);
       if(ox <= 0 || oy <= 0) continue;
-      // push the ball out along the shallower axis and flip that velocity
-      if(ox < oy){
-        ball.x += ball.x < bcx ? -ox - 0.1 : ox + 0.1;
-        ball.vx = ball.x < bcx ? -Math.abs(ball.vx) : Math.abs(ball.vx);
-      }else{
-        ball.y += ball.y < bcy ? -oy - 0.1 : oy + 0.1;
-        ball.vy = ball.y < bcy ? -Math.abs(ball.vy) : Math.abs(ball.vy);
-      }
-      b.hitT = 0.18;
-      if(b.steel){
+      if(br.steel){
+        if(ox < oy){
+          b.x += b.x < bcx ? -ox - 0.1 : ox + 0.1;
+          b.vx = b.x < bcx ? -Math.abs(b.vx) : Math.abs(b.vx);
+        }else{
+          b.y += b.y < bcy ? -oy - 0.1 : oy + 0.1;
+          b.vy = b.y < bcy ? -Math.abs(b.vy) : Math.abs(b.vy);
+        }
+        br.hitT = 0.18;
         sfx.steel();
-        burstAt(ball.x, ball.y, 8, ['#C9CCE6','#8F94B8','#FFFFFF'], 0.85);
-        ringAt(ball.x, ball.y, '#C9CCE6', 0.16);
+        burstAt(b.x, b.y, 8, ['#C9CCE6','#8F94B8','#FFFFFF'], 0.85);
+        ringAt(b.x, b.y, '#C9CCE6', 0.16);
         addTrauma(0.16);
         hitStop(0.018);
         return true;
       }
-      b.hp--;
-      if(b.hp <= 0){
-        b.alive = false;
-        bricksLeft--;
-        chainN++;
-        chain = Math.min(6, chainN);
-        chainT = 1.4;
-        var pts = 60 + b.row * 4 + (chain - 1) * 12;
-        score += pts;
-        addFloat(b.x + b.w/2, b.y + b.h/2, '+' + pts, chain > 1 ? '#FFC24B' : '#B49CFF', chain > 1 ? 17 + chain : 14);
-        burstAt(b.x + b.w/2, b.y + b.h/2, 12 + b.maxHp * 3, brickColor(b.maxHp), 1.15 + Math.min(0.35, chain * 0.05));
-        ringAt(b.x + b.w/2, b.y + b.h/2, chain > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, chain * 0.03));
-        addTrauma(0.22 + Math.min(0.16, chain * 0.035));
-        hitStop(0.034 + Math.min(0.032, chain * 0.007));
-        sfx.brick(b.row, chain);
-        if(chain >= 2) sfx.combo(chain);
-      }else{
-        score += 10;
-        burstAt(ball.x, ball.y, 7, brickColor(b.maxHp), 0.8);
-        addTrauma(0.10);
-        sfx.crack(b.row);
+      if(fire){
+        // fire ball: punches straight through the block (steel still bounces)
+        var nowMs = performance.now();
+        if(nowMs - (br.lastHit || 0) < 90) continue;
+        br.lastHit = nowMs;
+        damageBrick(br, 1, true);
+        return true;
       }
-      if(chainN >= 2) paintChain();
-      if(score > S.best){ S.best = score; }
-      paintHud();
-      notify('score', {score:score, best:S.best});
-      if(bricksLeft <= 0){ setTimeout(endStageClear, 60); }
+      if(ox < oy){
+        b.x += b.x < bcx ? -ox - 0.1 : ox + 0.1;
+        b.vx = b.x < bcx ? -Math.abs(b.vx) : Math.abs(b.vx);
+      }else{
+        b.y += b.y < bcy ? -oy - 0.1 : oy + 0.1;
+        b.vy = b.y < bcy ? -Math.abs(b.vy) : Math.abs(b.vy);
+      }
+      br.lastHit = performance.now();
+      br.hitT = 0.18;
+      damageBrick(br, 1, false);
       return true;
     }
     return false;
   }
 
+  function damageBrick(br, dmg, pierce){
+    if(!br.alive || br.steel) return;
+    br.hp -= dmg;
+    br.hitT = 0.18;
+    if(br.hp > 0){
+      score += 10 * mult();
+      od = Math.min(100, od + 2);
+      burstAt(br.x + br.w/2, br.y + br.h/2, 7, brickColor(br.maxHp), 0.8);
+      addTrauma(0.10);
+      sfx.crack(br.row);
+      if(score > S.best) S.best = score;
+      checkOverdrive();
+      paintHud();
+      notify('score', {score:score, best:S.best});
+      return;
+    }
+    destroyBrick(br, pierce);
+  }
+
+  function destroyBrick(br, pierce){
+    br.alive = false;
+    bricksLeft--;
+    chainN++; if(chainN > maxChain) maxChain = chainN;
+    chain = Math.min(8, chainN);
+    chainT = 1.4;
+    var pts = Math.round((60 + br.row * 4 + (chain - 1) * 12) * mult());
+    if(pierce) pts += 20;
+    score += pts;
+    addFloat(br.x + br.w/2, br.y + br.h/2, '+' + pts, chain > 1 ? '#FFC24B' : (odT > 0 ? '#FFD24A' : '#B49CFF'), chain > 1 ? 17 + chain : 14);
+    burstAt(br.x + br.w/2, br.y + br.h/2, 12 + br.maxHp * 3, brickColor(br.maxHp), 1.15 + Math.min(0.35, chain * 0.05));
+    ringAt(br.x + br.w/2, br.y + br.h/2, chain > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, chain * 0.03));
+    addTrauma(0.22 + Math.min(0.16, chain * 0.035));
+    hitStop(0.034 + Math.min(0.032, chain * 0.007));
+    sfx.brick(br.row, chain);
+    if(chain >= 2) sfx.combo(chain);
+    od = Math.min(100, od + 8 + Math.min(6, chainN));
+    if(odT > 0) odT = Math.min(OD_DUR + 1.5, odT + 0.08);
+    if(chainN >= 2) paintChain();
+    if(score > S.best) S.best = score;
+    if(br.bomb) explodeAt(br);
+    else dropPower(br);
+    checkOverdrive();
+    paintHud();
+    notify('score', {score:score, best:S.best});
+    if(bricksLeft <= 0 && !clearQueued){ clearQueued = true; setTimeout(endStageClear, 60); }
+  }
+
+  function explodeAt(br){
+    var cx = br.x + br.w/2, cy = br.y + br.h/2;
+    var rad = (BR.bw + BR.gap) * 1.55;
+    ringAt(cx, cy, '#FF8A45', 0.32);
+    ringAt(cx, cy, '#FFD24A', 0.22);
+    burstAt(cx, cy, 26, ['#FF8A45','#FFD24A','#FF4D6D','#FFFFFF'], 1.5);
+    addFloat(cx, cy, t('boom'), '#FF8A45', 18);
+    addTrauma(0.5);
+    hitStop(0.06);
+    flashA = Math.max(flashA, REDUCED ? 0 : 0.10);
+    sfx.explode();
+    var hit = [];
+    for(var i=0;i<bricks.length;i++){
+      var o = bricks[i];
+      if(!o.alive || o.steel || o === br) continue;
+      var ox = o.x + o.w/2, oy = o.y + o.h/2;
+      if(Math.hypot(ox - cx, oy - cy) <= rad) hit.push(o);
+    }
+    for(var j=0;j<hit.length;j++){
+      if(hit[j].alive) damageBrick(hit[j], 1, true);
+    }
+    if(hit.length){
+      od = Math.min(100, od + 5);
+      addTrauma(0.2);
+      checkOverdrive();
+    }
+  }
+
   function loseLife(){
     lives--;
     chain = 0; chainN = 0; chainT = 0; paintChain();
+    rally = 1; wideT = 0; laserT = 0; fireT = 0; odT = 0; od = 0; drops = []; bolts = [];
     sfx.lose();
     addTrauma(0.85); hitStop(0.11); flashA = REDUCED ? 0 : 0.28;
-    ringAt(ball.x, paddle.y, '#FF4D6D', 0.34);
-    burstAt(ball.x, paddle.y, 24, ['#FF4D6D','#FFC24B','#FFFFFF'], 1.25);
-    ball.live = false;
+    if(paddle){
+      ringAt(paddle.x + paddle.w/2, paddle.y, '#FF4D6D', 0.34);
+      burstAt(paddle.x + paddle.w/2, paddle.y, 24, ['#FF4D6D','#FFC24B','#FFFFFF'], 1.25);
+    }
+    syncPaddleW();
     paintHud();
-    if(lives <= 0){ endGame('lives'); return; }
-    ball.x = paddle.x + paddle.w/2; ball.y = paddle.y - ball.r - 2;
-    ball.vx = ball.vy = 0;
+    if(lives <= 0){ balls = []; $('app').classList.remove('od'); endGame('lives'); return; }
+    newBall();
     $('launchHint').classList.add('on');
     launchT = performance.now();
   }
 
   /* =========================================================
-     6. particles / floats
+     7. particles / floats
      ========================================================= */
   function burstAt(x, y, n, colors, pow){
     var pal = (colors || ['#B49CFF']).concat(['#FFFFFF']);
@@ -931,6 +1242,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         life:0.45 + Math.random()*0.5, max:1, r:big ? 2.8 + Math.random()*2.4 : 1.1 + Math.random()*2.2,
         c:pal[(Math.random()*pal.length)|0], g:520});
     }
+    if(particles.length > 420) particles.splice(0, particles.length - 420);
   }
   function ringAt(x, y, color, dur){
     if(REDUCED) return;
@@ -938,7 +1250,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(rings.length > 10) rings.shift();
   }
   function addFloat(x, y, txt, color, size){
-    if(floats.length > 4) floats.shift();
+    if(floats.length > 5) floats.shift();
     floats.push({x:x, y:y, txt:txt, c:color, size:size||14, life:1, vy:-54});
   }
   function paintChain(){
@@ -951,8 +1263,25 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   /* =========================================================
-     7. HUD + screens
+     8. HUD + screens
      ========================================================= */
+  var lastOdPct = -1, lastOdOn = null, lastPowSig = '';
+  function paintOd(){
+    var pct = Math.max(0, Math.min(100, Math.round(od)));
+    if(pct !== lastOdPct){ lastOdPct = pct; $('odFill').style.transform = 'scaleX(' + (pct/100).toFixed(3) + ')'; }
+    var on = odT > 0;
+    if(on !== lastOdOn){ lastOdOn = on; $('odWrap').classList.toggle('on', on); $('app').classList.toggle('od', on); }
+    var sig = (wideT>0?'w'+Math.ceil(wideT):'') + '/' + (laserT>0?'l'+Math.ceil(laserT):'') + '/' + (fireT>0?'f'+Math.ceil(fireT):'') + '/' + (odT>0?'o'+Math.ceil(odT):'');
+    if(sig !== lastPowSig){
+      lastPowSig = sig;
+      var html = '';
+      if(wideT > 0) html += '<span class="pw wide">' + t('pW') + ' ' + Math.ceil(wideT) + '</span>';
+      if(laserT > 0) html += '<span class="pw laser">' + t('pL') + ' ' + Math.ceil(laserT) + '</span>';
+      if(fireT > 0) html += '<span class="pw fire">' + t('pF') + ' ' + Math.ceil(fireT) + '</span>';
+      if(odT > 0) html += '<span class="pw od">' + t('pO') + ' ' + Math.ceil(odT) + '</span>';
+      $('powRow').innerHTML = html;
+    }
+  }
   function paintHud(){
     $('hudStage').textContent = t('stageLabel', {n:stageNo});
     $('score').textContent = fmt(score);
@@ -962,7 +1291,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }
     $('lives').innerHTML = h;
     $('bricksLeft').textContent = bricksLeft === 1 ? t('block', {n:bricksLeft}) : t('blocks', {n:bricksLeft});
+    $('odLbl').textContent = t('od');
     paintTimer();
+    paintOd();
   }
   function paintTimer(){
     var wrap = $('timerWrap'), num = $('timerNum');
@@ -1011,8 +1342,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('mapSub').textContent = t('mapSub', {c: clearedCount(), s: starSum()});
     $('mapHome').textContent = t('home');
     $('mapLegend').innerHTML = LANG === 'ko'
-      ? '<span><b>★★★</b> 목숨 0손실</span><span>🔒 이전 스테이지 클리어</span><span>▨ 강철은 부서지지 않음</span><span>스테이지당 <b>★1~3</b></span>'
-      : '<span><b>★★★</b> no life lost</span><span>🔒 clear the stage before</span><span>▨ steel never breaks</span><span><b>★1–3</b> per stage</span>';
+      ? '<span><b>★★★</b> 목숨 0손실</span><span>🔒 이전 스테이지 클리어</span><span>▨ 강철은 부서지지 않음</span><span>✸ 폭발 블록 · 파워업 캡슐</span><span>스테이지당 <b>★1~3</b></span>'
+      : '<span><b>★★★</b> no life lost</span><span>🔒 clear the stage before</span><span>▨ steel never breaks</span><span>✸ bomb block · power capsules</span><span><b>★1–3</b> per stage</span>';
     var starSvg = '<svg viewBox="0 0 24 24" fill="#FFC24B"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg>';
     var dim = '<svg viewBox="0 0 24 24" fill="#2C3360"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z"/></svg>';
     var html = '';
@@ -1043,7 +1374,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   /* =========================================================
-     8. messaging
+     9. messaging
      ========================================================= */
   function notify(type, data){
     try{
@@ -1063,7 +1394,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   /* =========================================================
-     9. draw
+     10. draw
      ========================================================= */
   function roundRect(x, y, w, h, r){
     r = Math.max(0, Math.min(r, w/2, h/2));
@@ -1076,9 +1407,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function drawBg(){
     if(bgCache) ctx.drawImage(bgCache, 0, 0, W, H);
     else { ctx.fillStyle = '#0B1029'; ctx.fillRect(0, 0, W, H); }
-    // stars
     var tsec = performance.now() / 1000;
-    ctx.fillStyle = '#CFD6FF';
+    ctx.fillStyle = odT > 0 ? '#FFE7B0' : '#CFD6FF';
     for(var i=0;i<stars.length;i++){
       var s = stars[i];
       ctx.globalAlpha = s.a * (0.55 + 0.45*Math.sin(tsec*1.4 + s.tw));
@@ -1101,6 +1431,23 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         ctx.fillStyle = '#3A4068'; roundRect(x, y, w, h, r); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.16)'; roundRect(x+2, y+2, w-4, h*0.35, r*0.7); ctx.fill();
         ctx.strokeStyle = 'rgba(190,200,240,.35)'; ctx.lineWidth = 1.4; roundRect(x+1, y+1, w-2, h-2, r); ctx.stroke();
+      }else if(b.bomb){
+        ctx.globalAlpha = 0.24;
+        ctx.fillStyle = '#FF8A45'; roundRect(x - 1.5, y - 1, w + 3, h + 3.5, r + 1); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#FF8A45'; roundRect(x, y, w, h, r); ctx.fill();
+        ctx.fillStyle = '#C94A1E'; roundRect(x, y + h*0.5, w, h*0.5, Math.min(r, h*0.26)); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; roundRect(x + 3, y + 2.5, Math.max(2, w - 6), Math.max(2, h*0.22), r*0.7); ctx.fill();
+        // spark glyph
+        ctx.fillStyle = '#FFF3B0';
+        var cxb = x + w/2, cyb = y + h/2, sp = Math.min(w, h) * 0.24;
+        ctx.beginPath();
+        for(var k=0;k<8;k++){
+          var ang = k * Math.PI/4, rr = (k % 2) ? sp*0.42 : sp;
+          var px = cxb + Math.cos(ang)*rr, py = cyb + Math.sin(ang)*rr;
+          if(k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
       }else{
         var col = brickColor(b.maxHp);
         ctx.globalAlpha = 0.22;
@@ -1108,10 +1455,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         ctx.globalAlpha = 1;
         ctx.fillStyle = col[0]; roundRect(x, y, w, h, r); ctx.fill();
         ctx.fillStyle = col[1]; roundRect(x, y + h*0.48, w, h*0.52, Math.min(r, h*0.26)); ctx.fill();
-        // top gloss
         ctx.fillStyle = 'rgba(255,255,255,.28)';
         roundRect(x + 3, y + 2.5, Math.max(2, w - 6), Math.max(2, h*0.26), r*0.7); ctx.fill();
-        // cracks for damaged bricks
         if(b.hp < b.maxHp){
           ctx.strokeStyle = 'rgba(8,10,26,.55)'; ctx.lineWidth = 1.6;
           ctx.beginPath();
@@ -1119,7 +1464,6 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
           ctx.moveTo(x + w*0.66, y + h*0.12); ctx.lineTo(x + w*0.58, y + h*0.46);
           ctx.stroke();
         }
-        // hp pips for 2/3 hp bricks
         if(b.maxHp > 1){
           ctx.fillStyle = 'rgba(255,255,255,.8)';
           for(var p=0;p<b.hp;p++){ ctx.beginPath(); ctx.arc(x + w - 8 - p*6, y + h - 7, 1.75, 0, 6.284); ctx.fill(); }
@@ -1127,6 +1471,35 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       }
       if(b.hitT > 0){ b.hitT = Math.max(0, b.hitT - 0.02); }
     }
+  }
+
+  function drawDrops(tsec){
+    for(var i=0;i<drops.length;i++){
+      var d = drops[i], r = d.r;
+      var col = POW_COL[d.type] || '#FFD24A';
+      var bob = Math.sin(d.t * 7 + i) * 2;
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(d.x, d.y + bob, r * 1.55, 0, 6.284); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0B1029'; roundRect(d.x - r, d.y - r + bob, r*2, r*2, r*0.5); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.6; roundRect(d.x - r + 1.3, d.y - r + bob + 1.3, r*2 - 2.6, r*2 - 2.6, r*0.5); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.font = '900 ' + Math.round(r * 1.05) + 'px ' + "'Pretendard',system-ui,sans-serif";
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(POW_LET[d.type] || '?', d.x, d.y + bob + 1);
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }
+  }
+
+  function drawBolts(){
+    for(var i=0;i<bolts.length;i++){
+      var o = bolts[i];
+      ctx.globalAlpha = 0.3; ctx.fillStyle = '#3BE8C0';
+      roundRect(o.x - 4, o.y - 14, 8, 24, 4); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = '#D8FFF4';
+      roundRect(o.x - 1.6, o.y - 14, 3.2, 18, 1.6); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawPaddle(){
@@ -1139,36 +1512,54 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.translate(-(x + w/2), -(y + h/2));
     }
     ctx.globalAlpha = 0.28;
-    ctx.fillStyle = '#7C5CFF'; roundRect(x - 4*U, y - 3*U, w + 8*U, h + 6*U, (h + 6*U)/2); ctx.fill();
+    ctx.fillStyle = odT > 0 ? '#FF8A45' : (wideT > 0 ? '#B49CFF' : '#7C5CFF');
+    roundRect(x - 4*U, y - 3*U, w + 8*U, h + 6*U, (h + 6*U)/2); ctx.fill();
     ctx.globalAlpha = 1;
-    var g = ctx.createLinearGradient(0, y, 0, y+h);
-    g.addColorStop(0, '#B9A6FF'); g.addColorStop(0.55, '#7C5CFF'); g.addColorStop(1, '#4B2BD6');
-    ctx.fillStyle = g; roundRect(x, y, w, h, h/2); ctx.fill();
+    if(!padGrad || padGradH !== h){
+      padGrad = ctx.createLinearGradient(0, y, 0, y + h);
+      if(odT > 0){ padGrad.addColorStop(0, '#FFD9A8'); padGrad.addColorStop(0.55, '#FF8A45'); padGrad.addColorStop(1, '#C94A1E'); }
+      else if(wideT > 0){ padGrad.addColorStop(0, '#E2D4FF'); padGrad.addColorStop(0.55, '#B49CFF'); padGrad.addColorStop(1, '#6C4CFF'); }
+      else { padGrad.addColorStop(0, '#B9A6FF'); padGrad.addColorStop(0.55, '#7C5CFF'); padGrad.addColorStop(1, '#4B2BD6'); }
+      padGradH = h;
+    }
+    ctx.fillStyle = padGrad; roundRect(x, y, w, h, h/2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.5)'; roundRect(x + 4, y + 2.5, Math.max(2, w - 8), 3.4, 2); ctx.fill();
     // side thrusters
     ctx.fillStyle = 'rgba(124,92,255,.35)';
     ctx.beginPath(); ctx.arc(x + 2, y + h/2, 3.2, 0, 6.284); ctx.fill();
     ctx.beginPath(); ctx.arc(x + w - 2, y + h/2, 3.2, 0, 6.284); ctx.fill();
+    if(laserT > 0){
+      ctx.fillStyle = '#3BE8C0';
+      ctx.beginPath(); ctx.arc(x + 8*U, y + 1.5, 3.2, 0, 6.284); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + w - 8*U, y + 1.5, 3.2, 0, 6.284); ctx.fill();
+    }
     ctx.restore();
   }
 
   function drawBall(){
-    if(!ball) return;
-    // trail
-    for(var i=0;i<trail.length;i++){
-      var p = trail[i];
-      ctx.globalAlpha = Math.max(0, p.life) * 0.4;
-      ctx.fillStyle = '#B49CFF';
-      ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * (0.3 + p.life*0.6), 0, 6.284); ctx.fill();
+    var fire = isFire();
+    var hot = odT > 0;
+    for(var bi=0;bi<balls.length;bi++){
+      var b = balls[bi];
+      for(var i=0;i<b.trail.length;i++){
+        var p = b.trail[i];
+        ctx.globalAlpha = Math.max(0, p.life) * 0.4;
+        ctx.fillStyle = fire ? '#FF8A45' : '#B49CFF';
+        ctx.beginPath(); ctx.arc(p.x, p.y, b.r * (0.3 + p.life*0.6), 0, 6.284); ctx.fill();
+      }
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = fire ? '#FF8A45' : (hot ? '#FFD24A' : '#B9A6FF');
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (fire ? 2.0 : 1.75), 0, 6.284); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = fire ? '#FFE0B8' : (hot ? '#FFF0A8' : '#E6DCFF');
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.284); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(b.x - b.r*0.25, b.y - b.r*0.25, b.r*0.52, 0, 6.284); ctx.fill();
+      if(balls.length > 1){
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 2.5, 0, 6.284); ctx.stroke();
+      }
     }
-    ctx.globalAlpha = 0.28;
-    ctx.fillStyle = '#B9A6FF';
-    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r * 1.75, 0, 6.284); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#E6DCFF';
-    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 6.284); ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.arc(ball.x - ball.r*0.25, ball.y - ball.r*0.25, ball.r*0.52, 0, 6.284); ctx.fill();
   }
 
   function drawParticles(){
@@ -1212,19 +1603,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     drawBg();
     if(screen !== 'home' && screen !== 'map'){
       drawBricks(tsec);
+      drawDrops(tsec);
+      drawBolts();
       drawPaddle();
       drawBall();
     }
     drawParticles();
     // launch guide
-    if(ball && !ball.live && screen === 'play'){
+    var pb = primary();
+    if(pb && !pb.live && screen === 'play'){
       ctx.save();
       ctx.strokeStyle = 'rgba(180,156,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([5,7]);
-      ctx.beginPath(); ctx.moveTo(ball.x, ball.y - ball.r - 6); ctx.lineTo(ball.x, ball.y - ball.r - 42*U); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pb.x, pb.y - pb.r - 6); ctx.lineTo(pb.x, pb.y - pb.r - 42*U); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(180,156,255,.75)';
-      ctx.beginPath(); ctx.moveTo(ball.x, ball.y - ball.r - 48*U);
-      ctx.lineTo(ball.x - 6*U, ball.y - ball.r - 36*U); ctx.lineTo(ball.x + 6*U, ball.y - ball.r - 36*U); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(pb.x, pb.y - pb.r - 48*U);
+      ctx.lineTo(pb.x - 6*U, pb.y - pb.r - 36*U); ctx.lineTo(pb.x + 6*U, pb.y - pb.r - 36*U); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
     ctx.restore();
@@ -1233,7 +1627,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   /* =========================================================
-     10. loop
+     11. loop
      ========================================================= */
   function frame(now){
     if(!last) last = now;
@@ -1244,32 +1638,49 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(screen === 'play' && !paused){
       // paddle keyboard (always responsive, even during a hit-stop)
       if(keys.left || keys.right){
-        var v = W * 0.95 * dt;
-        paddle.x = Math.max(2, Math.min(W - paddle.w - 2, paddle.x + (keys.right ? v : -v)));
+        var v = W * 1.15 * dt;
+        var nx = Math.max(2, Math.min(W - paddle.w - 2, paddle.x + (keys.right ? v : -v)));
+        paddle.vx = (nx - paddle.x) * 0.55;
+        paddle.x = nx;
       }
-      if(!ball.live){
-        ball.x = paddle.x + paddle.w/2;
-        ball.y = paddle.y - ball.r - 2;
+      var held = balls.length === 1 && !balls[0].live;
+      if(held){
+        balls[0].x = paddle.x + paddle.w/2;
+        balls[0].y = paddle.y - balls[0].r - 2;
       }
       if(!frozen){
-        stepBall(dt);
+        stepBalls(dt);
+        if(screen === 'play'){
+          updateDrops(dt);
+          updateBolts(dt);
+          if(laserT > 0){ laserCd -= dt; if(laserCd <= 0){ laserCd = 0.30; fireBolts(); } }
+          updateTimers(dt);
+        }
         if(timed && screen === 'play'){
           timeLeft -= dt;
           if(timeLeft <= 0){ timeLeft = 0; paintTimer(); endGame('time'); }
           else paintTimer();
         }
-        if(chainT > 0){ chainT -= dt; if(chainT <= 0 && chainN > 0){ chainN = 0; chain = 0; paintChain(); } }
-        // trail
-        if(ball && ball.live){
-          trail.push({x:ball.x, y:ball.y, life:1});
-          if(trail.length > 16) trail.shift();
+        if(chainT > 0 && screen === 'play'){
+          chainT -= dt;
+          if(chainT <= 0 && chainN > 0){ chainN = 0; chain = 0; paintChain(); }
+        }
+        if(screen === 'play'){
+          for(var bi=0;bi<balls.length;bi++){
+            var bb = balls[bi];
+            if(bb.live){ bb.trail.push({x:bb.x, y:bb.y, life:1}); if(bb.trail.length > 14) bb.trail.shift(); }
+          }
         }
       }
+      paddle.vx *= 0.8;
     }
     if(trauma > 0) trauma = Math.max(0, trauma - dt * 2.4);
     if(paddleSquash > 0) paddleSquash = Math.max(0, paddleSquash - dt * 6.5);
     if(flashA > 0) flashA = Math.max(0, flashA - dt * 2.2);
-    for(var i=trail.length-1;i>=0;i--){ trail[i].life -= dt*2.6; if(trail[i].life <= 0) trail.splice(i,1); }
+    for(var bj=0;bj<balls.length;bj++){
+      var tr = balls[bj].trail;
+      for(var ti=tr.length-1;ti>=0;ti--){ tr[ti].life -= dt*2.6; if(tr[ti].life <= 0) tr.splice(ti,1); }
+    }
     for(var p=particles.length-1;p>=0;p--){
       var q = particles[p];
       q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
@@ -1279,12 +1690,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var fl = floats[f]; fl.y += fl.vy * dt; fl.vy *= 0.93; fl.life -= dt*1.3;
       if(fl.life <= 0) floats.splice(f,1);
     }
+    if(screen === 'play') paintOd();
     draw();
     requestAnimationFrame(frame);
   }
 
   /* =========================================================
-     11. input
+     12. input
      ========================================================= */
   var keys = {left:false, right:false};
   var pointerDown = false;
@@ -1300,7 +1712,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     audio();
     pointerDown = true;
     movePaddleTo(pointX(e));
-    if(ball && !ball.live && performance.now() - launchT > 160) launchBall();
+    if(balls.length === 1 && !balls[0].live && performance.now() - launchT > 160) launchBall();
   }, {passive:false});
   cv.addEventListener('pointermove', function(e){
     if(screen !== 'play') return;
@@ -1315,7 +1727,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(k === 'ArrowRight' || k === 'd' || k === 'D'){ keys.right = true; e.preventDefault(); }
     if((k === ' ' || k === 'Spacebar' || k === 'Enter') && screen === 'play'){
       e.preventDefault();
-      if(ball && !ball.live) launchBall();
+      launchBall();
     }
     if((k === 'p' || k === 'P') && (screen === 'play' || screen === 'pause')){ togglePause(); }
     if(k === 'm' || k === 'M'){ setMute(!muted); }
@@ -1340,13 +1752,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       screen = 'play'; paused = false;
       showScreen(null);
       $('hud').classList.add('on');
-      if(ball && !ball.live) $('launchHint').classList.add('on');
+      if(balls.length === 1 && !balls[0].live) $('launchHint').classList.add('on');
       last = 0;
     }
   }
 
   /* =========================================================
-     12. UI events
+     13. UI events
      ========================================================= */
   var ui = function(id, fn){
     var el = $(id); if(!el) return;
@@ -1383,7 +1795,6 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var n = parseInt(b.getAttribute('data-stage'), 10);
     if(n >= 1 && n <= progress.unlocked){ audio(); sfx.ui(); startStage(n); }
   });
-  $('againClickHome') && $('againClickHome').addEventListener('click', function(){});
 
   window.addEventListener('message', function(e){
     var d = e.data;
@@ -1394,6 +1805,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(d.type === 'view' && d.view === 'map'){ screen = 'map'; $('hud').classList.remove('on'); paintMap(); showScreen('map'); }
     // the portal keeps a copy of the campaign so a webview that drops iframe storage keeps its stars
     if(d.type === 'restore' && d.progress && typeof d.progress === 'object'){
+      if(d.game && d.game !== 'core-breaker') return;
       var changed = false;
       var un = parseInt(d.progress.unlocked, 10);
       if(un > progress.unlocked){ progress.unlocked = Math.min(TOTAL, un); changed = true; }
@@ -1405,12 +1817,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       if(changed){ saveProgress(); paintHome(); paintMap(); }
     }
   });
-  // home/map linked from the portal's Up next etc.
   window.addEventListener('resize', function(){ layout(); makeStars(); });
   window.addEventListener('orientationchange', function(){ setTimeout(function(){ layout(); makeStars(); }, 120); });
 
   /* =========================================================
-     13. boot
+     14. boot
      ========================================================= */
   layout();
   makeStars();
@@ -1422,26 +1833,37 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   requestAnimationFrame(frame);
 
   /* =========================================================
-     14. debug hooks (used by tools/playtest.py)
+     15. debug hooks (used by tools/playtest.py)
      ========================================================= */
   window.__CB = {
     get state(){
+      var pb = primary();
       return {
         screen:screen, paused:paused, stage:stageNo, stageName:STAGES[stageNo-1].en,
         score:score, best:S.best, lives:lives, bricksLeft:bricksLeft,
         bricks: bricks.filter(function(b){return !b.steel;}).length,
+        bombs: bricks.filter(function(b){return b.bomb && b.alive;}).length,
+        bombsTotal: bricks.filter(function(b){return b.bomb;}).length,
         steel: bricks.filter(function(b){return b.steel;}).length,
-        ball: ball ? {x:Math.round(ball.x), y:Math.round(ball.y), vx:Math.round(ball.vx), vy:Math.round(ball.vy), live:!!ball.live, r:ball.r} : null,
+        ball: pb ? {x:Math.round(pb.x), y:Math.round(pb.y), vx:Math.round(pb.vx), vy:Math.round(pb.vy), live:!!pb.live, r:pb.r} : null,
+        balls: balls.map(function(b){ return {x:Math.round(b.x), y:Math.round(b.y), vx:Math.round(b.vx), vy:Math.round(b.vy), live:!!b.live, r:b.r}; }),
         paddle: paddle ? {x:Math.round(paddle.x), y:Math.round(paddle.y), w:Math.round(paddle.w)} : null,
         field: {w:Math.round(W), h:Math.round(H), gridX:Math.round(BR.x), brickW:Math.round(BR.bw),
           brickH:Math.round(BR.bh), gap:BR.gap, gridY:Math.round(BR.y)},
-        speed: Math.round(ballSpeed()), timeLeft: Math.round(timeLeft*10)/10, timed:timed,
+        speed: Math.round(ballSpeed()), rally: Math.round(rally*100)/100, effSpeed: Math.round(effSpeed()),
+        timeLeft: Math.round(timeLeft*10)/10, timed:timed,
         stars:lastStars, totalStars:starSum(), cleared:clearedCount(), unlocked:progress.unlocked,
-        lang:LANG, muted:muted, chain:chainN, reduced:REDUCED, hitStop:hitStopCount
+        lang:LANG, muted:muted, chain:chainN, maxChain:maxChain, reduced:REDUCED, hitStop:hitStopCount,
+        od: Math.round(od), odT: Math.round(odT*10)/10, wideT: Math.round(wideT*10)/10,
+        laserT: Math.round(laserT*10)/10, fireT: Math.round(fireT*10)/10,
+        drops: drops.length, bolts: bolts.length, version:4
       };
     },
     get board(){
-      return bricks.map(function(b){ return {col:b.col, row:b.row, hp:b.hp, steel:b.steel, alive:b.alive}; });
+      return bricks.map(function(b){ return {col:b.col, row:b.row, hp:b.hp, steel:b.steel, alive:b.alive, bomb:!!b.bomb}; });
+    },
+    get drops(){
+      return drops.map(function(d){ return {type:d.type, x:Math.round(d.x), y:Math.round(d.y)}; });
     },
     get progress(){ return {unlocked:progress.unlocked, stars:Object.assign({}, progress.stars), total:starSum()}; },
     start: function(n){ startStage(n || progress.unlocked); },
@@ -1454,11 +1876,21 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     forceClear: function(){
       if(screen !== 'play') return;
       bricks.forEach(function(b){ if(!b.steel) b.alive = false; });
-      bricksLeft = 0; endStageClear();
+      bricksLeft = 0; clearQueued = true; endStageClear();
     },
+    spawnPower: function(type){ if(paddle) spawnPower(type || pickPower(), paddle.x + paddle.w/2, Math.max(120, BR.y + BR.bh)); },
+    givePower: function(type){ applyPower(type || 'multi'); },
+    blast: function(col, row){
+      for(var i=0;i<bricks.length;i++){
+        var b = bricks[i];
+        if(b.col === col && b.row === row && b.alive){ b.lastHit = performance.now(); damageBrick(b, 99, true); return true; }
+      }
+      return false;
+    },
+    overdrive: function(){ od = 100; checkOverdrive(); },
     pause: togglePause,
     toMenu: function(){ screen = 'home'; $('hud').classList.remove('on'); showScreen('home'); },
-    version: 3,
+    version: 4,
     totalStages: TOTAL
   };
 })();

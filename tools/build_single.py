@@ -26,6 +26,7 @@ GAMES = [
     ("beat-drop", SITE / "games" / "beat-drop" / "index.html"),
     ("merge-meadow", SITE / "games" / "merge-meadow" / "index.html"),
     ("sky-hopper", SITE / "games" / "sky-hopper" / "index.html"),
+    ("orbit-snap", SITE / "games" / "orbit-snap" / "index.html"),
 ]
 
 

@@ -8,15 +8,15 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: eight hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: nine hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 
-## 지금 플레이 가능한 게임 (8종)
+## 지금 플레이 가능한 게임 (9종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
-| 1 | **Core Breaker** (코어 브레이커) | 스테이지 | 24개 스테이지를 차례로 격파. 클리어할수록 공이 빨라지고 패들이 좁아집니다 | 드래그 · 탭 · 방향키 |
+| 1 | **Core Breaker** (코어 브레이커) | 스테이지 | 24개 스테이지를 차례로 격파. **빨라진 공 · 파워업 캡슐 4종(멀티·확장·레이저·불꽃) · 폭발 블록 · 오버드라이브 게이지** | 드래그 · 탭 · 방향키 |
 | 2 | **Neon Orbit** (네온 오비트) | 리플렉스 | 두 궤도를 탭으로 오가며 암석 회피. 10연속마다 완벽 회피 연출 | 탭 · 클릭 · 스페이스 |
 | 3 | **Stack Pulse** (스택 펄스) | 리플렉스 | 겹치는 순간을 탭해 하늘까지 블록 쌓기. 완벽한 탭이 콤보를 살립니다 | 탭 · 클릭 · 스페이스 |
 | 4 | **Berry Perfect** (완벽한 수확) | 아케이드 | 가장 빨갛게 익은 순간 한 번만 탭해 수확 | 탭 |
@@ -24,8 +24,27 @@
 | 6 | **Beat Drop** (비트 드롭) | 리듬 | 4레인으로 떨어지는 노트를 판정선에서 받아내고, 클리어하면 더 빠른 트랙이 열립니다 (100 → 125 → 145 BPM) | D F J K · 1 2 3 4 · 레인 탭 |
 | 7 | **Merge Meadow** (머지 메도우) | 퍼즐 | 6열 밭에 열매를 떨어뜨려 같은 열매끼리 합체. 6스테이지+엔들리스, 남은 열매로 별 1~3개 | 열 탭 · ←→ · SPACE |
 | 8 | **Sky Hopper** (스카이 호퍼) | 아케이드 | 구름을 밟고 자동 점프로 하늘을 오르며 스프링·부서지는 구름·바람을 넘고 별을 모읍니다. 12스테이지 + 엔들리스 | ← → / A D · 드래그 · 포인터 |
+| 9 | **Orbit Snap** (오빗 스냅) | 아케이드 | 화면 아무 곳이나 탭해 **중력 앵커**를 걸면 날아가는 코어가 그쪽으로 휘어 노드·폭탄을 연쇄로 터뜨립니다. 12스테이지 + 서지 엔들리스 | 탭 · 클릭 · 방향키+SPACE |
 
-준비 중(Soon): 없음 — 예고한 대기작까지 모두 라이브 8종이 되었습니다.
+준비 중(Soon): 없음 — 아홉 게임 모두 라이브입니다.
+
+### 디자인 v8 (2026-12-19)
+
+- **Core Breaker 전면 개편 — "느리고 밋밋한 벽돌깨기" 탈피**:
+  - **속도**: 기본 공 속도를 필드 기하평균(`√(W·H)`) 기준으로 바꿔 1스테이지 약 690px/s(1440 프레임 실측 696px/s, 기존 492px/s)에서 스테이지 24 약 1,400px/s까지. 패들에 맞을 때마다 미세 가속(rally 최대 ×1.32), 패들 속도를 실은 스매시 각도(±1.2rad), 가장자리 타격은 `SMASH!` 보너스.
+  - **파워업 캡슐 4종**(블록 파괴 시 낙하, 1스테이지 첫 2개 파괴는 확정 드롭, 이후 약 5개마다 확정): `MULTI`(공 3개 분열, 최대 5개) · `WIDE`(패들 1.42배, 12초) · `LASER`(패들 양끝에서 0.3초마다 에너지탄, 10초) · `FIRE`(강철 외 블록을 관통하고 부술 때 폭발, 8초).
+  - **오버드라이브 게이지**: 연쇄 타격으로 차는 HUD 게이지. 가득 차면 5.5초 오버드라이브 — 관통 불꽃 공 · 점수 ×2 · 이동속도 ×1.18 · 패들 확장, 파괴할 때마다 시간 소폭 연장.
+  - **폭발 블록(BOMB)**: 8개 스테이지에 배치. 파괴하면 3×3 이웃 블록에 1 대미지(폭탄끼리 연쇄 폭발).
+  - **멀티볼**: 공이 여러 개일 때 마지막 공을 잃을 때만 목숨 1 감소.
+  - **계약 유지**: 24스테이지·`cb.*` 키·`postMessage`·`__CB` 훅(상태에 `balls`·`od`·`power` 추가, `spawnPower/givePower/overdrive/blast` 테스트 훅).
+- **9호 Orbit Snap — 참신한 오리지널 트위스트**: 벽돌깨기·2048 같은 기존 장르 클론이 아니라 **중력 앵커 스냅**이 핵심 규칙.
+  - **규칙**: 코어가 경기장을 스스로 튕겨 다닙니다. 화면 아무 곳이나 **탭**(또는 방향키 조준+SPACE, PC)하면 그 지점에 0.24초짜리 중력 앵커가 열려 코어의 진행 방향이 앵커 쪽으로 꺾입니다(최대 약 58°). 충전 3개(0.8초마다 회복), 코어가 앵커에 닿으면 `SNAP +50×콤보`.
+  - **노드 3종**: 일반 노드, 2회 타격 장갑 노드, 폭탄 노드(반경 0.24 안의 노드를 연쇄 폭발). 1.8초 안의 연쇄로 콤보 배율 ×1~×8, 콤보가 오를수록 펜타토닉 판정음이 올라갑니다.
+  - **모드**: 12스테이지(14~26초 제한, 클리어 별 1~3개 — 남은 시간 45%/20% 기준) + **서지 엔들리스**(22초 시계, 노드 파괴마다 +0.55초, 판을 비우면 다음 웨이브·+2초).
+  - **모바일 60fps 규칙**: `shadowBlur` 0, 그라디언트는 리사이즈 시 배경 캐시 1회, DPR ≤ 2, `backdrop-filter` 0, HUD dirty-check, `prefers-reduced-motion` 존중.
+  - **계약**: `os.best`·`os.mute`·`os.lang`·`os.progress`, `postMessage(score | progress | stage | lang)` (포털은 `popply.osprogress`에 별도 보관), `window.__OS` 훅(`state`·`progress`·`stages`·`nextAnchor`·`autoPlay`·`forceClear`·`forceOver`).
+- **포털 v8**: 카탈로그 9종(아케이드 4종), 16:10 SVG 썸네일(`orbit-snap`), 업적 '아홉 게임 모두'(기록 9종), 상세 시트·Up next·OG 카드(`assets/og-orbit-snap.png`)·sitemap·about/terms/README 9종 기준.
+- **검증(로컬)**: QC 85/85 · verify 66/66 · 실제 플레이테스트 blocker 0 / major 0 / minor 0 (Core Breaker 1~3스테이지 12.2/8.7/6.1초, Orbit Snap 1스테이지 3.3초·실탭 3회·시간 72% 잔여).
 
 ### 디자인 v7 (2026-12-19)
 
@@ -51,7 +70,7 @@
 - **플레이어 프레임**: 스테이지 진행 칩, HOW, 미션, 조작 키캡, BEST를 상단에 정리. 베리 퍼펙트는 세로 560px 프레임으로 타이트하게 표시.
 - **사운드/언어**: 포털 토글이 5개 게임 모두에 미러링.
 
-검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(10개 영역 · 실제 플레이테스트 PT 10항목 · 스테이지 S 10항목 포함)로 자동 측정합니다. 현재 라이브 결과: **QC 68/68 PASS · verify 42/42 · 실제 플레이테스트 blocker 0 / major 0** (2026-12-14, 6게임 기준).
+검수는 [`QC_CHECKLIST.md`](QC_CHECKLIST.md)(10개 영역 · 실제 플레이테스트 PT 10항목 · 스테이지 S 10항목 포함)로 자동 측정합니다. 최신 결과는 아래 v8 항목과 QC 리포트를 봅니다.
 
 ### 2048 Blitz 설계 메모 — 3호의 손맛 기준
 
@@ -71,11 +90,12 @@ site/                        # 그대로 배포되는 정적 사이트 (의존�
 ├─ about.html privacy.html terms.html
 ├─ assets/legal.css og.png
 └─ games/
-   ├─ core-breaker/index.html    # 5호 · 스테이지 (24 stages, 63KB)
+   ├─ core-breaker/index.html    # 5호 · 스테이지 (24 stages, 90KB, 파워업·오버드라이브)
    ├─ neon-orbit/index.html      # 4호 · 리플렉스
    ├─ stack-pulse/index.html     # 1호 · 리플렉스
    ├─ berry-perfect/index.html   # 2호 · 아케이드
-   └─ 2048-blitz/index.html      # 3호 · 퍼즐
+   ├─ 2048-blitz/index.html      # 3호 · 퍼즐
+   └─ orbit-snap/index.html      # 9호 · 중력 앵커 스냅 (12 stages + surge)
 robots.txt sitemap.xml       # 검색 크롤러용
 pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 5종 인라인, 337KB)
 tools/build_single.py        # site/ → 미니앱 단일 파일 빌드
@@ -130,7 +150,7 @@ tools/deploy_vercel.py
 ```
 
 - 의존성: Python 3 + Playwright(Chromium). 게임과 사이트 자체는 라이브러리가 없습니다.
-- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 4종 실행·조작·최고점 저장, 스테이지 클리어·진행 저장, 라이브 URL까지 확인합니다.
+- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 9종 실행·조작·최고점 저장, 스테이지 클리어·진행 저장, 라이브 URL까지 확인합니다.
 - `tools/playtest.py`는 페이지 존재가 아니라 **실제 플레이 결과**를 봅니다: 점수·콤보·게임오버·1탭 재시작·음소거·입력 지연·390px 터치·더블탭 확대·스테이지 1→3 클리어와 난이도 곡선.
 
 ## 배포

@@ -92,6 +92,14 @@ CARDS = [
         frame="sky-hopper-play.png",
         viewport=(900, 720),
     ),
+    dict(
+        slug="orbit-snap", accent="#4FE3FF", accent2="#7C5CFF",
+        title="Orbit Snap", kicker="GRAVITY-SNAP ARCADE",
+        hook="Tap anywhere to drop a gravity anchor and bend the racing core into nodes and bombs.",
+        chips=["12 stages", "Endless surge", "No install"],
+        frame="orbit-snap-play.png",
+        viewport=(1280, 800),
+    ),
 ]
 
 PLAY_JS = {
@@ -123,10 +131,12 @@ PLAY_JS = {
         await wait(900); }""",
     "sky-hopper": """async () => { const g = window.__SH; g.start(1); g.autoPlay(40);
         await new Promise(r => setTimeout(r, 1350)); }""",
+    "orbit-snap": """async () => { const g = window.__OS; g.start(3); g.autoPlay(90);
+        await new Promise(r => setTimeout(r, 1100)); }""",
 }
 WAIT = {"core-breaker": 3200, "neon-orbit": 1500, "stack-pulse": 600,
         "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000, "merge-meadow": 700,
-        "sky-hopper": 400}
+        "sky-hopper": 400, "orbit-snap": 300}
 
 
 def capture(pw) -> None:
@@ -154,7 +164,7 @@ def capture(pw) -> None:
         out = RAW / c["frame"]
         pg.screenshot(path=str(out))
         print("frame", out.relative_to(ROOT), pg.evaluate(
-            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM||window.__SH).state.screen"))
+            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM||window.__SH||window.__OS).state.screen"))
         ctx.close()
         if slug == "core-breaker":
             # the itch cover band is wide and short: shoot the same rally in a 1280x600 field

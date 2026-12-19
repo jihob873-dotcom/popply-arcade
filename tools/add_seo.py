@@ -45,11 +45,11 @@ GAMES = [
     dict(
         slug="core-breaker",
         title="Core Breaker — 24-stage breakout | Popply",
-        desc="A free 24-stage breakout campaign in your browser: steel plates that never break, "
-             "armoured blocks, drifting rows and a paddle that narrows stage by stage.",
-        og_title="Core Breaker — a 24-stage breakout campaign, free in your browser",
-        og_desc="Steel plates, armoured blocks and a ball that speeds up every stage. Clear a stage "
-                "without losing a life for three stars.",
+        desc="A free 24-stage breakout campaign: faster balls, armoured blocks, bomb blocks, four power "
+             "capsules and an Overdrive gauge that doubles every hit.",
+        og_title="Core Breaker — a 24-stage breakout with power-ups and Overdrive",
+        og_desc="Steel plates, bomb blocks and four capsules: multi-ball, wide paddle, laser and fireball. "
+                "Charge Overdrive and turn a rally into a rampage.",
         genre="Breakout / Arcade",
         name="Core Breaker",
         alt="코어 브레이커",
@@ -137,14 +137,26 @@ GAMES = [
         name="Sky Hopper",
         alt="스카이 호퍼",
     ),
+    dict(
+        slug="orbit-snap",
+        title="Orbit Snap — gravity-snap arcade | Popply",
+        desc="A free gravity-snap arcade: tap anywhere to drop a gravity anchor and bend a racing energy "
+             "core into nodes and bombs. Twelve stages and an endless surge, in your browser.",
+        og_title="Orbit Snap — bend the core, snap every node",
+        og_desc="Tap anywhere to drop a gravity anchor. The core bends toward it — chain nodes and bombs "
+                "with one snap before the clock runs out.",
+        genre="Arcade / Physics",
+        name="Orbit Snap",
+        alt="오빗 스냅",
+    ),
 ]
 
 LEGAL = [
-    ("about.html", "About Popply — the free browser arcade of eight hand-built HTML5 games, "
+    ("about.html", "About Popply — the free browser arcade of nine hand-built HTML5 games, "
                    "who makes it and why it stays free to play."),
     ("privacy.html", "Popply's privacy policy: what the free browser arcade does and does not "
                      "collect, how anonymous analytics are used, and what stays on your device."),
-    ("terms.html", "The terms for playing Popply, a free browser arcade of eight HTML5 games. "
+    ("terms.html", "The terms for playing Popply, a free browser arcade of nine HTML5 games. "
                    "No install, no account, no purchase."),
 ]
 

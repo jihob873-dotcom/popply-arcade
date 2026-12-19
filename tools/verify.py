@@ -319,6 +319,45 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     out["sh_portal_best"] = page.evaluate("window.__PORTAL.state.bests['sky-hopper']")
     out["sh_portal_progress"] = page.evaluate("localStorage.getItem('popply.shprogress')")
 
+    # ---- game 9: orbit-snap (gravity-snap arcade) ----
+    open_card(page, "orbit-snap")
+    out["os_hook"] = frame_eval(page, "!!w.__OS")
+    out["os_title"] = frame_eval(page, "(w.document.getElementById('title')||{}).textContent||''")
+    out["os_tiles"] = frame_eval(page, "w.document.querySelectorAll('#stageGrid [data-stage]').length")
+    page.screenshot(path=str(SHOTS / (prefix + "-27-orbit-home.png")))
+    frame_eval(page, "w.__OS.start(1)")
+    page.wait_for_timeout(300)
+    out["os_state_start"] = frame_eval(page, "({screen:w.__OS.state.screen, mode:w.__OS.state.mode, stage:w.__OS.state.stage, timeLeft:w.__OS.state.timeLeft, nodes:w.__OS.state.nodesLeft})")
+    frame_eval(page, "w.__OS.autoPlay(80)")
+    page.wait_for_timeout(2300)
+    out["os_play_state"] = frame_eval(page, "({screen:w.__OS.state.screen, stage:w.__OS.state.stage, score:w.__OS.state.score, snaps:w.__OS.state.snaps, hits:w.__OS.state.hits, maxCombo:w.__OS.state.maxCombo, timeLeft:w.__OS.state.timeLeft})")
+    frame_eval(page, "w.__OS.stopAuto()")
+    page.screenshot(path=str(SHOTS / (prefix + "-28-orbit-play.png")))
+    frame_eval(page, "w.__OS.forceClear()")
+    page.wait_for_timeout(900)
+    out["os_clear_visible"] = frame_eval(page, "w.document.getElementById('scrClear').classList.contains('on')")
+    out["os_clear_text"] = frame_eval(page, "w.document.getElementById('scrClear').innerText")
+    out["os_progress"] = frame_eval(page, "w.__OS.progress")
+    page.screenshot(path=str(SHOTS / (prefix + "-29-orbit-clear.png")))
+    frame_eval(page, "w.__OS.startEndless()")
+    page.wait_for_timeout(300)
+    out["os_endless_start"] = frame_eval(page, "({screen:w.__OS.state.screen, mode:w.__OS.state.mode})")
+    frame_eval(page, "w.__OS.autoPlay(80)")
+    page.wait_for_timeout(1300)
+    out["os_endless_play"] = frame_eval(page, "({screen:w.__OS.state.screen, mode:w.__OS.state.mode, score:w.__OS.state.score, wave:w.__OS.state.wave})")
+    page.screenshot(path=str(SHOTS / (prefix + "-30-orbit-endless.png")))
+    frame_eval(page, "w.__OS.stopAuto()")
+    frame_eval(page, "w.__OS.forceOver()")
+    page.wait_for_timeout(900)
+    out["os_over_visible"] = frame_eval(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    out["os_over_text"] = frame_eval(page, "w.document.getElementById('scrOver').innerText")
+    page.screenshot(path=str(SHOTS / (prefix + "-31-orbit-over.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(500)
+    out["os_best_chip"] = page.inner_text('.card[data-id="orbit-snap"] .bestchip') if page.query_selector('.card[data-id="orbit-snap"] .bestchip') else None
+    out["os_portal_best"] = page.evaluate("window.__PORTAL.state.bests['orbit-snap']")
+    out["os_portal_progress"] = page.evaluate("localStorage.getItem('popply.osprogress')")
+
     # ---- language switch ----
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
@@ -469,6 +508,31 @@ def run_mobile(browser, base, prefix="mobile"):
     page.click("#pBack")
     page.wait_for_timeout(350)
 
+    # orbit snap on touch: every tap is a real touch at the anchor the solver proposes
+    open_card(page, "orbit-snap", touch=True)
+    page.frame_locator("#pFrame").locator("#startBtn").tap()
+    page.wait_for_timeout(80)
+    cb = page.evaluate("""() => { const f = document.querySelector('#pFrame'); const r = f.getBoundingClientRect();
+        const c = f.contentDocument.getElementById('cv'); const cr = c.getBoundingClientRect();
+        return {x:r.x + cr.x, y:r.y + cr.y, w:cr.width, h:cr.height}; }""")
+    taps = 0
+    for _ in range(46):
+        if frame_eval(page, "w.__OS.state.screen") != "play":
+            break
+        a = frame_eval(page, "w.__OS.nextAnchor()")
+        st = frame_eval(page, "w.__OS.state")
+        if a and st["charges"] >= 1:
+            page.touchscreen.tap(cb["x"] + a["x"], cb["y"] + a["y"])
+            taps += 1
+        page.wait_for_timeout(120)
+    out["os_mobile_state"] = frame_eval(page, "w.__OS.state")
+    out["os_mobile_taps"] = taps
+    out["os_mobile_game_overflow"] = frame_eval(page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth, sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})")
+    page.screenshot(path=str(SHOTS / (prefix + "-11-orbit-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(350)
+
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-05-lobby-ko.png")))
@@ -543,6 +607,15 @@ def run_single(browser, path, prefix="single"):
     out["single_sh_state"] = frame_eval(page, "({screen:w.__SH.state.screen, stage:w.__SH.state.stage, target:w.__SH.state.target})")
     page.click("#pBack")
     page.wait_for_timeout(400)
+
+    # orbit snap also runs from the single file
+    open_card(page, "orbit-snap", touch=True)
+    out["single_os_hook"] = frame_eval(page, "!!w.__OS")
+    frame_eval(page, "w.__OS.start(1)")
+    page.wait_for_timeout(350)
+    out["single_os_state"] = frame_eval(page, "({screen:w.__OS.state.screen, stage:w.__OS.state.stage, nodes:w.__OS.state.nodesLeft})")
+    page.click("#pBack")
+    page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-03-bests.png")))
     out.update(rec.summary())
     ctx.close()
@@ -567,10 +640,10 @@ def run_live(browser, url):
 
     results = {}
     for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop",
-                 "merge-meadow", "sky-hopper"):
+                 "merge-meadow", "sky-hopper", "orbit-snap"):
         open_card(page, game)
         results[game] = frame_eval(page,
-            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM||w.__SH), title:(w.document.getElementById('title')||{}).textContent||''})")
+            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM||w.__SH||w.__OS), title:(w.document.getElementById('title')||{}).textContent||''})")
         if game == "core-breaker":
             frame_eval(page, "w.__CB.start(1)")
             page.wait_for_timeout(300)
@@ -611,6 +684,14 @@ def run_live(browser, url):
             results[game]["play"] = frame_eval(page, "({screen:w.__SH.state.screen, stage:w.__SH.state.stage, score:w.__SH.state.score, altitude:w.__SH.state.altitude})")
             frame_eval(page, "w.__SH.stopAuto()")
             page.screenshot(path=str(SHOTS / "live-vercel-sky.png"))
+        elif game == "orbit-snap":
+            frame_eval(page, "w.__OS.start(1)")
+            page.wait_for_timeout(300)
+            frame_eval(page, "w.__OS.autoPlay(80)")
+            page.wait_for_timeout(1500)
+            results[game]["play"] = frame_eval(page, "({screen:w.__OS.state.screen, stage:w.__OS.state.stage, score:w.__OS.state.score, snaps:w.__OS.state.snaps, hits:w.__OS.state.hits})")
+            frame_eval(page, "w.__OS.stopAuto()")
+            page.screenshot(path=str(SHOTS / "live-vercel-orbit.png"))
         page.click("#pBack")
         page.wait_for_timeout(350)
     out["games"] = results
@@ -649,9 +730,9 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_8_cards_all_live": d["cards"] == 8 and d["live_cards"] == 8,
+        "lobby_9_cards_all_live": d["cards"] == 9 and d["live_cards"] == 9,
         "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 2,
-        "arcade_filter_3": d["filter_arcade_cards"] == 3,
+        "arcade_filter_4": d["filter_arcade_cards"] == 4,
         "merge_meadow_runs": d["mm_play_state"]["score"] > 0 and d["mm_play_state"]["bestTier"] >= 2,
         "merge_meadow_clear_screen": d["mm_clear_visible"] and "STAGE" in d["mm_clear_text"].upper(),
         "merge_meadow_unlock": d["mm_progress"]["unlocked"] >= 3 and len(d["mm_progress"]["stars"]) >= 1,
@@ -686,9 +767,9 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_8_games": sorted(report["runs"]["single"]["inline"]) ==
+        "single_9_games": sorted(report["runs"]["single"]["inline"]) ==
             ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "merge-meadow",
-             "neon-orbit", "sky-hopper", "stack-pulse"],
+             "neon-orbit", "orbit-snap", "sky-hopper", "stack-pulse"],
         "single_cb_stage_runs": (report["runs"]["single"].get("single_cb_state") or {}).get("screen") == "play",
         "core_stage_plays": d["cb_play_state"]["bricks"] > 0 and d["cb_play_state"]["ball"]["live"],
         "core_clear_screen": d["cb_clear_screen"] and ("STAGE" in d["cb_clear_text"].upper()),
@@ -714,21 +795,37 @@ def main():
         "sky_hopper_mobile_no_hscroll": report["runs"]["mobile"]["sh_mobile_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["sh_mobile_game_overflow"]["iw"],
         "single_sh_runs": (report["runs"]["single"].get("single_sh_state") or {}).get("screen") == "play",
+        "orbit_snap_runs": d["os_state_start"]["screen"] == "play" and d["os_play_state"]["score"] > 0
+            and (d["os_play_state"]["snaps"] > 0 or d["os_play_state"]["hits"] > 0),
+        "orbit_snap_clear_screen": d["os_clear_visible"] and "STAGE" in d["os_clear_text"].upper(),
+        "orbit_snap_unlock": d["os_progress"]["unlocked"] >= 2 and len(d["os_progress"]["stars"]) >= 1,
+        "orbit_snap_best_chip": bool(d["os_best_chip"]),
+        "orbit_snap_portal_best": d["os_portal_best"] > 0,
+        "orbit_snap_portal_progress": "orbit-snap" in (d.get("os_portal_progress") or ""),
+        "orbit_snap_endless_score": d["os_endless_play"]["mode"] == "endless" and d["os_endless_play"]["score"] > 0,
+        "orbit_snap_over_screen": d["os_over_visible"],
+        "orbit_snap_mobile_taps": report["runs"]["mobile"]["os_mobile_state"]["snaps"] > 0
+            and report["runs"]["mobile"]["os_mobile_state"]["score"] > 0,
+        "orbit_snap_mobile_no_hscroll": report["runs"]["mobile"]["os_mobile_game_overflow"]["sw"]
+            <= report["runs"]["mobile"]["os_mobile_game_overflow"]["iw"],
+        "single_os_runs": (report["runs"]["single"].get("single_os_state") or {}).get("screen") == "play",
     }
     if LIVE:
         lv = report["runs"]["live"]
         report["checks"].update({
             "live_http_200": lv["status"] == 200,
-            "live_lobby_8_live": lv["live_cards"] == 8,
+            "live_lobby_9_live": lv["live_cards"] == 9,
             "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
-            "live_7_games_run": all(v.get("hooks") for v in lv["games"].values())
+            "live_9_games_run": all(v.get("hooks") for v in lv["games"].values())
                 and lv["games"]["2048-blitz"]["play"]["score"] > 0
                 and lv["games"]["core-breaker"]["play"]["screen"] == "play"
                 and lv["games"]["beat-drop"]["play"]["screen"] == "play"
                 and lv["games"]["merge-meadow"]["play"]["dropsLeft"]
                 < lv["games"]["merge-meadow"]["play"]["dropsTotal"]
                 and lv["games"]["sky-hopper"]["play"]["screen"] == "play"
-                and lv["games"]["sky-hopper"]["play"]["altitude"] > 0,
+                and lv["games"]["sky-hopper"]["play"]["altitude"] > 0
+                and lv["games"]["orbit-snap"]["play"]["score"] >= 0
+                and lv["games"]["orbit-snap"]["play"]["screen"] in ("play", "clear"),
             "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
                 and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
         })

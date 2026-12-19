@@ -195,3 +195,21 @@
 | V3-01 | `progress_band`, `achievements_grid` |
 | V3-02 | `detail_sheet`, `player_mission_hud` |
 | V3-03 | `stage_map_view` |
+
+---
+
+## v8 델타 (2026-12-19 · 카탈로그 9종 · 검사 키 이름 기준)
+
+> 위 표의 "게임 5종/⑤" 표기는 v3 시점 기록입니다. 이후 v5~v8에서 게임이 늘며 자동 검사 키 이름이 바뀌었습니다. 현재(9종) 기준:
+
+| 항목 | 현재 키 / 기준 |
+|---|---|
+| 카탈로그 | `.card` 9장, 라이브 9장 (`lobby_9_cards_all_live`), 아케이드 필터 4장(`arcade_filter_4`), 퍼즐 2장(`puzzle_filter_2`) |
+| 업적 | 8개(내용: '아홉 게임 모두 기록'), `all5` goal 9 |
+| 단일 파일 | `single_has_all_games`: `pickle/popply-arcade.html`에 9종 인라인(`single_9_games`) — 파일 크기 726.7KB (구 600KB 목표 초과, 개선 과제) |
+| 게임 훅 | `__CB` core-breaker(24) · `__NO` neon-orbit · `__SP` stack-pulse · `__BP` berry-perfect · `__BL` 2048-blitz · `__BD` beat-drop · `__MM` merge-meadow · `__SH` sky-hopper(12) · `__OS` orbit-snap(12) |
+| 게임별 스테이지 | `stage_map_view`(core-breaker 24) · `sky_hopper_stages`(12) · `orbit_snap_stages`(12 + tiles 12) |
+| 진행 저장 | `popply.cbprogress`(CB) · `popply.shprogress`(Sky Hopper) · `popply.osprogress`(Orbit Snap) — 서로 덮지 않음(`orbit_snap_progress`, `single_os_runs`) |
+| 실제 입력 | `playtest.py` 데스크톱 9종 + 모바일 390×844: Orbit Snap `nextAnchor` 솔버 좌표에 실마우스 클릭/실터치, Core Breaker 파워업 4종·오버드라이브·폭탄 연쇄(`twist`) |
+| 검증 | `qc_audit.py` 85/85 · `verify.py --live` 71/71 · `playtest.py` 0 blocker/0 major/0 minor |
+| 배포 | `tools/deploy_vercel.py`만 사용(CLI 배포는 `/_vercel/insights/script.js` 404를 만듦) |

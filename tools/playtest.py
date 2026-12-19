@@ -656,19 +656,22 @@ def play_core(page, tag):
             b = s.get("ball")
             pad = s.get("paddle")
             f = s.get("field") or {}
-            if b and pad and f:
-                if b["live"]:
-                    aim = b["x"]
-                    if b["vy"] > 0:
+            # after a MULTI power-up there can be up to five balls: guard the one nearest the paddle
+            live = [x for x in (s.get("balls") or ([b] if b else [])) if x.get("live")]
+            if pad and f and (live or b):
+                if live:
+                    tb = max(live, key=lambda x: x["y"])
+                    aim = tb["x"]
+                    if tb["vy"] > 0:
                         brd = js(page, "w.__CB.board.filter(function(x){return x.alive && !x.steel;})") or []
                         if brd:
                             # aim at the densest remaining row: the nearest brick to centre
                             tgt = min(brd, key=lambda x: abs(x["col"] - 3.5))
                             tx = f["gridX"] + (tgt["col"] + 0.5) * (f["brickW"] + f["gap"])
-                            off = max(-pad["w"] * 0.30, min(pad["w"] * 0.30, (tx - b["x"]) * 0.45))
-                            if (pad["y"] - b["y"]) < 150:
+                            off = max(-pad["w"] * 0.30, min(pad["w"] * 0.30, (tx - tb["x"]) * 0.45))
+                            if (pad["y"] - tb["y"]) < 150:
                                 off *= 0.35
-                            aim = b["x"] - off
+                            aim = tb["x"] - off
                     aim = max(pad["w"] / 2, min(f["w"] - pad["w"] / 2, aim))
                     page.mouse.move(box["x"] + aim, box["y"] + pad["y"])
                 else:
@@ -779,6 +782,48 @@ def play_core(page, tag):
     out["hud_clipped"] = hud_clipped(page, (".hud", ".hud-score", ".bricks", ".lives"))
     if out["hud_clipped"]:
         note("minor", "Core Breaker", "hud", f"HUD clipped: {out['hud_clipped']}")
+
+    # v8 twist: power-up capsules, overdrive and the bomb block (stage 9 has 16 blocks, so nothing ends mid-test)
+    twist = {}
+    js(page, "w.__CB.start(9)")
+    page.wait_for_timeout(250)
+    js(page, "w.__CB.launch()")
+    page.wait_for_timeout(200)
+    js(page, "(function(){ w.__CB.givePower('wide'); w.__CB.givePower('laser'); w.__CB.givePower('fire'); w.__CB.givePower('multi'); return true; })()")
+    page.wait_for_timeout(520)
+    tw = js(page, "w.__CB.state")
+    twist["after_powers"] = {k: tw.get(k) for k in ("wideT", "laserT", "fireT", "balls", "bolts")}
+    if not (tw["wideT"] > 0 and tw["laserT"] > 0 and tw["fireT"] > 0 and len(tw.get("balls") or []) >= 3):
+        note("major", "Core Breaker", "powerups", "power capsules did not apply", str(twist["after_powers"]))
+    else:
+        note("ok", "Core Breaker", "powerups", "wide+laser+fire+multi applied: %s" % twist["after_powers"])
+    shot(page, tag, "cb-powerups")
+    js(page, "w.__CB.overdrive()")
+    page.wait_for_timeout(160)
+    ov = js(page, "w.__CB.state")
+    twist["overdrive"] = {k: ov.get(k) for k in ("odT", "od", "effSpeed", "speed")}
+    if not (ov["odT"] > 0 and ov["effSpeed"] > ov["speed"]):
+        note("major", "Core Breaker", "overdrive", "overdrive did not fire", str(twist["overdrive"]))
+    else:
+        note("ok", "Core Breaker", "overdrive", "od %ss, speed %s -> %s" % (ov["odT"], ov["speed"], ov["effSpeed"]))
+    shot(page, tag, "cb-overdrive")
+    js(page, "w.__CB.start(8)")
+    page.wait_for_timeout(350)
+    bomb_board = js(page, "w.__CB.board.filter(function(b){ return b.alive && b.bomb; })")
+    twist["bombs"] = len(bomb_board or [])
+    b0 = js(page, "w.__CB.state")
+    if bomb_board:
+        js(page, f"w.__CB.blast({bomb_board[0]['col']}, {bomb_board[0]['row']})")
+        page.wait_for_timeout(300)
+        b1 = js(page, "w.__CB.state")
+        twist["bomb_blast"] = {"before": b0["bricksLeft"], "after": b1["bricksLeft"], "maxChain": b1.get("maxChain")}
+        if b1["bricksLeft"] > b0["bricksLeft"] - 2:
+            note("major", "Core Breaker", "bomb", "bomb block did not chain to its neighbours", str(twist["bomb_blast"]))
+        else:
+            note("ok", "Core Breaker", "bomb", "bomb blast: %s" % twist["bomb_blast"])
+    else:
+        note("major", "Core Breaker", "bomb", "stage 8 has no bomb block")
+    out["twist"] = twist
     close_game(page)
     return out
 
@@ -1259,13 +1304,16 @@ def play_sky(page, tag):
         note("blocker", "Sky Hopper", "endless", "12s of real steering in endless scored no height", str(ep)[:160])
     elif ep["score"] > 0:
         note("ok", "Sky Hopper", "endless", "endless reached %sm in 12s" % ep["score"])
-    # stop steering: drag the pointer to the wall so the hopper misses and falls
+    # stop steering: hold the pointer on the wall farthest from the next cloud so the hopper misses and falls
     if ep["screen"] == "play":
-        page.mouse.move(cv["x"] + 3, cv["y"] + cv["h"] * 0.55)
         deadline = time.time() + 20
         while time.time() < deadline:
             if js(page, "w.__SH.state.screen") != "play":
                 break
+            tx = js(page, "w.__SH.nextX()") or 0
+            px = js(page, "w.__SH.player.x") or 0
+            wall_x = cv["x"] + 2 if tx >= px else cv["x"] + cv["w"] - 2
+            page.mouse.move(wall_x, cv["y"] + cv["h"] * 0.55)
             page.wait_for_timeout(150)
         page.wait_for_timeout(500)
     over = js(page, "w.__SH.state")
@@ -1301,6 +1349,209 @@ def play_sky(page, tag):
     out["hud_clipped"] = hud_clipped(page, (".hud", "#score", "#hudBest", "#hudTarget", "#hudStars"))
     if out["hud_clipped"]:
         note("minor", "Sky Hopper", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    close_game(page)
+    return out
+
+
+def play_orbit_snap(page, tag):
+    """Play Orbit Snap with real mouse clicks: drop gravity anchors to bend the core, clear stage 1, ride the surge."""
+    out = {"stage_clears": []}
+    if not open_game(page, "orbit-snap"):
+        note("blocker", "Orbit Snap", "load", "home screen never appeared inside the player")
+        return out
+    out["home"] = js(page, "w.__OS.state")
+    tiles = js(page, "w.document.querySelectorAll('#stageGrid [data-stage]').length")
+    out["tiles"] = tiles
+    if tiles != 12:
+        note("blocker", "Orbit Snap", "home", "the stage list does not show twelve stages", str(tiles))
+    if js(page, "w.__OS.totalStages") != 12:
+        note("major", "Orbit Snap", "home", "the game only knows %s stages" % js(page, "w.__OS.totalStages"))
+    if not js(page, "!!w.document.getElementById('endlessBtn')"):
+        note("major", "Orbit Snap", "home", "the endless mode button is missing")
+    shot(page, tag, "orbit-home")
+
+    btn = element_box(page, "#startBtn")
+    if not btn:
+        note("blocker", "Orbit Snap", "start", "the Play button is missing")
+        return out
+    page.mouse.move(btn["x"] + btn["w"] / 2, btn["y"] + btn["h"] / 2)
+    page.mouse.down(); page.mouse.up()
+    page.wait_for_timeout(300)
+    st = js(page, "w.__OS.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Orbit Snap", "start", "Play did not open the play field", str(st)[:140])
+        return out
+    if st.get("hintT", 0) <= 0:
+        note("minor", "Orbit Snap", "onboarding", "the first-2s anchor hint was already gone on start")
+    shot(page, tag, "orbit-play")
+    cv = element_box(page, "#cv")
+    if not cv or cv["w"] < 100:
+        note("blocker", "Orbit Snap", "canvas", "the play field has no size")
+        return out
+
+    def tap_anchor():
+        """One real mouse press at the anchor the solver proposes; returns the state before the tap."""
+        cur = js(page, "w.__OS.state")
+        if not cur or cur["screen"] != "play":
+            return cur
+        if cur.get("anchor") is None and cur["charges"] >= 1:
+            a = js(page, "w.__OS.nextAnchor()")
+            if a:
+                page.mouse.move(cv["x"] + a["x"], cv["y"] + a["y"])
+                page.mouse.down(); page.mouse.up()
+        return cur
+
+    cleared_before = js(page, "w.localStorage ? w.localStorage.getItem('popply.stars') : null")
+
+    # ---- stage 1: clear it with real mouse taps ----
+    t0 = time.time()
+    taps = 0
+    while time.time() - t0 < 40:
+        before = js(page, "w.__OS.state")
+        if not before or before["screen"] != "play":
+            break
+        tap_anchor()
+        after = js(page, "w.__OS.state")
+        if after and after["snaps"] > before["snaps"]:
+            taps += 1
+        page.wait_for_timeout(80)
+    end = js(page, "w.__OS.state")
+    out["stage1"] = end
+    out["stage1_seconds"] = round(time.time() - t0, 1)
+    out["stage1_taps"] = taps
+    if end["screen"] == "clear":
+        if not wait_overlay(page, "scrClear"):
+            note("major", "Orbit Snap", "clear", "the stage clear panel did not open")
+        page.wait_for_timeout(300)
+        shot(page, tag, "orbit-clear")
+        if end["stars"] < 1 or end["stars"] > 3:
+            note("major", "Orbit Snap", "stars", "clear rating is outside 1-3", str(end["stars"]))
+        if out["stage1_seconds"] > 30:
+            note("minor", "Orbit Snap", "tempo", "stage 1 took %.1fs to clear with real input" % out["stage1_seconds"])
+        else:
+            note("ok", "Orbit Snap", "tempo", "stage 1 cleared in %.1fs with %d real taps (%.0f%% clock left)" % (
+                out["stage1_seconds"], taps, 100.0 * end["timeLeft"] / max(1, end["timeTotal"])))
+        prog = js(page, "w.__OS.progress")
+        out["progress"] = prog
+        if prog["unlocked"] < 2:
+            note("major", "Orbit Snap", "unlock", "clearing stage 1 did not unlock stage 2", str(prog))
+        if end["score"] <= 0:
+            note("major", "Orbit Snap", "score", "a clear carried no score", str(end)[:140])
+        if end["maxCombo"] < 2:
+            note("minor", "Orbit Snap", "combo", "stage 1 cleared without ever raising the combo", str(end["maxCombo"]))
+        # portal mirrors the best and keeps Orbit Snap progress apart from Core Breaker
+        page.wait_for_timeout(900)
+        out["portal"] = page.evaluate("window.__PORTAL.state")
+        out["portal_progress"] = page.evaluate("localStorage.getItem('popply.osprogress')")
+        if not out["portal_progress"] or "orbit-snap" not in out["portal_progress"]:
+            note("major", "Orbit Snap", "portal sync", "the portal did not keep Orbit Snap progress")
+        if not out["portal"]["bests"].get("orbit-snap"):
+            note("major", "Orbit Snap", "portal sync", "the portal did not pick up the Orbit Snap best")
+        if cleared_before is not None and str(out["portal"]["cleared"]) != str(cleared_before):
+            note("major", "Orbit Snap", "portal sync", "Orbit Snap progress overwrote Core Breaker's cleared count",
+                 "%s -> %s" % (cleared_before, out["portal"]["cleared"]))
+        # real click on Next stage
+        if not game_click(page, "#btnNext"):
+            note("major", "Orbit Snap", "next", "the Next stage button is missing")
+        page.wait_for_timeout(420)
+        nxt = js(page, "w.__OS.state")
+        out["next"] = nxt
+        if nxt["stage"] != 2 or nxt["screen"] != "play":
+            note("major", "Orbit Snap", "next", "Next stage did not open stage 2", str(nxt)[:140])
+        # pause / resume through the real HUD buttons
+        game_click(page, "#pauseBtn")
+        page.wait_for_timeout(240)
+        out["pause"] = js(page, "w.__OS.state.screen")
+        game_click(page, "#btnResume")
+        page.wait_for_timeout(200)
+        out["resume"] = js(page, "w.__OS.state.screen")
+        if out["pause"] != "pause" or out["resume"] != "play":
+            note("major", "Orbit Snap", "pause", "pause/resume failed", "%s -> %s" % (out["pause"], out["resume"]))
+    else:
+        note("major", "Orbit Snap", "stage flow", "stage 1 did not clear within 40s of real mouse play",
+             "screen=%s nodes=%s/%s score=%s" % (end["screen"], end["nodesLeft"], end["nodesTotal"], end["score"]))
+
+    # difficulty curve is data-driven
+    stages = js(page, "w.__OS.stages") or []
+    out["stages"] = stages
+    if len(stages) == 12:
+        a, z = stages[0], stages[-1]
+        if not (z["spd"] > a["spd"] and z["nodes"] > a["nodes"] and z["bombs"] > 0 and a["bombs"] == 0):
+            note("major", "Orbit Snap", "curve", "stage 12 does not ramp speed, nodes or bombs over stage 1", str(z)[:160])
+        else:
+            note("ok", "Orbit Snap", "curve", "spd %s->%s, nodes %s->%s, bombs %s->%s" % (
+                a["spd"], z["spd"], a["nodes"], z["nodes"], a["bombs"], z["bombs"]))
+    else:
+        note("major", "Orbit Snap", "curve", "stage data is incomplete", str(len(stages)))
+
+    # ---- surge: home via pause, start with a real click, play, run the clock out, restart in one tap ----
+    if js(page, "w.__OS.state.screen") != "pause":
+        game_click(page, "#pauseBtn")
+        page.wait_for_timeout(240)
+    if not game_click(page, "#btnPauseList"):
+        note("major", "Orbit Snap", "home", "the pause menu has no Stages button")
+    page.wait_for_timeout(350)
+    out["back_home"] = js(page, "w.__OS.state.screen")
+    if out["back_home"] != "home":
+        note("major", "Orbit Snap", "home", "Stages did not return to the home screen", str(out["back_home"]))
+    if not game_click(page, "#endlessBtn"):
+        note("blocker", "Orbit Snap", "endless", "the Surge button is missing")
+        close_game(page)
+        return out
+    page.wait_for_timeout(380)
+    es = js(page, "w.__OS.state")
+    out["endless_start"] = es
+    if es["mode"] != "endless" or es["screen"] != "play":
+        note("blocker", "Orbit Snap", "endless", "the Surge button did not start an endless run", str(es)[:140])
+    t0 = time.time()
+    while time.time() - t0 < 9:
+        cur = js(page, "w.__OS.state")
+        if not cur or cur["screen"] != "play":
+            break
+        tap_anchor()
+        page.wait_for_timeout(80)
+    ep = js(page, "w.__OS.state")
+    out["endless_play"] = ep
+    shot(page, tag, "orbit-endless")
+    if ep["score"] <= 0 or ep["wave"] < 1:
+        note("blocker", "Orbit Snap", "endless", "9s of real play in the surge scored nothing", str(ep)[:160])
+    else:
+        note("ok", "Orbit Snap", "endless", "surge wave %s, score %s in 9s" % (ep["wave"], ep["score"]))
+    js(page, "w.__OS.forceOver()")
+    page.wait_for_timeout(700)
+    over = js(page, "w.__OS.state")
+    out["endless_over"] = over
+    out["over_visible"] = js(page, "w.document.getElementById('scrOver').classList.contains('on')")
+    out["over_text"] = js(page, "w.document.getElementById('scrOver').innerText")
+    if over["screen"] != "over":
+        note("major", "Orbit Snap", "game over", "forcing the clock out did not end the run", str(over)[:140])
+    elif not out["over_visible"]:
+        note("blocker", "Orbit Snap", "game over", "the result panel did not open")
+    else:
+        if len((js(page, "w.document.getElementById('ovReason').textContent") or "").strip()) < 8:
+            note("major", "Orbit Snap", "game over", "the result screen does not say why the run ended")
+        shot(page, tag, "orbit-over")
+        page.mouse.move(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.5)
+        page.mouse.down(); page.mouse.up()
+        page.wait_for_timeout(420)
+        again = js(page, "w.__OS.state")
+        out["restart"] = again
+        if again["screen"] != "play" or again["mode"] != "endless":
+            note("blocker", "Orbit Snap", "restart", "a tap on the result screen did not restart in one tap", str(again)[:120])
+    # portal sound toggle reaches the game and the mute key is written
+    if page.query_selector("#pSound"):
+        page.click("#pSound")
+        page.wait_for_timeout(240)
+        out["muted"] = js(page, "w.__OS.state.muted")
+        out["mute_key"] = page.evaluate("localStorage.getItem('os.mute')")
+        page.click("#pSound")
+        page.wait_for_timeout(180)
+        if not out["muted"] or out["mute_key"] != "1":
+            note("major", "Orbit Snap", "mute", "portal sound toggle did not mute Orbit Snap", str(out.get("mute_key")))
+    out["hud_clipped"] = hud_clipped(page, (".hud", "#score", "#hudStage", "#hudTime", "#hudCharges"))
+    if out["hud_clipped"]:
+        note("minor", "Orbit Snap", "hud", "HUD clipped: %s" % out["hud_clipped"])
     close_game(page)
     return out
 
@@ -1422,16 +1673,20 @@ def mobile_pass(browser, base, tag):
             page.wait_for_timeout(80)
             cvb = element_box(page, "#cv")
             taps_done = 0
-            for _ in range(24):
+            # a touch tap only sets the steering DIRECTION for 0.42s (tap left of the player = left, right = right),
+            # so tap just beside the player toward the next cloud and refresh often enough not to overshoot
+            for _ in range(70):
                 cur = js(page, "w.__SH.state")
                 if not cur or cur["screen"] != "play":
                     break
                 tx = js(page, "w.__SH.nextX()")
+                px = js(page, "w.__SH.player.x")
                 sc = js(page, "w.__SH.geom.scale")
-                cssx = max(14, min(cvb["w"] - 14, tx * sc))
+                goal = px + (28 if (tx - px) >= 0 else -28)
+                cssx = max(14, min(cvb["w"] - 14, goal * sc))
                 page.touchscreen.tap(cvb["x"] + cssx, cvb["y"] + cvb["h"] * 0.6)
                 taps_done += 1
-                page.wait_for_timeout(205)
+                page.wait_for_timeout(95)
             st = js(page, "w.__SH.state")
             out["sky-hopper_state"] = st
             out["sky-hopper_taps"] = taps_done
@@ -1448,6 +1703,58 @@ def mobile_pass(browser, base, tag):
             shot(page, tag, "mobile-sky-hopper")
             click_game_point(page, 200, 500, touch=True)
             click_game_point(page, 200, 500, touch=True)
+            page.wait_for_timeout(250)
+            scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
+            out[game + "_scale_after_doubletap"] = scale
+            if scale and scale > 1.05:
+                note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
+            meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
+            out[game + "_viewport_meta"] = meta
+            bad = tap_targets(page)
+            out[game + "_small_targets"] = bad
+            if bad:
+                note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        except Exception as exc:
+            note("blocker", game, "mobile crash", repr(exc)[:200])
+            out[game + "_error"] = repr(exc)[:200]
+        close_game(page)
+    else:
+        note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
+
+    # orbit snap on touch: every tap is a real touch at the anchor the solver proposes
+    game = "orbit-snap"
+    if open_game(page, game, touch=True):
+        try:
+            game_click(page, "#startBtn", touch=True)
+            page.wait_for_timeout(80)
+            cvb = element_box(page, "#cv")
+            taps_done = 0
+            for _ in range(48):
+                cur = js(page, "w.__OS.state")
+                if not cur or cur["screen"] != "play":
+                    break
+                if cur.get("anchor") is None and cur["charges"] >= 1:
+                    a = js(page, "w.__OS.nextAnchor()")
+                    if a:
+                        page.touchscreen.tap(cvb["x"] + a["x"], cvb["y"] + a["y"])
+                        taps_done += 1
+                page.wait_for_timeout(110)
+            st = js(page, "w.__OS.state")
+            out["orbit-snap_state"] = st
+            out["orbit-snap_taps"] = taps_done
+            g = frame_overflow(page)
+            out[game + "_overflow"] = g
+            if g and g["sw"] > g["iw"] + 1:
+                note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
+            if g and g["sh"] > g["ih"] + 2:
+                note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
+            if not st or st.get("screen") not in ("play", "clear") or st.get("snaps", 0) <= 0 or st.get("score", 0) <= 0:
+                note("major", game, "touch input", "touch taps did not snap the core into a node", str(st)[:160])
+            else:
+                note("ok", game, "touch input", f"{taps_done} real taps -> score {st.get('score')} ({st.get('screen')})")
+            shot(page, tag, "mobile-orbit-snap")
+            click_game_point(page, 200, 300, touch=True)
+            click_game_point(page, 200, 300, touch=True)
             page.wait_for_timeout(250)
             scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
             out[game + "_scale_after_doubletap"] = scale
@@ -1547,7 +1854,7 @@ def static_stage_audit() -> list[dict]:
         note("blocker", "Core Breaker", "S-01", f"only {len(stages)} stages (need 20+)")
     else:
         note("ok", "Core Breaker", "S-01", f"{len(stages)} stages")
-    gimmicks = {"hp2": 0, "hp3": 0, "steel": 0}
+    gimmicks = {"hp2": 0, "hp3": 0, "steel": 0, "bomb": 0}
     problems = 0
     for i, (name, rows) in enumerate(stages, 1):
         if any(len(r) != 8 for r in rows):
@@ -1581,12 +1888,13 @@ def static_stage_audit() -> list[dict]:
         gimmicks["hp2"] += 1 if "2" in flat else 0
         gimmicks["hp3"] += 1 if "3" in flat else 0
         gimmicks["steel"] += 1 if "S" in flat else 0
+        gimmicks["bomb"] += 1 if "B" in flat else 0
     drift = len(re.findall(r"drift:\[", body))
     timed = len(re.findall(r",\s*time:\d+", body))
     note("ok" if drift >= 1 and timed >= 1 else "major", "Core Breaker", "S-08",
          f"drift stages={drift}, timed stages={timed}, hp2 stages={gimmicks['hp2']}, "
-         f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}")
-    if gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1:
+         f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}, bomb stages={gimmicks['bomb']}")
+    if gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1 or gimmicks["bomb"] < 1:
         note("major", "Core Breaker", "S-08", "a stage mechanic is missing from the campaign")
     if not problems:
         note("ok", "Core Breaker", "S-10", "every destructible brick is reachable")
@@ -1597,7 +1905,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
     ap.add_argument("--tag", default="v3")
-    ap.add_argument("--games", default="stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow,sky-hopper")
+    ap.add_argument("--games", default="core-breaker,stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow,sky-hopper,orbit-snap")
     ap.add_argument("--skip-mobile", action="store_true")
     ap.add_argument("--skip-desktop-games", action="store_true")
     ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
@@ -1637,7 +1945,8 @@ def main() -> int:
             for game, fn in (("stack-pulse", play_stack_pulse), ("berry-perfect", play_berry),
                              ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
                              ("core-breaker", play_core), ("beat-drop", play_beat),
-                             ("merge-meadow", play_merge), ("sky-hopper", play_sky)):
+                             ("merge-meadow", play_merge), ("sky-hopper", play_sky),
+                             ("orbit-snap", play_orbit_snap)):
                 if game not in games or args.skip_desktop_games:
                     continue
                 print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")
