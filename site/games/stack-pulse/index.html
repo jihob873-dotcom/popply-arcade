@@ -316,6 +316,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var base = 620 * Math.pow(2, Math.min(combo, 12) / 12);
       tone(base, 0.10, 'sine', 0.10, base * 1.01);
       tone(base * 1.5, 0.13, 'sine', 0.075, base * 1.52, 0.045);
+      if(combo >= 3) tone(base * 2, 0.14, 'triangle', 0.05, base * 2.02, 0.075);
     },
     over: function(){
       tone(300, 0.16, 'triangle', 0.11, 200);
@@ -370,11 +371,25 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var runStart = 0, elapsed = 0;
   var drop = null;                 // {x,w,color,from,to,t,dur,perfect}
   var faller = null;               // missed piece tumbling away
-  var particles = [], floats = [];
-  var shakeT = 0, shakeMag = 0;
+  var particles = [], floats = [], rings = [];
+  var trauma = 0, hitStopUntil = 0, hitStopCount = 0;
   var flashA = 0;
   var clouds = [], stars = [];
   var last = 0;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  try{
+    if(window.matchMedia){
+      var _rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if(_rmq.addEventListener) _rmq.addEventListener('change', function(e){ REDUCED = !!e.matches; if(REDUCED){ trauma = 0; flashA = 0; rings.length = 0; } });
+    }
+  }catch(e){}
+  function addTrauma(a){ if(REDUCED) return; trauma = Math.min(1, trauma + Math.max(0, a)); }
+  function hitStop(ms){ if(REDUCED || !(ms > 0)) return; var t = performance.now() + ms; if(t > hitStopUntil){ hitStopUntil = t; hitStopCount++; } }
+  function ringAt(x, y, color, dur, r1){
+    if(REDUCED) return;
+    rings.push({ x:x, y:y, c:color, t0:performance.now(), dur:(dur||0.24)*1000, r0:6, r1:r1||46 });
+    if(rings.length > 8) rings.shift();
+  }
 
   function blockTopY(i){ return H - GROUND - (i + 1) * BH + cam; }
 
@@ -397,8 +412,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     blocks = [{ x: FX + FW/2 - baseW*0.5, w: baseW, c:'#14122B', base:true }];
     level = 0; score = 0; comboN = 0; perfects = 0;
     cam = 0; camTarget = 0;
-    particles = []; floats = []; drop = null; faller = null;
-    shakeT = 0; flashA = 0;
+    particles = []; floats = []; rings = []; drop = null; faller = null;
+    trauma = 0; hitStopUntil = 0; flashA = 0;
     spawnMover(1);
     updateHUD(true);
   }
@@ -457,6 +472,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     floats.push({ x:x + (Math.random()-0.5)*12, y:y - shift, text:text, c:color, life:1, size:size || 18, vy:-46 });
   }
   function burst(x, y, n, color){
+    if(REDUCED) n = Math.max(2, Math.ceil(n * 0.4));
     for(var i=0;i<n;i++){
       var a = Math.random()*Math.PI*2, sp = 40 + Math.random()*220;
       particles.push({
@@ -482,7 +498,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       // missed entirely — the whole piece tumbles away
       faller = { x:mover.x, w:mover.w, c:mover.c, vx:mover.dir * 60, vy:-30, rot:0, vr:(Math.random()-0.5)*6 };
       sfx.over();
-      shakeT = 0.32; shakeMag = 7;
+      addTrauma(0.85); hitStop(26);
+      flashA = REDUCED ? 0 : 0.24;
+      ringAt(mover.x + mover.w/2, H - GROUND - BH * 1.2, '#FF4D6D', 0.30, 74);
       mover = null;
       endGame();
       return;
@@ -508,15 +526,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       score += bonus;
       addFloat(placedX + placedW/2, drop.to - BH*2.2, 'PERFECT +' + bonus, '#3B2BD6', 13 + Math.min(comboN,5));
       burst(placedX + placedW/2, drop.to + BH*0.5, 14, '#FFB020');
+      burst(placedX + placedW/2, drop.to + BH*0.5, 5, '#FFFFFF');
       sfx.perfect(comboN);
-      shakeT = 0.10; shakeMag = 1.6;
+      addTrauma(0.20 + Math.min(0.22, comboN * 0.03));
+      hitStop(comboN >= 5 || perfects % 10 === 0 ? 26 : 16);
+      ringAt(placedX + placedW/2, drop.to + BH*0.5, '#FFB020', 0.22, 42 + Math.min(34, comboN * 3));
+      if(comboN >= 3) ringAt(placedX + placedW/2, drop.to + BH*0.5, '#FFFFFF', 0.15, 30 + Math.min(20, comboN * 2));
       var cb = $('combo'); cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop');
-      if(perfects % 10 === 0) flashA = 0.28;
+      if(perfects % 10 === 0) flashA = REDUCED ? 0 : 0.28;
+      else if(comboN >= 5 && comboN % 5 === 0) flashA = Math.max(flashA, REDUCED ? 0 : 0.12);
       if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
     }else{
       comboN = 0;
       burst(left + overlap*0.5, drop.to + BH*0.5, 7, '#FFFFFF');
       sfx.drop();
+      addTrauma(0.32); hitStop(20);
+      ringAt(left + overlap*0.5, drop.to + BH*0.5, '#FFFFFF', 0.18, 34);
     }
 
     level++;
@@ -556,6 +581,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('ovPerfect').textContent = perfects;
     $('ovHeight').textContent = level;
     $('newBest').classList.toggle('on', isBest && score > 0);
+    addTrauma(0.6); hitStop(24);
+    if(screen === 'over') flashA = Math.max(flashA, REDUCED ? 0 : 0.16);
     setTimeout(function(){
       if(screen === 'over') $('overScreen').classList.add('on');
     }, 620);
@@ -583,14 +610,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       if(c.x - c.s > W + 40){ c.x = -c.s - 40; c.y = Math.random()*H*0.75; }
     }
 
-    if(shakeT > 0) shakeT -= dt;
+    if(trauma > 0) trauma = Math.max(0, trauma - dt * 2.4);
     if(flashA > 0) flashA = Math.max(0, flashA - dt * 2.4);
+    for(var ri=rings.length-1; ri>=0; ri--){ if(now - rings[ri].t0 >= rings[ri].dur) rings.splice(ri,1); }
 
     // camera
     cam += (camTarget - cam) * Math.min(1, dt * 7);
 
+    // short hit-stop: the mover and the dropping block hold for a beat, then resume
+    var frozen = now < hitStopUntil;
+
     // mover
-    if((screen === 'play' || screen === 'start') && mover && !drop){
+    if((screen === 'play' || screen === 'start') && mover && !drop && !frozen){
       mover.x += mover.dir * mover.v * dt;
       var minX = FX + 14, maxX = FX + FW - 14 - mover.w;
       if(mover.x < minX){ mover.x = minX; mover.dir = 1; }
@@ -605,7 +636,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }
 
     // drop animation
-    if(drop){
+    if(drop && !frozen){
       drop.t += dt;
       if(drop.t >= drop.dur){ finishDrop(); }
     }
@@ -642,6 +673,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.quadraticCurveTo(x, y, x+r, y);
     ctx.closePath();
   }
+  // cached gradients (built once per size / palette change — never per frame)
+  var skyGrad = null, skyGradKey = '', sunGrad = null, sunGradKey = '';
+  var groundUnit = null, hazeGrad = null, hazeKey = '';
+  var blockGrads = {};
+  function blockGrad(color, h){
+    var k = color + '|' + h;
+    var g = blockGrads[k];
+    if(!g){
+      g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, shade(color, 0.20));
+      g.addColorStop(0.55, color);
+      g.addColorStop(1, shade(color, -0.14));
+      blockGrads[k] = g;
+    }
+    return g;
+  }
   function shade(hex, amt){
     var n = parseInt(hex.slice(1), 16);
     var r = (n>>16)&255, g = (n>>8)&255, b = n&255;
@@ -652,20 +699,31 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   function drawSky(){
     var hue = 202 + Math.min(level * 2.2, 70);
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'hsl(' + hue + ',80%,79%)');
-    g.addColorStop(0.55, 'hsl(' + (hue+7) + ',74%,89%)');
-    g.addColorStop(1, 'hsl(' + (hue+14) + ',66%,95%)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var key = Math.round(hue) + '|' + Math.round(H);
+    if(!skyGrad || skyGradKey !== key){
+      skyGradKey = key;
+      skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, 'hsl(' + hue + ',80%,79%)');
+      skyGrad.addColorStop(0.55, 'hsl(' + (hue+7) + ',74%,89%)');
+      skyGrad.addColorStop(1, 'hsl(' + (hue+14) + ',66%,95%)');
+    }
+    ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
 
-    // sun / moon
+    // sun / moon (cached radial gradient, shifted with the camera)
     var sunY = H * 0.16 - cam * 0.06;
     var sunR = 58 * U;
-    var rg = ctx.createRadialGradient(W*0.78, sunY, 0, W*0.78, sunY, sunR*2.6);
-    rg.addColorStop(0, 'rgba(255,248,219,.95)');
-    rg.addColorStop(0.32, 'rgba(255,236,180,.50)');
-    rg.addColorStop(1, 'rgba(255,236,180,0)');
-    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(W*0.78, sunY, sunR*2.6, 0, Math.PI*2); ctx.fill();
+    var skey = Math.round(W) + '|' + Math.round(H) + '|' + Math.round(sunR * 10);
+    if(!sunGrad || sunGradKey !== skey){
+      sunGradKey = skey;
+      sunGrad = ctx.createRadialGradient(W*0.78, H*0.16, 0, W*0.78, H*0.16, sunR*2.6);
+      sunGrad.addColorStop(0, 'rgba(255,248,219,.95)');
+      sunGrad.addColorStop(0.32, 'rgba(255,236,180,.50)');
+      sunGrad.addColorStop(1, 'rgba(255,236,180,0)');
+    }
+    ctx.save();
+    ctx.translate(0, sunY - H * 0.16);
+    ctx.fillStyle = sunGrad; ctx.beginPath(); ctx.arc(W*0.78, H*0.16, sunR*2.6, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
     ctx.fillStyle = 'rgba(255,252,240,.62)';
     ctx.beginPath(); ctx.arc(W*0.78, sunY, sunR*0.40, 0, Math.PI*2); ctx.fill();
 
@@ -721,11 +779,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function drawGround(){
     var y = H - GROUND + cam;
     if(y > H + 40) return;
-    var g = ctx.createLinearGradient(0, y, 0, H);
-    g.addColorStop(0, 'rgba(255,255,255,.55)');
-    g.addColorStop(1, 'rgba(255,255,255,.10)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y, W, H - y + 2);
+    if(!groundUnit){
+      groundUnit = ctx.createLinearGradient(0, 0, 0, 1);
+      groundUnit.addColorStop(0, 'rgba(255,255,255,.55)');
+      groundUnit.addColorStop(1, 'rgba(255,255,255,.10)');
+    }
+    ctx.save();
+    ctx.translate(0, y); ctx.scale(1, Math.max(1, H - y + 2));
+    ctx.fillStyle = groundUnit;
+    ctx.fillRect(0, 0, W, 1);
+    ctx.restore();
     // dotted horizon
     ctx.fillStyle = 'rgba(20,18,43,.14)';
     for(var x=10;x<W;x+=22){
@@ -743,37 +806,35 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.fillStyle = 'rgba(20,18,43,.08)';
       roundRect(x + 1, y + 5, w, h, r); ctx.fill();
     }
-    var g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, shade(color, 0.20));
-    g.addColorStop(0.55, color);
-    g.addColorStop(1, shade(color, -0.14));
-    ctx.fillStyle = g;
-    roundRect(x, y, w, h, r); ctx.fill();
+    ctx.save();
+    ctx.translate(0, y);
+    ctx.fillStyle = blockGrad(color, h);
+    roundRect(x, 0, w, h, r); ctx.fill();
 
     // top highlight
     ctx.fillStyle = 'rgba(255,255,255,.26)';
-    roundRect(x + 2, y + 2, Math.max(0, w - 4), Math.max(2, h*0.24), r*0.7); ctx.fill();
+    roundRect(x + 2, 2, Math.max(0, w - 4), Math.max(2, h*0.24), r*0.7); ctx.fill();
 
     // right-hand shading for a hint of volume
     ctx.fillStyle = 'rgba(0,0,0,.10)';
-    roundRect(x + w - Math.min(6, w*0.16), y + h*0.28, Math.min(6, w*0.16), h*0.66, r*0.5); ctx.fill();
+    roundRect(x + w - Math.min(6, w*0.16), h*0.28, Math.min(6, w*0.16), h*0.66, r*0.5); ctx.fill();
 
     if(opts.perfect){
       ctx.strokeStyle = 'rgba(255,255,255,.85)';
       ctx.lineWidth = 2;
-      roundRect(x + 1, y + 1, w - 2, h - 2, r); ctx.stroke();
+      roundRect(x + 1, 1, w - 2, h - 2, r); ctx.stroke();
     }
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 
   function draw(){
     ctx.save();
-    var sx = 0, sy = 0;
-    if(shakeT > 0){
-      var k = (shakeT / 0.32) * shakeMag;
-      sx = (Math.random()-0.5) * k; sy = (Math.random()-0.5) * k;
+    if(trauma > 0 && !REDUCED){
+      var tsec = performance.now() / 1000, sk = trauma * trauma * 9;
+      ctx.translate(Math.sin(tsec * 57) * sk * 0.72 + Math.sin(tsec * 103 + 1.3) * sk * 0.28,
+                    Math.sin(tsec * 67 + 0.7) * sk * 0.6 + Math.sin(tsec * 91 + 2.1) * sk * 0.25);
     }
-    ctx.translate(sx, sy);
 
     drawSky();
     drawHills();
@@ -856,6 +917,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.restore();
     }
 
+    // ring shockwaves
+    var rnow = performance.now();
+    for(var ri=0; ri<rings.length; ri++){
+      var rg = rings[ri];
+      var rp = (rnow - rg.t0) / rg.dur;
+      if(rp >= 1) continue;
+      ctx.globalAlpha = Math.max(0, 1 - rp) * 0.8;
+      ctx.strokeStyle = rg.c; ctx.lineWidth = 2.6 * (1 - rp) + 0.8;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r0 + (rg.r1 - rg.r0) * (1 - Math.pow(1 - rp, 2)), 0, 6.284); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // particles
     for(var q=0;q<particles.length;q++){
       var pt = particles[q];
@@ -881,10 +954,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.globalAlpha = 1;
 
     // bottom haze so the tower fades instead of being cut by the screen edge
-    var hz = ctx.createLinearGradient(0, H - 120, 0, H);
-    hz.addColorStop(0, 'rgba(244,248,255,0)');
-    hz.addColorStop(1, 'rgba(244,248,255,.92)');
-    ctx.fillStyle = hz;
+    if(!hazeGrad || hazeKey !== String(Math.round(H))){
+      hazeKey = String(Math.round(H));
+      hazeGrad = ctx.createLinearGradient(0, H - 120, 0, H);
+      hazeGrad.addColorStop(0, 'rgba(244,248,255,0)');
+      hazeGrad.addColorStop(1, 'rgba(244,248,255,.92)');
+    }
+    ctx.fillStyle = hazeGrad;
     ctx.fillRect(0, H - 120, W, 120);
 
     ctx.restore();
@@ -965,7 +1041,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   // debug hooks for automated play-testing
   window.__SP = {
     get state(){ return { screen:screen, score:score, best:S.best, level:level, combo:comboN,
-      perfects:perfects, blocks:blocks.length, moving:!!mover, muted:muted, lang:LANG }; },
+      perfects:perfects, blocks:blocks.length, moving:!!mover, muted:muted, lang:LANG,
+      reduced:REDUCED, hitStop:hitStopCount }; },
     start: startGame,
     tap: tap,
     get mover(){ return mover ? { x:mover.x, w:mover.w, dir:mover.dir, v:mover.v } : null; },

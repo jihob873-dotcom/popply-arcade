@@ -192,20 +192,6 @@
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
   @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important;transition-duration:.001ms !important;} }
 </style>
-<script>
-/* Vercel Web Analytics (free on Hobby). Skipped on local/file origins so the
-   QC and playtest runs never take a 404 on /_vercel/insights/script.js. */
-window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-(function () {
-  var h = location.hostname;
-  if (location.protocol === 'file:' || !h || h === 'localhost' || h === '127.0.0.1' ||
-      h === '0.0.0.0' || h === '[::1]') return;
-  var s = document.createElement('script');
-  s.src = '/_vercel/insights/script.js';
-  s.defer = true;
-  document.head.appendChild(s);
-})();
-</script>
 <!-- POPPLY_ANALYTICS -->
 <script>
 /* Vercel Web Analytics (free on Hobby). Skipped on local/file origins so the
@@ -561,12 +547,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function bass(t, f, dur){ tone(f, t, dur, 'sawtooth', 0.11, f * 0.995); }
   function lead(t, f){ tone(f, t, 0.16, 'triangle', 0.035); tone(f * 2, t, 0.10, 'sine', 0.012); }
   var LANE_NOTE = [440.00, 523.25, 659.25, 783.99];       // A minor pentatonic
-  function pluck(lane, strength){
+  var COMBO_STEPS = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];   // penta ladder: the hit note climbs a step with every combo
+  function pluck(lane, strength, combo){
     var a = audio(); if(!a) return;
     var t0 = a.currentTime + 0.001;
-    var f = LANE_NOTE[lane] * (strength >= 2 ? 1 : 1);
+    var step = COMBO_STEPS[Math.min(COMBO_STEPS.length - 1, Math.max(0, (combo || 1) - 1))];
+    var f = LANE_NOTE[lane] * Math.pow(2, step / 12);
     tone(f, t0, 0.14, 'triangle', 0.16, f * 1.001);
     tone(f * 2, t0, 0.07, 'sine', 0.05);
+    if(strength >= 2) tone(f * 3, t0, 0.05, 'sine', 0.026);
     noise(t0, 0.02, 0.035, 'highpass', 5200);
   }
   function sfx(kind){
@@ -601,7 +590,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var health = 100, lastStars = 0, lastClear = null, bestNow = false;
   var nextStep = 0, musicUntil = 0, audioBase = 0;
   var laneGlow = [0,0,0,0], laneBeam = [0,0,0,0], laneDown = [false,false,false,false];
-  var particles = [], floats = [], shakeT = 0, shakeMag = 0, flash = 0, hitPulse = 0;
+  var particles = [], floats = [], rings = [], flash = 0, hitPulse = 0;
+  var trauma = 0, hitStopUntil = 0, hitStopCount = 0;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  try{
+    if(window.matchMedia){
+      var _rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if(_rmq.addEventListener) _rmq.addEventListener('change', function(e){ REDUCED = !!e.matches; if(REDUCED){ trauma = 0; flash = 0; rings.length = 0; } });
+    }
+  }catch(e){}
+  function addTrauma(a){ if(REDUCED) return; trauma = Math.min(1, trauma + Math.max(0, a)); }
+  function hitStop(ms){ if(REDUCED || !(ms > 0)) return; var t = performance.now() + ms; if(t > hitStopUntil){ hitStopUntil = t; hitStopCount++; } }
+  function ringAt(x, y, color, dur, r1){
+    if(REDUCED) return;
+    rings.push({ x:x, y:y, c:color, t0:performance.now(), dur:(dur||0.24)*1000, r0:6, r1:r1||46 });
+    if(rings.length > 10) rings.shift();
+  }
   var judgeStamp = { txt:'', color:'#fff', t:0, life:0.75, scale:1 };
   var comboPop = 0;
   var bgHue = 0, lastBeat = -1;
@@ -609,7 +613,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   /* =========================================================
      4. layout
      ========================================================= */
-  var bdBgCache = null;
+  var bdBgCache = null, bdAmbGrad = null;
   function buildBdBgCache(){
     bdBgCache = document.createElement('canvas');
     bdBgCache.width = cv.width; bdBgCache.height = cv.height;
@@ -642,6 +646,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     FIELD.hitY = H - FIELD.padH - 30 * U;
     if(FIELD.hitY < FIELD.top + 220) FIELD.hitY = Math.max(FIELD.top + 160, H - FIELD.padH - 8);
     buildBdBgCache();
+    bdAmbGrad = ctx.createRadialGradient(W/2, H*0.30, 0, W/2, H*0.30, Math.max(W, H) * 0.6);
+    bdAmbGrad.addColorStop(0, 'rgba(180,156,255,.16)'); bdAmbGrad.addColorStop(1, 'rgba(8,10,26,0)');
   }
   function hitSpeed(){
     var span = FIELD.hitY - FIELD.top + 70;
@@ -662,8 +668,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     score = 0; combo = 0; maxCombo = 0; accuracy = 100;
     counts = { perfect:0, great:0, good:0, miss:0 };
     health = 100; lastStars = 0; lastClear = null; bestNow = false;
-    particles = []; floats = []; laneGlow = [0,0,0,0]; laneBeam = [0,0,0,0];
-    shakeT = 0; flash = 0; hitPulse = 0; comboPop = 0; lastBeat = -1;
+    particles = []; floats = []; rings = []; laneGlow = [0,0,0,0]; laneBeam = [0,0,0,0];
+    trauma = 0; hitStopUntil = 0; flash = 0; hitPulse = 0; comboPop = 0; lastBeat = -1;
     judgeStamp = { txt:'', color:'#fff', t:0, life:0.75, scale:1 };
     var lead = 0.06;                // song position 0 lands when the first beat is heard
     songPos = 0; songT0 = performance.now() + lead * 1000; songOffset = 0; songRunning = true;
@@ -750,12 +756,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       paintClear();
       showScreen('clear');
       burstStar();
+      addTrauma(0.3);
+      ringAt(W/2, H*0.35, '#FFD166', 0.4, 150);
     }else{
       screen = 'over';
       sfx('fail');
       paintOver();
       showScreen('over');
-      shake(10, 0.3);
+      addTrauma(0.85); hitStop(26);
+      ringAt(W/2, FIELD.hitY, '#FF7A93', 0.36, 140);
     }
     $('hud').classList.remove('on');
     $('pads').classList.remove('on');
@@ -785,7 +794,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       counts.miss++;
       combo = 0;
       health = Math.max(0, health - 7.5);
-      shake(7, 0.16);
+      addTrauma(0.36); hitStop(16);
+      ringAt(laneX(nt.lane), FIELD.hitY, '#FF7A93', 0.2, 46);
       laneGlow[nt.lane] = Math.max(laneGlow[nt.lane], 0.25);
       stamp(t('stampMiss'), '#FF7A93', 0.95);
       floats.push({ x:laneX(nt.lane), y:FIELD.hitY - 26*U, txt:'MISS', color:'#FF7A93', life:0.7, max:0.7, size:13*U });
@@ -803,15 +813,27 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       health = Math.min(100, health + (kind === 'perfect' ? 1.6 : kind === 'great' ? 0.9 : 0.25));
       laneGlow[nt.lane] = 1; laneBeam[nt.lane] = 1;
       if(kind === 'perfect'){
-        hitPulse = 1; flash = Math.min(1, flash + 0.18);
+        hitPulse = 1; flash = REDUCED ? 0 : Math.min(1, flash + 0.18);
         stamp(t('stampPerfect'), '#4FE3FF', 1.05);
-        if(combo % 10 === 0) shake(3.2, 0.12);
-      }else if(kind === 'great') stamp(t('stampGreat'), '#8CFFB0', 0.95);
-      else stamp(t('stampGood'), '#FFD166', 0.85);
+        addTrauma(combo % 10 === 0 ? 0.34 : 0.14);
+        hitStop(combo % 10 === 0 ? 24 : 15);
+        ringAt(laneX(nt.lane), FIELD.hitY, cfg.accent[nt.lane], 0.22, 44 + Math.min(22, combo * 1.2));
+        if(combo % 10 === 0){
+          ringAt(laneX(nt.lane), FIELD.hitY, '#FFFFFF', 0.26, 78);
+          flash = REDUCED ? 0 : Math.min(1, flash + 0.12);
+        }
+      }else if(kind === 'great'){
+        stamp(t('stampGreat'), '#8CFFB0', 0.95);
+        addTrauma(0.10);
+        ringAt(laneX(nt.lane), FIELD.hitY, cfg.accent[nt.lane], 0.16, 34);
+      }else{
+        stamp(t('stampGood'), '#FFD166', 0.85);
+        addTrauma(0.05);
+      }
       floats.push({ x:laneX(nt.lane), y:FIELD.hitY - 26*U, txt:'+' + add, color:kind === 'perfect' ? '#4FE3FF' : kind === 'great' ? '#8CFFB0' : '#FFD166',
         life:0.6, max:0.6, size:(kind === 'perfect' ? 15 : 13) * U });
       burst(nt.lane, kind);
-      pluck(nt.lane, kind === 'perfect' ? 2 : 1);
+      pluck(nt.lane, kind === 'perfect' ? 2 : 1, combo);
     }
     var judged = counts.perfect + counts.great + counts.good + counts.miss;
     accuracy = judged ? Math.max(0, Math.min(100,
@@ -873,12 +895,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function stamp(txt, color, scale){
     judgeStamp = { txt:txt, color:color, t:1, life:0.62, scale:scale || 1 };
   }
-  function shake(mag, dur){ shakeMag = Math.max(shakeMag, mag); shakeT = Math.max(shakeT, dur); }
   function laneX(l){ return FIELD.x + FIELD.laneW * (l + 0.5); }
 
   function burst(lane, kind){
     var x = laneX(lane), y = FIELD.hitY, c = cfg.accent[lane];
     var n = kind === 'perfect' ? 11 : kind === 'great' ? 8 : 5;
+    if(REDUCED) n = Math.max(2, Math.ceil(n * 0.4));
     for(var i=0;i<n;i++){
       var ang = (-Math.PI/2) + (Math.random()-0.5) * Math.PI * 1.25;
       var sp = (90 + Math.random()*230) * U;
@@ -886,10 +908,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp, life:0.45 + Math.random()*0.3, max:0.75,
         color: Math.random() < 0.35 ? '#FFFFFF' : c, size:(1.6 + Math.random()*2.6) * U });
     }
+    if(kind === 'perfect' && !REDUCED){
+      // crisp white sparks on a clean hit
+      for(var w=0; w<5; w++){
+        var wa = -Math.PI/2 + (Math.random()-0.5) * Math.PI * 1.6;
+        var ws = (150 + Math.random()*260) * U;
+        particles.push({ x:x, y:y, vx:Math.cos(wa)*ws, vy:Math.sin(wa)*ws, life:0.3 + Math.random()*0.25, max:0.55,
+          color:'#FFFFFF', size:(1.8 + Math.random()*2.2) * U });
+      }
+    }
     if(particles.length > 220) particles.splice(0, particles.length - 220);
   }
   function burstStar(){
-    for(var i=0;i<26;i++){
+    var n = REDUCED ? 8 : 26;
+    for(var i=0;i<n;i++){
       var ang = Math.random() * Math.PI * 2, sp = (80 + Math.random()*260) * U;
       particles.push({ x:W/2, y:H*0.35, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp,
         life:0.6 + Math.random()*0.5, max:1.1, color:['#4FE3FF','#B49CFF','#FF6BD6','#FFD166'][i%4],
@@ -1093,6 +1125,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.restore();
   }
 
+  function drawRings(){
+    var tnow = performance.now();
+    for(var i=0;i<rings.length;i++){
+      var rg = rings[i], rp = (tnow - rg.t0) / rg.dur;
+      if(rp >= 1) continue;
+      ctx.globalAlpha = Math.max(0, 1 - rp) * 0.85;
+      ctx.strokeStyle = rg.c; ctx.lineWidth = 3 * (1 - rp) + 1;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r0 + (rg.r1 - rg.r0) * (1 - Math.pow(1 - rp, 2)), 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function drawParticles(dt){
     for(var i=particles.length-1;i>=0;i--){
       var p = particles[i];
@@ -1177,11 +1221,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
     var ox = 0, oy = 0;
-    if(shakeT > 0){
-      shakeT -= dt;
-      var m = shakeMag * Math.max(0, shakeT / 0.3);
-      ox = (Math.random()-0.5) * m; oy = (Math.random()-0.5) * m;
-      if(shakeT <= 0) shakeMag = 0;
+    if(trauma > 0 && !REDUCED){
+      var tsec = performance.now() / 1000, sk = trauma * trauma * 10;
+      ox = Math.sin(tsec * 57) * sk * 0.72 + Math.sin(tsec * 103 + 1.3) * sk * 0.28;
+      oy = Math.sin(tsec * 67 + 0.7) * sk * 0.6 + Math.sin(tsec * 91 + 2.1) * sk * 0.25;
     }
     ctx.save(); ctx.translate(ox, oy);
     drawBg();
@@ -1189,6 +1232,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       drawLanes();
       drawNotes();
       drawReceivers();
+      drawRings();
       drawCombo();
       drawReady();
       drawStamp(dt);
@@ -1210,9 +1254,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function seedIdle(){ idleNotes = []; }
   function drawAmbient(dt){
     var hx = W/2;
-    var rad = ctx.createRadialGradient(hx, H*0.30, 0, hx, H*0.30, Math.max(W,H)*0.6);
-    rad.addColorStop(0, 'rgba(180,156,255,.16)'); rad.addColorStop(1, 'rgba(8,10,26,0)');
-    ctx.fillStyle = rad; ctx.fillRect(0,0,W,H);
+    if(!bdAmbGrad){
+      bdAmbGrad = ctx.createRadialGradient(hx, H*0.30, 0, hx, H*0.30, Math.max(W,H)*0.6);
+      bdAmbGrad.addColorStop(0, 'rgba(180,156,255,.16)'); bdAmbGrad.addColorStop(1, 'rgba(8,10,26,0)');
+    }
+    ctx.fillStyle = bdAmbGrad; ctx.fillRect(0,0,W,H);
     // a slow equaliser strip along the bottom keeps the lobby alive without crossing the copy
     var baseY = H - 8;
     var bars = 26, bw = W / bars;
@@ -1480,6 +1526,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     requestAnimationFrame(frame);
     var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
+    var frozen = performance.now() < hitStopUntil;
+    var vdt = frozen ? 0 : dt;   // hit-stop holds the visual simulation only; the song clock stays on real time
 
     if(screen === 'play' && songRunning){
       songPos = (now - songT0) / 1000 + songOffset;
@@ -1489,15 +1537,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         if(songPos > chart.duration) finish('clear');
       }
     }
-    // decay
+    // decay (real time — shake keeps settling through a hit-stop)
+    if(trauma > 0) trauma = Math.max(0, trauma - dt * 2.4);
+    var tnow = performance.now();
+    for(var ri=rings.length-1; ri>=0; ri--){ if(tnow - rings[ri].t0 >= rings[ri].dur) rings.splice(ri,1); }
     for(var l=0;l<LANES;l++){
-      laneGlow[l] = Math.max(0, laneGlow[l] - dt * 3.6);
-      laneBeam[l] = Math.max(0, laneBeam[l] - dt * 2.6);
+      laneGlow[l] = Math.max(0, laneGlow[l] - vdt * 3.6);
+      laneBeam[l] = Math.max(0, laneBeam[l] - vdt * 2.6);
     }
-    hitPulse = Math.max(0, hitPulse - dt * 4.2);
-    flash = Math.max(0, flash - dt * 2.6);
-    comboPop = Math.max(0, comboPop - dt * 4.4);
-    draw(dt);
+    hitPulse = Math.max(0, hitPulse - vdt * 4.2);
+    flash = Math.max(0, flash - vdt * 2.6);
+    comboPop = Math.max(0, comboPop - vdt * 4.4);
+    draw(vdt);
   }
   requestAnimationFrame(frame);
 
@@ -1519,6 +1570,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         judged:judged, notes:chart ? chart.count : 0, progressPct:chart ? Math.round(Math.min(1, songPos / chart.duration) * 100) : 0,
         songPos:Math.round(songPos*100)/100, stars:lastStars, totalStars:starSum(),
         unlocked:progress.unlocked, cleared:clearedCount(), lang:LANG, muted:muted,
+        reduced:REDUCED, hitStop:hitStopCount,
         field:{ w:Math.round(W), h:Math.round(H), x:Math.round(FIELD.x), laneW:Math.round(FIELD.laneW),
                 top:Math.round(FIELD.top), hitY:Math.round(FIELD.hitY), padH:Math.round(FIELD.padH) }
       };

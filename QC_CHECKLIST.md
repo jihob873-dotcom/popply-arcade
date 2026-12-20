@@ -206,10 +206,11 @@
 |---|---|
 | 카탈로그 | `.card` 9장, 라이브 9장 (`lobby_9_cards_all_live`), 아케이드 필터 4장(`arcade_filter_4`), 퍼즐 2장(`puzzle_filter_2`) |
 | 업적 | 8개(내용: '아홉 게임 모두 기록'), `all5` goal 9 |
-| 단일 파일 | `single_has_all_games`: `pickle/popply-arcade.html`에 9종 인라인(`single_9_games`) — 파일 크기 726.7KB (구 600KB 목표 초과, 개선 과제) |
+| 단일 파일 | `single_has_all_games`: `pickle/popply-arcade.html`에 9종 인라인(`single_9_games`) — 빌드 시 esbuild(없으면 Python 폴백)로 인라인 JS/CSS·HTML 공백 최소화 → **552.8KB(566,103B)**, 600KB 목표(M-06) 이내 (2026-12-21 v9 경량화, 구 726.7KB) |
 | 게임 훅 | `__CB` core-breaker(24) · `__NO` neon-orbit · `__SP` stack-pulse · `__BP` berry-perfect · `__BL` 2048-blitz · `__BD` beat-drop · `__MM` merge-meadow · `__SH` sky-hopper(12) · `__OS` orbit-snap(12) |
 | 게임별 스테이지 | `stage_map_view`(core-breaker 24) · `sky_hopper_stages`(12) · `orbit_snap_stages`(12 + tiles 12) |
 | 진행 저장 | `popply.cbprogress`(CB) · `popply.shprogress`(Sky Hopper) · `popply.osprogress`(Orbit Snap) — 서로 덮지 않음(`orbit_snap_progress`, `single_os_runs`) |
 | 실제 입력 | `playtest.py` 데스크톱 9종 + 모바일 390×844: Orbit Snap `nextAnchor` 솔버 좌표에 실마우스 클릭/실터치, Core Breaker 파워업 4종·오버드라이브·폭탄 연쇄(`twist`) |
+| 손맛(v9) | 9종 전 게임에 v6 손맛 패턴 적용 완료(2026-12-21): Core Breaker·Neon Orbit·Merge Meadow는 12-17 v6, Stack Pulse·Berry Perfect·2048 Blitz·Beat Drop은 12-21 v9 — trauma 사인 흔들림·단일 마감 히트스톱(15~28ms)·링 충격파·흰 스파크·상승 음정·`prefers-reduced-motion` 존중 |
 | 검증 | `qc_audit.py` 85/85 · `verify.py --live` 71/71 · `playtest.py` 0 blocker/0 major/0 minor |
 | 배포 | `tools/deploy_vercel.py`만 사용(CLI 배포는 `/_vercel/insights/script.js` 404를 만듦) |
