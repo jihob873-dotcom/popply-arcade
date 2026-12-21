@@ -1402,7 +1402,7 @@ def play_orbit_snap(page, tag):
                 page.mouse.down(); page.mouse.up()
         return cur
 
-    cleared_before = js(page, "w.localStorage ? w.localStorage.getItem('popply.stars') : null")
+    cleared_before = js(page, "w.localStorage ? w.localStorage.getItem('popply.cleared') : null")
 
     # ---- stage 1: clear it with real mouse taps ----
     t0 = time.time()

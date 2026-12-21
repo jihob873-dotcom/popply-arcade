@@ -137,6 +137,11 @@
   .clear-label{font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--ink-3);text-transform:uppercase;margin-top:4px;}
   .clear-meta{display:flex;justify-content:center;gap:22px;margin-top:16px;color:var(--ink-2);font-size:11.5px;font-weight:800;}
   .clear-meta b{color:var(--ink);font-family:var(--display);font-weight:900;font-size:15px;display:block;}
+  .clear-bonus{margin-top:12px;font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--ink-2);line-height:1.55;}
+  .clear-bonus b{color:var(--sun);}
+  .clear-next{margin-top:6px;font-size:11.5px;font-weight:800;color:var(--ink-2);line-height:1.5;}
+  .clear-next b{color:var(--violet-2);font-family:var(--display);font-weight:900;letter-spacing:.01em;}
+  .clear-next .chase{display:block;margin-top:5px;color:var(--sun);font-weight:900;}
   .clear-actions{max-width:340px;margin:22px auto 0;}
   .allclear{margin-top:8px;font-family:var(--display);font-weight:900;font-size:13px;letter-spacing:.16em;
     color:var(--sun);text-transform:uppercase;}
@@ -194,6 +199,11 @@
   .chain.on{opacity:1;}
   .chain.pop{animation:chainPop .26s cubic-bezier(.2,.8,.3,1.2);}
   @keyframes chainPop{0%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.22)}100%{transform:translateX(-50%) scale(1)}}
+  .chainbar{position:absolute;left:50%;top:calc(20% + 26px);transform:translateX(-50%);z-index:4;pointer-events:none;
+    width:88px;height:4px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;opacity:0;transition:opacity .18s;}
+  .chainbar.on{opacity:1;}
+  .chainbar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);
+    background:linear-gradient(90deg,var(--sun),var(--coral));}
   .callout{position:absolute;left:50%;top:29%;transform:translate(-50%,0) scale(.6);z-index:4;pointer-events:none;
     font-family:var(--display);font-weight:900;font-size:clamp(22px,6vw,42px);letter-spacing:.02em;text-transform:uppercase;
     color:#FFD24A;opacity:0;white-space:nowrap;text-shadow:0 6px 24px rgba(0,0,0,.6);}
@@ -258,6 +268,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   <div class="launch" id="launchHint">Tap to launch</div>
   <div class="chain" id="chain"></div>
+  <div class="chainbar" id="chainBar"><i id="chainFill"></i></div>
   <div class="callout" id="callout"></div>
   <div class="flash" id="flash"></div>
 
@@ -318,6 +329,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         <div><b id="clearLives">3</b><span id="lblClearLives">lives left</span></div>
         <div><b id="clearTime">—</b><span id="lblClearTime">seconds</span></div>
       </div>
+      <div class="clear-bonus" id="clearBonus"></div>
+      <div class="clear-next" id="clearNext"></div>
       <div class="allclear" id="allClear" style="display:none">All 24 cores broken</div>
       <div class="clear-actions">
         <button class="btn" id="btnNext">Next stage</button>
@@ -395,7 +408,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       stageLabel:'Stage {n} / 24', soundOn:'Sound on', soundOff:'Sound off',
       od:'Overdrive', odOn:'Overdrive!', smash:'Smash!', boom:'Boom!',
       powMulti:'Multi ×3', powWide:'Wide paddle', powLaser:'Laser', powFire:'Fireball',
-      pW:'Wide', pL:'Laser', pF:'Fire', pO:'OD ×2'
+      pW:'Wide', pL:'Laser', pF:'Fire', pO:'OD ×2',
+      clutch:'Clutch!', chainBang:'Chain ×{n}!', stageIntro:'Stage {n} · {name}',
+      clearBonus:'Bonus', flawless:'Flawless +300', carryOd:'Overdrive {n}% carries over',
+      nextUp:'Next up · Stage {n} · {name}', starChase:'No life lost = ★★★ — replay for 3 stars',
+      tagSteel:'steel', tagBomb:'bomb blocks', tagDrift:'drifting rows', tagArmor:'armour', tagTime:'{s}s clock',
+      lastNext:'Final core — you reached stage 24.'
     },
     ko:{
       homeKicker:'24스테이지 챌린지',
@@ -421,7 +439,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       stageLabel:'{n}스테이지 / 24', soundOn:'소리 켜짐', soundOff:'소리 꺼짐',
       od:'오버드라이브', odOn:'오버드라이브!', smash:'스매시!', boom:'쾅!',
       powMulti:'멀티 볼 ×3', powWide:'패들 확장', powLaser:'레이저', powFire:'불꽃 공',
-      pW:'확장', pL:'레이저', pF:'불꽃', pO:'OD ×2'
+      pW:'확장', pL:'레이저', pF:'불꽃', pO:'OD ×2',
+      clutch:'위기 탈출!', chainBang:'연쇄 ×{n}!', stageIntro:'{n}스테이지 · {name}',
+      clearBonus:'보너스', flawless:'무피해 +300', carryOd:'오버드라이브 {n}% 이월',
+      nextUp:'다음 · {n}스테이지 · {name}', starChase:'목숨 손실 0 = ★★★ — 다시 도전해 별 3개',
+      tagSteel:'강철', tagBomb:'폭발 블록', tagDrift:'흐르는 줄', tagArmor:'장갑', tagTime:'제한 {s}초',
+      lastNext:'마지막 코어 — 24스테이지 도달.'
     }
   };
   var LANG = lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en');
@@ -556,6 +579,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     explode: function(){ noise(0.34, 0.22, 700); tone(110, 0.3, 'sawtooth', 0.12, 42); tone(240, 0.12, 'square', 0.06, 60); },
     laser: function(){ tone(1400, 0.05, 'square', 0.035, 520); },
     smash: function(){ tone(520, 0.07, 'square', 0.06, 900); noise(0.05, 0.05, 3600); },
+    clutch: function(){ tone(520, 0.08, 'triangle', 0.075, 1040); tone(1040, 0.16, 'sine', 0.065, 1568, 0.06); noise(0.16, 0.07, 3200); },
+    milestone: function(n){
+      var base = n >= 8 ? 523.25 : 392;
+      [0, 2, 4, 7].forEach(function(semi, i){ var f = base * Math.pow(2, semi / 12); tone(f, 0.14, 'triangle', 0.065, f * 1.01, i * 0.05); });
+      if(n >= 8) tone(base * 4, 0.24, 'sine', 0.05, base * 4, 0.2);
+    },
     power: function(kind){
       if(kind === 'multi'){ [523, 659, 784].forEach(function(f,i){ tone(f, 0.12, 'triangle', 0.07, f*1.01, i*0.045); }); }
       else if(kind === 'wide'){ tone(392, 0.12, 'sine', 0.07, 523); tone(523, 0.14, 'sine', 0.06, 659, 0.06); }
@@ -590,7 +619,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var BR = { x:0, y:0, w:0, h:0, cols:COLS, rows:0, bw:0, bh:0, gap:6 };
 
   var bgCache = null, lastTimerSec = -1, lastTimerLow = null, lastTimedVis = null;
-  var padGrad = null, padGradH = 0;
+  var padGrad = null, padGradH = 0, slowGrad = null;
   function buildBgCache(){
     bgCache = document.createElement('canvas');
     bgCache.width = cv.width; bgCache.height = cv.height;
@@ -620,6 +649,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     FS = Math.sqrt(W * H);
     buildBgCache();
     padGrad = null;
+    slowGrad = ctx.createRadialGradient(W/2, H/2, Math.min(W, H) * 0.34, W/2, H/2, Math.max(W, H) * 0.62);
+    slowGrad.addColorStop(0, 'rgba(79,227,255,0)');
+    slowGrad.addColorStop(1, 'rgba(79,227,255,0.36)');
     BR.w = Math.min(W - 28, 760);
     BR.x = (W - BR.w) / 2;
     BR.gap = Math.max(4, Math.round(6 * U));
@@ -644,6 +676,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var lastStars = 0, lastClear = null;
   var particles = [], floats = [], stars = [], rings = [], flashA = 0;
   var trauma = 0, hitStopUntil = 0, paddleSquash = 0, hitStopCount = 0;
+  var slowUntil = 0, slowScale = 1, lastClutch = 0, clutchCount = 0, milestoneCount = 0, nextOdCarry = 0, lastChainPct = -1;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   try{
     if(window.matchMedia){
@@ -653,6 +686,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }catch(e){}
   function addTrauma(a){ if(REDUCED) return; trauma = Math.min(1, trauma + Math.max(0, a)); }
   function hitStop(ms){ if(REDUCED || !(ms > 0)) return; var t = performance.now() + ms; if(t > hitStopUntil){ hitStopUntil = t; hitStopCount++; } }
+  function slowmo(scale, ms){
+    if(REDUCED) return;
+    var t0 = performance.now();
+    slowScale = (t0 < slowUntil) ? Math.min(slowScale, scale) : scale;
+    var end = t0 + ms;
+    if(end > slowUntil) slowUntil = end;
+  }
   var last = 0, paused = false, tick = 0;
   var launchT = 0;
   var bricksLeft = 0;
@@ -757,13 +797,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     bestAtStart = S.best;
     lastStars = 0;
     rally = 1; wideT = 0; laserT = 0; fireT = 0; od = 0; odT = 0; laserCd = 0;
+    if(nextOdCarry > 0){ od = Math.min(60, nextOdCarry); nextOdCarry = 0; }
     drops = []; bolts = []; sinceDrop = 0; dropCount = 0; clearQueued = false;
     paddle = {x: W/2 - paddleW()/2, y: paddleY(), w: paddleW(), h: 12 * U, vx:0, px: W/2};
     newBall();
     particles = []; floats = []; rings = []; trauma = 0; hitStopUntil = 0; paddleSquash = 0; flashA = 0;
+    slowUntil = 0; slowScale = 1; lastChainPct = -1;
     lastOdPct = -1; lastPowSig = '';
     stageStart = performance.now();
     $('chain').classList.remove('on');
+    $('chainBar').classList.remove('on');
     $('callout').classList.remove('on');
     paintHud(); paintTimer();
   }
@@ -798,6 +841,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     audio();
     if(opts.carryScore){ score = opts.carryScore; }
     paintHud();
+    callout(t('stageIntro', {n:stageNo, name:stage[LANG] || stage.en}), '#B49CFF');
     notify('stage', {stage:stageNo});
   }
 
@@ -809,15 +853,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     progress.stars[stageNo] = Math.max(prev, star);
     if(stageNo + 1 > progress.unlocked) progress.unlocked = Math.min(TOTAL, stageNo + 1);
     saveProgress();
-    var bonus = 400 + lives * 250 + (timed ? Math.round(timeLeft * 8) : 0);
+    var perfect = lives === lives0;
+    var bonus = 400 + lives * 250 + (perfect ? 300 : 0) + (timed ? Math.round(timeLeft * 8) : 0);
     score += bonus;
+    var carry = odT > 0 ? 60 : Math.round(od * 0.5);
+    nextOdCarry = carry;
     if(score > S.best){ S.best = score; lsSet(KEY.best, S.best); }
-    lastClear = {stage:stageNo, score:score, stars:star, lives:lives,
+    lastClear = {stage:stageNo, score:score, stars:star, lives:lives, bonus:bonus, perfect:perfect, carry:carry,
       seconds: Math.round((performance.now() - stageStart) / 1000)};
     screen = 'clear';
+    drops = []; bolts = [];
     $('hud').classList.remove('on');
     $('launchHint').classList.remove('on');
     $('chain').classList.remove('on');
+    $('chainBar').classList.remove('on');
     $('app').classList.remove('od');
     sfx.clear();
     addTrauma(0.55);
@@ -834,11 +883,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function endGame(reason){
     if(screen !== 'play') return;
     screen = 'over';
+    drops = []; bolts = [];
     lsSet('cb.runs', S.runs = S.runs + 1);
     if(score > S.best){ S.best = score; lsSet(KEY.best, S.best); }
     $('hud').classList.remove('on');
     $('launchHint').classList.remove('on');
     $('chain').classList.remove('on');
+    $('chainBar').classList.remove('on');
     $('app').classList.remove('od');
     sfx.over();
     $('overKicker').textContent = t('overKicker');
@@ -857,8 +908,25 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     setTimeout(function(){ if(screen === 'over') showScreen('over'); }, 640);
   }
 
+  function stageTags(st){
+    var tags = [];
+    if(!st) return tags;
+    var has = { armor:false, bomb:false, steel:false };
+    (st.rows || []).forEach(function(r){
+      if(r.indexOf('2') !== -1 || r.indexOf('3') !== -1) has.armor = true;
+      if(r.indexOf('B') !== -1) has.bomb = true;
+      if(r.indexOf('S') !== -1) has.steel = true;
+    });
+    if(has.armor) tags.push(t('tagArmor'));
+    if(has.bomb) tags.push(t('tagBomb'));
+    if(has.steel) tags.push(t('tagSteel'));
+    if(st.drift && st.drift.length) tags.push(t('tagDrift'));
+    if(st.time) tags.push(t('tagTime', {s:st.time}));
+    return tags;
+  }
+
   function paintClear(){
-    var c = lastClear || {stage:stageNo, score:score, stars:1, lives:lives, seconds:0};
+    var c = lastClear || {stage:stageNo, score:score, stars:1, lives:lives, seconds:0, bonus:0, perfect:false, carry:0};
     $('clearKicker').textContent = t('clearKicker');
     $('clearStage').textContent = t('clearStage', {n:c.stage, name:STAGES[c.stage-1][LANG]});
     $('clearScore').textContent = fmt(c.score);
@@ -878,6 +946,23 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var html = '';
     for(var i=0;i<3;i++) html += i < c.stars ? starSvg : starSvg.replace('fill="#FFC24B"', 'fill="#FFC24B"').replace('<svg', '<svg class="dim"');
     $('clearStars').innerHTML = html;
+    var bonusEl = $('clearBonus'), nextEl = $('clearNext');
+    if(bonusEl){
+      var btxt = t('clearBonus') + ' +' + fmt(c.bonus || 0) + (c.perfect ? ' · ' + t('flawless') : '') + (c.carry ? ' · ' + t('carryOd', {n:c.carry}) : '');
+      bonusEl.innerHTML = '<b>' + btxt + '</b>';
+    }
+    if(nextEl){
+      if(c.stage >= TOTAL){
+        nextEl.innerHTML = t('lastNext');
+      }else{
+        var nx = STAGES[c.stage];
+        var tags = stageTags(nx);
+        var nhtml = '<b>' + t('nextUp', {n:c.stage + 1, name:(nx[LANG] || nx.en)}) + '</b>';
+        if(tags.length) nhtml += ' — ' + tags.join(' · ');
+        if(c.stars < 3) nhtml += '<span class="chase">' + t('starChase') + '</span>';
+        nextEl.innerHTML = nhtml;
+      }
+    }
   }
 
   function fmt(n){ return Math.round(n||0).toLocaleString('en-US'); }
@@ -939,6 +1024,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     callout(t('odOn'), '#FFD24A');
     sfx.overdrive();
     addTrauma(0.5); flashA = Math.max(flashA, REDUCED ? 0 : 0.2);
+    slowmo(0.4, 260);
     ringAt(paddle.x + paddle.w/2, paddle.y, '#FFD24A', 0.5);
     ringAt(W/2, H*0.45, '#FF8A45', 0.6);
     burstAt(W/2, H*0.45, 40, ['#FFD24A','#FF8A45','#4FE3FF','#FFFFFF'], 1.8);
@@ -1066,6 +1152,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
             if(nowS - lastSmash > 600){ lastSmash = nowS; callout(t('smash'), '#FFD24A'); }
             sfx.smash(); rally = Math.min(1.32, rally + 0.04);
             addTrauma(0.14); flashA = Math.max(flashA, REDUCED ? 0 : 0.07);
+            if(Math.abs(rel) > 0.84 && nowS - lastClutch > 1500){
+              lastClutch = nowS; clutchCount++;
+              callout(t('clutch'), '#4FE3FF');
+              var cbonus = 150 * mult();
+              score += cbonus; od = Math.min(100, od + 6);
+              addFloat(b.x, paddle.y - 20*U, '+' + cbonus, '#4FE3FF', 16);
+              slowmo(0.32, 420);
+              ringAt(b.x, paddle.y, '#4FE3FF', 0.34);
+              burstAt(b.x, paddle.y, 18, ['#4FE3FF','#FFFFFF','#B49CFF'], 1.3);
+              addTrauma(0.26);
+              sfx.clutch();
+              if(score > S.best) S.best = score;
+              checkOverdrive(); paintHud(); notify('score', {score:score, best:S.best});
+            }
           }
           paddleSquash = 1;
           addTrauma(0.07);
@@ -1111,7 +1211,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         burstAt(b.x, b.y, 8, ['#C9CCE6','#8F94B8','#FFFFFF'], 0.85);
         ringAt(b.x, b.y, '#C9CCE6', 0.16);
         addTrauma(0.16);
-        hitStop(0.018);
+        hitStop(18);
         return true;
       }
       if(fire){
@@ -1169,9 +1269,19 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     burstAt(br.x + br.w/2, br.y + br.h/2, 12 + br.maxHp * 3, brickColor(br.maxHp), 1.15 + Math.min(0.35, chain * 0.05));
     ringAt(br.x + br.w/2, br.y + br.h/2, chain > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, chain * 0.03));
     addTrauma(0.22 + Math.min(0.16, chain * 0.035));
-    hitStop(0.034 + Math.min(0.032, chain * 0.007));
+    hitStop(34 + Math.min(32, chain * 7));
     sfx.brick(br.row, chain);
     if(chain >= 2) sfx.combo(chain);
+    if(chainN === 3 || chainN === 5 || chainN === 8){
+      milestoneCount++;
+      var mbonus = (chainN === 3 ? 100 : chainN === 5 ? 200 : 400) * mult();
+      score += mbonus;
+      od = Math.min(100, od + 6);
+      addFloat(br.x + br.w/2, br.y + br.h/2 - 16*U, '+' + mbonus, '#FFD24A', 18 + chainN);
+      ringAt(br.x + br.w/2, br.y + br.h/2, '#FFD24A', 0.3 + chainN * 0.02);
+      if(chainN >= 5) callout(t('chainBang', {n:chainN}), '#FFD24A');
+      sfx.milestone(chainN);
+    }
     od = Math.min(100, od + 8 + Math.min(6, chainN));
     if(odT > 0) odT = Math.min(OD_DUR + 1.5, odT + 0.08);
     if(chainN >= 2) paintChain();
@@ -1192,7 +1302,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     burstAt(cx, cy, 26, ['#FF8A45','#FFD24A','#FF4D6D','#FFFFFF'], 1.5);
     addFloat(cx, cy, t('boom'), '#FF8A45', 18);
     addTrauma(0.5);
-    hitStop(0.06);
+    hitStop(60);
     flashA = Math.max(flashA, REDUCED ? 0 : 0.10);
     sfx.explode();
     var hit = [];
@@ -1217,7 +1327,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     chain = 0; chainN = 0; chainT = 0; paintChain();
     rally = 1; wideT = 0; laserT = 0; fireT = 0; odT = 0; od = 0; drops = []; bolts = [];
     sfx.lose();
-    addTrauma(0.85); hitStop(0.11); flashA = REDUCED ? 0 : 0.28;
+    addTrauma(0.85); hitStop(110); flashA = REDUCED ? 0 : 0.28;
     if(paddle){
       ringAt(paddle.x + paddle.w/2, paddle.y, '#FF4D6D', 0.34);
       burstAt(paddle.x + paddle.w/2, paddle.y, 24, ['#FF4D6D','#FFC24B','#FFFFFF'], 1.25);
@@ -1254,12 +1364,25 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     floats.push({x:x, y:y, txt:txt, c:color, size:size||14, life:1, vy:-54});
   }
   function paintChain(){
-    var el = $('chain');
+    var el = $('chain'), bar = $('chainBar');
     if(chainN >= 2){
       el.textContent = t('chainTxt', {n:chainN}); el.classList.add('on');
       el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      if(bar) bar.classList.add('on');
     }
-    else el.classList.remove('on');
+    else {
+      el.classList.remove('on');
+      if(bar) bar.classList.remove('on');
+      lastChainPct = -1;
+    }
+  }
+  function paintChainBar(){
+    if(chainN < 2) return;
+    var q = Math.round(Math.max(0, Math.min(1, chainT / 1.4)) * 50) / 50;
+    if(q !== lastChainPct){
+      lastChainPct = q;
+      var cf = $('chainFill'); if(cf) cf.style.transform = 'scaleX(' + q + ')';
+    }
   }
 
   /* =========================================================
@@ -1311,6 +1434,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   function showScreen(name){
     ['scrHome','scrMap','scrClear','scrOver','scrPause'].forEach(function(id){ $(id).classList.remove('on'); });
+    if(name) $('chainBar').classList.remove('on');
     if(name === 'home') $('scrHome').classList.add('on');
     if(name === 'map') $('scrMap').classList.add('on');
     if(name === 'clear') $('scrClear').classList.add('on');
@@ -1622,6 +1746,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.restore();
     }
     ctx.restore();
+    if(!REDUCED && slowGrad && performance.now() < slowUntil){
+      var slowLeft = slowUntil - performance.now();
+      ctx.globalAlpha = Math.min(1, slowLeft / 220) * 0.9;
+      ctx.fillStyle = slowGrad; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
     var fl = $('flash');
     fl.style.opacity = flashA ? String(flashA) : '0';
   }
@@ -1635,6 +1765,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     last = now;
     tick += dt;
     var frozen = now < hitStopUntil;
+    var slowOn = now < slowUntil && !REDUCED;
+    var sdt = slowOn ? dt * slowScale : dt;
     if(screen === 'play' && !paused){
       // paddle keyboard (always responsive, even during a hit-stop)
       if(keys.left || keys.right){
@@ -1649,20 +1781,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         balls[0].y = paddle.y - balls[0].r - 2;
       }
       if(!frozen){
-        stepBalls(dt);
+        stepBalls(sdt);
         if(screen === 'play'){
-          updateDrops(dt);
-          updateBolts(dt);
-          if(laserT > 0){ laserCd -= dt; if(laserCd <= 0){ laserCd = 0.30; fireBolts(); } }
-          updateTimers(dt);
+          updateDrops(sdt);
+          updateBolts(sdt);
+          if(laserT > 0){ laserCd -= sdt; if(laserCd <= 0){ laserCd = 0.30; fireBolts(); } }
+          updateTimers(sdt);
         }
         if(timed && screen === 'play'){
-          timeLeft -= dt;
+          timeLeft -= sdt;
           if(timeLeft <= 0){ timeLeft = 0; paintTimer(); endGame('time'); }
           else paintTimer();
         }
         if(chainT > 0 && screen === 'play'){
-          chainT -= dt;
+          chainT -= sdt;
           if(chainT <= 0 && chainN > 0){ chainN = 0; chain = 0; paintChain(); }
         }
         if(screen === 'play'){
@@ -1690,7 +1822,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var fl = floats[f]; fl.y += fl.vy * dt; fl.vy *= 0.93; fl.life -= dt*1.3;
       if(fl.life <= 0) floats.splice(f,1);
     }
-    if(screen === 'play') paintOd();
+    if(screen === 'play'){ paintOd(); paintChainBar(); }
     draw();
     requestAnimationFrame(frame);
   }
@@ -1728,6 +1860,11 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if((k === ' ' || k === 'Spacebar' || k === 'Enter') && screen === 'play'){
       e.preventDefault();
       launchBall();
+    }
+    if((k === ' ' || k === 'Spacebar' || k === 'Enter') && (screen === 'clear' || screen === 'over')){
+      e.preventDefault();
+      var kb = $(screen === 'clear' ? 'btnNext' : 'btnRetry');
+      if(kb) kb.click();
     }
     if((k === 'p' || k === 'P') && (screen === 'play' || screen === 'pause')){ togglePause(); }
     if(k === 'm' || k === 'M'){ setMute(!muted); }
@@ -1854,9 +1991,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         timeLeft: Math.round(timeLeft*10)/10, timed:timed,
         stars:lastStars, totalStars:starSum(), cleared:clearedCount(), unlocked:progress.unlocked,
         lang:LANG, muted:muted, chain:chainN, maxChain:maxChain, reduced:REDUCED, hitStop:hitStopCount,
+        slow: performance.now() < slowUntil ? 1 : 0, clutch:clutchCount, milestones:milestoneCount, odCarry:nextOdCarry,
         od: Math.round(od), odT: Math.round(odT*10)/10, wideT: Math.round(wideT*10)/10,
         laserT: Math.round(laserT*10)/10, fireT: Math.round(fireT*10)/10,
-        drops: drops.length, bolts: bolts.length, version:4
+        drops: drops.length, bolts: bolts.length, version:5
       };
     },
     get board(){
@@ -1890,7 +2028,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     overdrive: function(){ od = 100; checkOverdrive(); },
     pause: togglePause,
     toMenu: function(){ screen = 'home'; $('hud').classList.remove('on'); showScreen('home'); },
-    version: 4,
+    version: 5,
     totalStages: TOTAL
   };
 })();

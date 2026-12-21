@@ -513,7 +513,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
             burst(px, py, 18, '#FFE36B', 1.4);
             burst(px, py, 8, '#FFFFFF', 1.1);
             ringAt(px, py, '#FF4D6D', 0.5, 64 * U);
-            addTrauma(0.95); hitStop(0.12); flashA = REDUCED ? 0 : 0.5;
+            addTrauma(0.95); hitStop(120); flashA = REDUCED ? 0 : 0.5;
             sfx.crash();
             if(navigator.vibrate) try{ navigator.vibrate([12, 50, 18]); }catch(e){}
             rocks.splice(i, 1);
@@ -532,7 +532,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
           addFloat('+' + gain, '#7CFFE4', 14 + Math.min(streak, 6));
           sfx.pass(streak);
           if(streak % 10 === 0){
-            flashA = REDUCED ? 0 : 0.3; sfx.perfect(); addTrauma(0.5); hitStop(0.06);
+            flashA = REDUCED ? 0 : 0.3; sfx.perfect(); addTrauma(0.5); hitStop(60);
             addFloat(t('streakTxt').replace('{n}', streak), '#FFE36B', 17);
             burst(CX, CY, 26, '#FFE36B', 1.2);
             ringAt(CX, CY, '#FFE36B', 0.42, 96 * U);
