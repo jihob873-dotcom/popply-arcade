@@ -630,14 +630,42 @@ def play_core(page, tag):
         note("blocker", "Core Breaker", "load", "home screen never appeared inside the player")
         return out
     out["home"] = js(page, "w.__CB.state")
-    game_click(page, "#btnContinue")                      # real click on Continue
-    page.wait_for_timeout(300)
+    first = out["home"] or {}
+    has_save = (first.get("unlocked", 1) > 1) or (first.get("best", 0) > 0) or (first.get("cleared", 0) > 0)
+    box = element_box(page, "#cv")
+    if not has_save:
+        # v6 zero-click first run: a brand-new player lands straight on stage 1, no Start click
+        if first.get("screen") == "play" and first.get("stage") == 1 and first.get("onboard"):
+            note("ok", "Core Breaker", "zero-click onboarding",
+                 "fresh visit auto-started stage 1 with paddle, ball and blocks ready")
+        else:
+            note("major", "Core Breaker", "zero-click onboarding",
+                 "a fresh visit did not land straight on stage 1", str(first)[:160])
+        if box and box["w"] >= 100 and first.get("launchArmed"):
+            # the first paddle move must launch the ball — no click
+            page.mouse.move(box["x"] + box["w"] * 0.50, box["y"] + box["h"] * 0.80)
+            page.wait_for_timeout(90)
+            page.mouse.move(box["x"] + box["w"] * 0.58, box["y"] + box["h"] * 0.80)
+            page.wait_for_timeout(220)
+            moved = js(page, "w.__CB.state") or {}
+            out["first_move"] = moved
+            if (moved.get("ball") or {}).get("live") and not moved.get("launchArmed"):
+                note("ok", "Core Breaker", "zero-click onboarding", "first paddle move launched the ball (0 clicks)")
+            else:
+                note("major", "Core Breaker", "zero-click onboarding",
+                     "moving the paddle did not launch the ball on the first run", str(moved)[:160])
+        elif box and box["w"] >= 100:
+            note("major", "Core Breaker", "zero-click onboarding",
+                 "first-run stage 1 was not armed for the first-input launch", str(first)[:160])
+    else:
+        game_click(page, "#btnContinue")                  # returning player: real click on Continue
+        page.wait_for_timeout(300)
+        note("ok", "Core Breaker", "returning player", "saved progress showed the home screen with Continue")
     st = js(page, "w.__CB.state")
     out["start"] = st
     if st["screen"] != "play":
         note("blocker", "Core Breaker", "start", "Continue did not start stage 1", str(st)[:120])
         return out
-    box = element_box(page, "#cv")
     if not box or box["w"] < 100:
         note("blocker", "Core Breaker", "canvas", "play field has no size")
         return out
@@ -824,6 +852,62 @@ def play_core(page, tag):
     else:
         note("major", "Core Breaker", "bomb", "stage 8 has no bomb block")
     out["twist"] = twist
+
+    # v6: late-game boss core — core shield, defence pulse, shatter and core burst (stage 15)
+    js(page, "w.__CB.start(15)")
+    page.wait_for_timeout(320)
+    s15 = js(page, "w.__CB.state") or {}
+    core_brd = js(page, "w.__CB.board.filter(function(b){ return b.core; })") or []
+    boss = {"start": {k: s15.get(k) for k in ("stage", "shield", "shieldMax", "coreAlive", "bricks", "bricksLeft")},
+            "core": core_brd[0] if core_brd else None}
+    if (not core_brd or s15.get("shield", 0) <= 0 or s15.get("shield") != s15.get("shieldMax")
+            or not s15.get("coreAlive")):
+        note("major", "Core Breaker", "boss core", "stage 15 has no shielded core block", str(boss["start"]))
+    else:
+        note("ok", "Core Breaker", "boss core", "stage 15 core shield %s/%s, core hp %s" % (
+            s15["shield"], s15["shieldMax"], core_brd[0].get("hp")))
+    js(page, "w.__CB.shieldHit()")
+    page.wait_for_timeout(80)
+    s15b = js(page, "w.__CB.state") or {}
+    boss["after_hit"] = s15b.get("shield")
+    if s15b.get("shield") != s15.get("shield", 0) - 1 or s15b.get("shieldBroken"):
+        note("major", "Core Breaker", "boss core", "a shield hit did not consume one shield segment", str(s15b)[:160])
+    # a defence pulse restores one segment (and is visible as a board-wide ring)
+    js(page, "w.__CB.pulse()")
+    page.wait_for_timeout(80)
+    s15c = js(page, "w.__CB.state") or {}
+    boss["after_pulse"] = {"shield": s15c.get("shield"), "pulses": s15c.get("pulses")}
+    if s15c.get("shield") != s15.get("shield") or s15c.get("pulses", 0) < 1:
+        note("major", "Core Breaker", "boss core", "defence pulse did not restore a shield segment", str(boss["after_pulse"]))
+    else:
+        note("ok", "Core Breaker", "boss core", "defence pulse restored shield to %s/%s" % (s15c["shield"], s15c["shieldMax"]))
+    # break the rest of the shield: shatter feedback (ring / hit-stop / slow-motion / floating score)
+    for _ in range(int(s15c.get("shield") or 0) + 2):
+        js(page, "w.__CB.shieldHit()")
+        page.wait_for_timeout(40)
+        if (js(page, "w.__CB.state") or {}).get("shield", 1) <= 0:
+            break
+    s15d = js(page, "w.__CB.state") or {}
+    boss["after_break"] = {k: s15d.get(k) for k in ("shield", "shieldBroken", "shieldBreaks", "score", "hitStop", "slow")}
+    shot(page, tag, "cb-shield-down")
+    if not s15d.get("shieldBroken") or s15d.get("shieldBreaks", 0) < 1:
+        note("major", "Core Breaker", "boss core", "the shield did not shatter at 0 segments", str(s15d)[:160])
+    elif s15d.get("hitStop", 0) < 5:
+        note("minor", "Core Breaker", "boss core", "no hit-stop on shield shatter", str(s15d)[:160])
+    # the core is exposed now: breaking it bursts the core and its neighbours
+    score_before = s15d.get("score", 0)
+    page.wait_for_timeout(450)
+    js(page, "w.__CB.coreBlast()")
+    page.wait_for_timeout(400)
+    s15e = js(page, "w.__CB.state") or {}
+    boss["after_core"] = {k: s15e.get(k) for k in ("coreAlive", "bricksLeft", "score", "screen")}
+    if s15e.get("coreAlive"):
+        note("major", "Core Breaker", "boss core", "the core block did not break after the shield was down", str(s15e)[:160])
+    else:
+        note("ok", "Core Breaker", "boss core", "core burst: bricksLeft %s -> %s, score +%s" % (
+            s15d.get("bricksLeft"), s15e.get("bricksLeft"), int(s15e.get("score", 0) - score_before)))
+    shot(page, tag, "cb-core-burst")
+    out["boss"] = boss
     close_game(page)
     return out
 
@@ -1586,7 +1670,16 @@ def mobile_pass(browser, base, tag):
             note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
             continue
         try:
-            game_click(page, start_sel, touch=True)
+            if game == "core-breaker":
+                m0 = js(page, "w.__CB.state") or {}
+                if m0.get("screen") == "play" and m0.get("onboard"):
+                    out["cb_mobile_zero_click"] = True
+                    note("ok", "core-breaker", "zero-click onboarding", "390px fresh visit auto-started stage 1")
+                else:
+                    out["cb_mobile_zero_click"] = False
+                    game_click(page, start_sel, touch=True)
+            else:
+                game_click(page, start_sel, touch=True)
             # berry needs its 3s countdown
             page.wait_for_timeout(3300 if game == "berry-perfect" else 400)
             g = frame_overflow(page)
@@ -1854,7 +1947,7 @@ def static_stage_audit() -> list[dict]:
         note("blocker", "Core Breaker", "S-01", f"only {len(stages)} stages (need 20+)")
     else:
         note("ok", "Core Breaker", "S-01", f"{len(stages)} stages")
-    gimmicks = {"hp2": 0, "hp3": 0, "steel": 0, "bomb": 0}
+    gimmicks = {"hp2": 0, "hp3": 0, "steel": 0, "bomb": 0, "core": 0}
     problems = 0
     for i, (name, rows) in enumerate(stages, 1):
         if any(len(r) != 8 for r in rows):
@@ -1862,7 +1955,7 @@ def static_stage_audit() -> list[dict]:
             problems += 1
             continue
         grid = [list(r) for r in rows]
-        dest = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch in "123"]
+        dest = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch in "123C"]
         if not dest:
             note("blocker", "Core Breaker", "S-10", f"stage {i} ({name}) has no destructible bricks")
             problems += 1
@@ -1889,12 +1982,16 @@ def static_stage_audit() -> list[dict]:
         gimmicks["hp3"] += 1 if "3" in flat else 0
         gimmicks["steel"] += 1 if "S" in flat else 0
         gimmicks["bomb"] += 1 if "B" in flat else 0
+        gimmicks["core"] += 1 if "C" in flat else 0
     drift = len(re.findall(r"drift:\[", body))
     timed = len(re.findall(r",\s*time:\d+", body))
+    gimmicks["shield"] = len(re.findall(r"shield:\{", body))
     note("ok" if drift >= 1 and timed >= 1 else "major", "Core Breaker", "S-08",
          f"drift stages={drift}, timed stages={timed}, hp2 stages={gimmicks['hp2']}, "
-         f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}, bomb stages={gimmicks['bomb']}")
-    if gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1 or gimmicks["bomb"] < 1:
+         f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}, bomb stages={gimmicks['bomb']}, "
+         f"core stages={gimmicks['core']}, shield stages={gimmicks['shield']}")
+    if (gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1
+            or gimmicks["bomb"] < 1 or gimmicks["core"] < 1 or gimmicks["shield"] < 1):
         note("major", "Core Breaker", "S-08", "a stage mechanic is missing from the campaign")
     if not problems:
         note("ok", "Core Breaker", "S-10", "every destructible brick is reachable")

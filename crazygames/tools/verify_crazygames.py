@@ -99,6 +99,31 @@ async def probe_size(browser, base, w, h, play=False, mobile=False):
     await page.goto(base + "/index.html", wait_until="load")
     await page.wait_for_timeout(500)
 
+    # v6 zero-click first run: a new player must land straight on stage 1 (no Start click)
+    first = await state(page)
+    auto = bool(first and first.get("screen") == "play" and first.get("stage") == 1)
+    first_fit = await page.evaluate("""() => { const d = document.documentElement;
+        const s = window.__CB ? window.__CB.state : null;
+        const hint = document.getElementById('launchHint');
+        return {sw: d.scrollWidth, sh: d.scrollHeight, iw: innerWidth, ih: innerHeight,
+                paddleY: s && s.paddle ? s.paddle.y : null, fieldH: s && s.field ? s.field.h : null,
+                onboard: s ? s.onboard : null, launchArmed: s ? s.launchArmed : null,
+                hintVisible: !!hint && getComputedStyle(hint).display !== 'none'};
+    }""")
+    await page.screenshot(path=str(SHOTS / f"cg-build-{tag}-firstrun.png"))
+    if not auto:
+        problem(f"{tag}: a new player did not land straight on stage 1 (state {first.get('screen') if first else None})")
+    elif not first_fit.get("onboard") or not first_fit.get("launchArmed") or not first_fit.get("hintVisible"):
+        problem(f"{tag}: first-run stage 1 was not armed for the first input ({first_fit})")
+    if first_fit["sw"] > w or first_fit["sh"] > h:
+        problem(f"{tag}: first-run play screen overflows ({first_fit['sw']}x{first_fit['sh']} vs {w}x{h})")
+    if first_fit.get("paddleY") is not None and first_fit["paddleY"] >= h:
+        problem(f"{tag}: paddle sits below the viewport on the first-run screen (y={first_fit['paddleY']}, h={h})")
+
+    # then show the home screen for the layout checks (same frame, called through the game's hook)
+    await page.evaluate("() => window.__CB && window.__CB.home()")
+    await page.wait_for_timeout(250)
+
     home = await page.evaluate("""() => {
       const d = document.documentElement;
       const vis = [...document.querySelectorAll('#scrHome *')].filter(e => {
@@ -118,7 +143,8 @@ async def probe_size(browser, base, w, h, play=False, mobile=False):
     shot = SHOTS / f"cg-build-{tag}-home.png"
     await page.screenshot(path=str(shot))
 
-    entry = {"home": home, "console_errors": console, "page_errors": pageerr,
+    entry = {"first_run_auto": auto, "first_run_fit": first_fit,
+             "home": home, "console_errors": console, "page_errors": pageerr,
              "failed_requests": failed,
              "external_requests": sorted({u for u in requests if not u.startswith(base)}),
              "shot": str(shot.relative_to(ROOT))}
@@ -185,6 +211,10 @@ async def probe_size(browser, base, w, h, play=False, mobile=False):
         # progress persistence
         await page.reload(wait_until="load")
         await page.wait_for_timeout(400)
+        after_reload = await state(page)
+        entry["reload_screen"] = after_reload["screen"] if after_reload else None
+        if entry["reload_screen"] != "home":
+            problem(f"{tag}: a returning player did not get the home screen after reload ({entry['reload_screen']})")
         prog = await page.evaluate("() => window.__CB.progress")
         entry["progress_after_reload"] = prog
         if prog["unlocked"] < 2:
@@ -212,18 +242,24 @@ async def mobile_probe(browser, base, w, h):
     page.on("pageerror", lambda e: errors.append(str(e)))
     await page.goto(base + "/index.html", wait_until="load")
     await page.wait_for_timeout(500)
-    await page.screenshot(path=str(SHOTS / f"cg-build-{tag}-home.png"))
+    first = await state(page)
+    auto = bool(first and first.get("screen") == "play" and first.get("stage") == 1)
+    await page.screenshot(path=str(SHOTS / f"cg-build-{tag}-firstrun.png"))
     info = await page.evaluate("() => ({scrollW: document.documentElement.scrollWidth, innerW: innerWidth, innerH: innerHeight, scrollH: document.documentElement.scrollHeight})")
     if info["scrollW"] > w:
         problem(f"{tag}: horizontal overflow {info}")
     if info["scrollH"] > h + 1:
         problem(f"{tag}: vertical overflow {info}")
-    # tap Continue, tap to launch, drag the paddle
-    btn = await page.query_selector("#btnContinue")
-    b = await btn.bounding_box()
-    await page.touchscreen.tap(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
-    await page.wait_for_timeout(400)
-    st = await state(page)
+    if auto:
+        st = first
+    else:
+        problem(f"{tag}: a new player did not land straight on stage 1")
+        # tap Continue, tap to launch, drag the paddle
+        btn = await page.query_selector("#btnContinue")
+        b = await btn.bounding_box()
+        await page.touchscreen.tap(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        await page.wait_for_timeout(400)
+        st = await state(page)
     cv = await page.query_selector("#cv")
     cb = await cv.bounding_box()
     await page.touchscreen.tap(cb["x"] + cb["width"] / 2, cb["y"] + cb["height"] * 0.82)
@@ -233,7 +269,7 @@ async def mobile_probe(browser, base, w, h):
     await page.touchscreen.tap(cb["x"] + cb["width"] * 0.25, cb["y"] + cb["height"] * 0.9)
     await page.wait_for_timeout(200)
     st3 = await state(page)
-    results["sizes"][tag] = {"info": info, "screen_after_tap": st["screen"],
+    results["sizes"][tag] = {"info": info, "first_run_auto": auto, "screen_after_tap": st["screen"],
                              "ball_live": st2["ball"]["live"] if st2.get("ball") else None,
                              "paddle_moved": st3["paddle"]["x"] != x0, "errors": errors}
     if st["screen"] != "play":

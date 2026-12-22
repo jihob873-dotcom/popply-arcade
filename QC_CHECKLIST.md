@@ -214,3 +214,13 @@
 | 손맛(v9) | 9종 전 게임에 v6 손맛 패턴 적용 완료(2026-12-21): Core Breaker·Neon Orbit·Merge Meadow는 12-17 v6, Stack Pulse·Berry Perfect·2048 Blitz·Beat Drop은 12-21 v9 — trauma 사인 흔들림·단일 마감 히트스톱(15~28ms)·링 충격파·흰 스파크·상승 음정·`prefers-reduced-motion` 존중 |
 | 검증 | `qc_audit.py` 85/85 · `verify.py --live` 71/71 · `playtest.py` 0 blocker/0 major/0 minor |
 | 배포 | `tools/deploy_vercel.py`만 사용(CLI 배포는 `/_vercel/insights/script.js` 404를 만듦) |
+
+## v11 델타 (2026-12-23 · Core Breaker v6 — 제로클릭 첫 판 + 보스 코어/코어 실드)
+
+| 항목 | 현재 기준 |
+|---|---|
+| 제로클릭 첫 판 (J-20) | `cb.*` 기록이 전혀 없는 신규 플레이어가 게임에 들어오면 홈/Start 없이 **바로 Stage 1 코트**로 진입(`__CB.state.screen=='play'`, `stage==1`, `onboard==true`). 패들을 움직이거나(포인터 이동·방향키) 첫 탭/스페이스로 즉시 공 발사(`launchArmed`). 포털 `restore`/`view` 메시지·기존 저장 기록이 있으면 기존 홈 화면·맵 뷰 유지. `playtest.py`의 `zero-click onboarding`(데스크톱·모바일)과 `verify_crazygames.py`의 `first_run_auto`(12해상도)가 검사 |
+| 보스 코어 (S-11) | 후반 15 `Heart of Core`(실드 5·회복 8s·코어 HP 6) · 20 `Armor Wall`(6·9s·7) · 24 `The Core`(8·10s·8). 스테이지 행의 `C`가 코어 블록, `shield:{hp,regen}`이 코어 실드. 실드가 1 이상이면 코어는 데미지를 받지 않고 공은 튕겨나며 한 세그먼트씩 감소(`shieldHit`). **방어 펄스**: `regen`초마다 실드 +1(최대치까지)과 보드 전체 링·사운드·플로팅. 실드 0이면 **실드 해체**(첫 해체: 링·히트스톱 90ms·슬로모션·+500·OD+10, 재해체 +150), 코어 격파 시 대폭발(히트스톱 120ms·슬로모션·+1,000·주변 블록 2데미지). HUD 실드 칩(`Shield n/m`), 클리어 화면 다음 스테이지 태그 `core shield`, `__CB.state.shield/shieldMax/shieldBroken/coreAlive/pulses`, `__CB.shieldHit()/pulse()/coreBlast()`, `__CB.version==6` |
+| 툴 | `playtest.py` static S-08·S-10에 `C`(코어)·`shield` 가산, `play_core`에 제로클릭·보스 코어 검사 추가 · `verify_crazygames.py`는 첫 진입 자동 시작·첫 판 화면 맞춤 검사 후 `__CB.home()`으로 홈 레이아웃 검사, 재방문 reload→홈 확인 |
+| 검증 (v6) | 로컬·라이브 `qc_audit.py` 85/85 · `verify.py --live` 66/66 · `playtest.py` 라이브 분할(a/b/m) 0 blocker/0 major/0 minor · `verify_crazygames.py` PROBLEMS 0 · 단일 파일 564.2KB(577,772B) |
+| 배포 (v6) | `dpl_5M1xecf7y1ogt8nE2QFa1HMNpCf3` READY · https://popply-arcade.vercel.app |
