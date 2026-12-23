@@ -182,7 +182,7 @@
   .odwrap.on .odbar{box-shadow:0 0 0 1px rgba(255,138,69,.75);}
   .powrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
   .pw{font-size:8.5px;font-weight:900;letter-spacing:.07em;padding:3px 7px;border-radius:999px;white-space:nowrap;color:#0A0E26;}
-  .pw.wide{background:#B49CFF}.pw.laser{background:#3BE8C0}.pw.fire{background:#FF8A45}.pw.od{background:#FFD24A}.pw.shield{background:#4FE3FF}
+  .pw.wide{background:#B49CFF}.pw.laser{background:#3BE8C0}.pw.fire{background:#FF8A45}.pw.od{background:#FFD24A}.pw.shield{background:#4FE3FF}.pw.surge{background:#FF8BE8}
   .tb{pointer-events:auto;width:40px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.14);
     background:rgba(10,14,38,.88);display:grid;place-items:center;cursor:pointer;font-size:13px;padding:0;}
   .tb:active{transform:scale(.93);}
@@ -416,7 +416,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       lastNext:'Final core — you reached stage 24.',
       launchHintOnboard:'Move or tap to launch',
       shieldTxt:'Shield {n}/{m}', shieldDown:'Shield down!', shieldBack:'Shield +1', shieldWarn:'Core Shield',
-      coreDown:'Core broken!', tagShield:'core shield', shieldHud:'Shield'
+      coreDown:'Core broken!', tagShield:'core shield', shieldHud:'Shield',
+      surgeWarn:'Surge incoming!', surgeOn:'Core surge!', surgeHud:'Surge', surgeTag:'core surge'
     },
     ko:{
       homeKicker:'24스테이지 챌린지',
@@ -450,7 +451,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       lastNext:'마지막 코어 — 24스테이지 도달.',
       launchHintOnboard:'패들을 움직이거나 탭하면 발사',
       shieldTxt:'실드 {n}/{m}', shieldDown:'실드 해체!', shieldBack:'실드 +1', shieldWarn:'코어 실드',
-      coreDown:'코어 격파!', tagShield:'코어 실드', shieldHud:'실드'
+      coreDown:'코어 격파!', tagShield:'코어 실드', shieldHud:'실드',
+      surgeWarn:'코어 폭주 예고!', surgeOn:'코어 폭주!', surgeHud:'과충전', surgeTag:'코어 폭주'
     }
   };
   var LANG = lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en');
@@ -483,13 +485,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     {en:'Fast Lane',      ko:'빠른 차선',     rows:['11111111','11111111','...22...'], spd:1.14, pw:0.93},
     {en:'Heart of Core',  ko:'코어의 심장',   rows:['..3333..','..3BC3..'], spd:1.12, pw:0.92, coreHp:6, shield:{hp:5, regen:8}},
     {en:'Split',          ko:'분리',          rows:['1S1..1S1','11111111'], spd:1.13, pw:0.91},
-    {en:'Drift Wall',     ko:'흐르는 벽',     rows:['11111111','........','11111111'], drift:[{row:0,amp:0.18,speed:0.85},{row:2,amp:0.18,speed:0.85}], spd:1.15, pw:0.9},
+    {en:'Drift Wall',     ko:'흐르는 벽',     rows:['11111111','........','11111111'], drift:[{row:0,amp:0.18,speed:0.85},{row:2,amp:0.18,speed:0.85}], spd:1.15, pw:0.9, surge:true},
     {en:'Sprint',         ko:'스프린트',      rows:['.1111111','........','.2B22222'], spd:1.17, pw:0.89, time:65},
-    {en:'Narrow Drift',   ko:'좁은 흐름',     rows:['S111111S','........','S111111S'], drift:[{row:0,amp:0.14,speed:0.9},{row:2,amp:0.14,speed:0.9}], spd:1.18, pw:0.86},
+    {en:'Narrow Drift',   ko:'좁은 흐름',     rows:['S111111S','........','S111111S'], drift:[{row:0,amp:0.14,speed:0.9},{row:2,amp:0.14,speed:0.9}], spd:1.18, pw:0.86, surge:true},
     {en:'Armor Wall',     ko:'장갑 벽',       rows:['.333333.','333C3333','.111111.'], spd:1.19, pw:0.86, coreHp:7, shield:{hp:6, regen:9}},
-    {en:'Maze',           ko:'미로',          rows:['S11S11S.','........','.S1B11S.'], spd:1.2, pw:0.85},
-    {en:'Overdrive',      ko:'오버드라이브',  rows:['11111111','1.1.1.1.','11111111','...BB...'], spd:1.26, pw:0.84},
-    {en:'The Vault',      ko:'금고',          rows:['SS3333SS','..3113..','..B1B1..'], spd:1.24, pw:0.83},
+    {en:'Maze',           ko:'미로',          rows:['S11S11S.','........','.S1B11S.'], spd:1.2, pw:0.85, surge:true},
+    {en:'Overdrive',      ko:'오버드라이브',  rows:['11111111','1.1.1.1.','11111111','...BB...'], spd:1.26, pw:0.84, surge:true},
+    {en:'The Vault',      ko:'금고',          rows:['SS3333SS','..3113..','..B1B1..'], spd:1.24, pw:0.83, surge:true},
     {en:'The Core',       ko:'코어',          rows:['S333333S','S311C13S','S31BB13S','S.1111.S'], drift:[{row:0,amp:0.10,speed:0.9},{row:3,amp:0.10,speed:0.9}], spd:1.3, pw:0.8, time:80, coreHp:8, shield:{hp:8, regen:10}}
   ];
   var TOTAL = STAGES.length;
@@ -633,6 +635,21 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     coreBreak: function(){
       noise(0.5, 0.24, 600); tone(95, 0.5, 'sawtooth', 0.13, 36); tone(200, 0.2, 'square', 0.07, 50);
       [523, 659, 784, 1047, 1319].forEach(function(f, i){ tone(f, 0.2, 'triangle', 0.07, f * 1.01, 0.08 + i * 0.06); });
+    },
+    // v7 CORE SURGE: rising siren for the 1.2s warning, a low slam for the overcharge, low+high chime for the reward
+    surgeWarn: function(){
+      tone(196, 0.5, 'sawtooth', 0.06, 494, 0, 0.02); tone(294, 0.5, 'triangle', 0.05, 740, 0.1, 0.02);
+      tone(392, 0.3, 'square', 0.03, 392, 0.5); noise(0.3, 0.05, 700);
+    },
+    surgeStart: function(){
+      tone(110, 0.55, 'sine', 0.34, 44, 0, 0.004); tone(180, 0.3, 'sawtooth', 0.1, 60, 0.01);
+      noise(0.36, 0.2, 820);
+      [392, 523, 740, 988].forEach(function(f, i){ tone(f, 0.16, 'triangle', 0.07, f * 1.02, 0.06 + i * 0.05); });
+    },
+    surgeBreak: function(){
+      tone(147, 0.26, 'sine', 0.32, 62, 0, 0.002); tone(294, 0.1, 'triangle', 0.08, 294, 0, 0.002);
+      noise(0.08, 0.16, 3600, 'bandpass', 0.9);
+      tone(1175, 0.16, 'triangle', 0.07, 1176, 0.04); tone(1760, 0.24, 'sine', 0.06, 1762, 0.1);
     },
     milestone: function(n){
       var base = 523.25;
@@ -825,6 +842,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var onboardFirst = false, launchArmed = false;
   var shieldMax = 0, shieldHp = 0, shieldRegen = 0, shieldTimer = 0, shieldPulseCount = 0, shieldBreaks = 0;
   var shieldFlash = 0, pulseFlash = 0, lastShieldHit = 0, coreAlive = false;
+  /* v7: late-game CORE SURGE — one-shot overcharge crisis on stages 17/19/21/22/23 */
+  var SURGE_WARN = 1200;
+  var surgeUsed = false, surgeActive = false, surgeWarnUntil = 0, surgeCount = 0, surgeBroken = 0, surgeTriggered = 0, surgeScore = 0, stageBricks0 = 0;
 
   function brickColor(hp){
     if(hp >= 3) return ['#FF6B8A','#FF4D6D'];
@@ -881,14 +901,21 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     BR.bh = Math.min(34 * U, Math.max(17, BR.bw * 0.34));
     var gh = rows * BR.bh + (rows - 1) * BR.gap;
     BR.y = Math.max(84, Math.min(H * 0.20, 118)) + Math.max(0, (H * 0.30 - gh) * 0.25);
-    bricks = bricksAll.map(function(b){
+    bricks = bricksAll.filter(function(b){ return b.alive !== false; }).map(function(b){
       var bw = BR.bw, bh = BR.bh;
       var x = BR.x + b.col * (bw + BR.gap);
       var y = BR.y + b.row * (bh + BR.gap);
-      return {col:b.col, row:b.row, hp:b.hp, maxHp:b.maxHp, steel:b.steel, bomb:!!b.bomb, core:!!b.core,
+      return {col:b.col, row:b.row, hp:b.hp, maxHp:b.maxHp, steel:b.steel, bomb:!!b.bomb, core:!!b.core, surge:!!b.surge,
         bx:x, by:y, x:x, y:y, w:bw, h:bh, alive:true, hitT:0, lastHit:0, drift:b.drift, phase:b.phase};
     });
     bricksLeft = bricks.filter(function(b){ return !b.steel; }).length;
+  }
+  // keep bricksAll in step with the live brick so a resize rebuild (rotation) keeps hits, breaks and overcharge
+  function syncBricksAll(br){
+    for(var i=0;i<bricksAll.length;i++){
+      var a = bricksAll[i];
+      if(a.col === br.col && a.row === br.row){ a.hp = br.hp; a.maxHp = br.maxHp; a.surge = !!br.surge; a.alive = br.alive; return; }
+    }
   }
 
   function loadStage(n){
@@ -912,6 +939,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       }
     });
     rebuildBricks();
+    stageBricks0 = bricksLeft;
+    surgeUsed = false; surgeActive = false; surgeWarnUntil = 0; surgeCount = 0; surgeBroken = 0; surgeTriggered = 0; surgeScore = 0;
     lives = 3; lives0 = 3; score = 0; chain = 0; chainN = 0; chainT = 0; maxChain = 0;
     timed = !!stage.time; timeLeft = stage.time || 0;
     bestAtStart = S.best;
@@ -994,6 +1023,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       seconds: Math.round((performance.now() - stageStart) / 1000)};
     screen = 'clear';
     onboardFirst = false; launchArmed = false;
+    surgeWarnUntil = 0; surgeActive = false;
     drops = []; bolts = [];
     $('hud').classList.remove('on');
     $('launchHint').classList.remove('on');
@@ -1020,6 +1050,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(screen !== 'play') return;
     screen = 'over';
     onboardFirst = false; launchArmed = false;
+    surgeWarnUntil = 0; surgeActive = false;
     drops = []; bolts = [];
     lsSet('cb.runs', S.runs = S.runs + 1);
     if(score > S.best){ S.best = score; lsSet(KEY.best, S.best); }
@@ -1060,6 +1091,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(st.drift && st.drift.length) tags.push(t('tagDrift'));
     if(st.time) tags.push(t('tagTime', {s:st.time}));
     if(st.shield) tags.push(t('tagShield'));
+    if(st.surge) tags.push(t('surgeTag'));
     return tags;
   }
 
@@ -1410,6 +1442,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(br.core && shieldHp > 0) return;
     br.hp -= dmg;
     br.hitT = 0.18;
+    syncBricksAll(br);
     if(br.hp > 0){
       score += 10 * mult();
       od = Math.min(100, od + 2);
@@ -1437,13 +1470,14 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   function breakFx(br, pts, ch, n, wait){
     var cx = br.x + br.w/2, cy = br.y + br.h/2, ix = impX, iy = impY;
-    var col = br.core ? ['#FFD24A','#FF8A45'] : (br.bomb ? ['#FF8A45','#C94A1E'] : brickColor(br.maxHp));
+    var col = br.surge ? ['#FF8BE8','#C42BE0'] : (br.core ? ['#FFD24A','#FF8A45'] : (br.bomb ? ['#FF8A45','#C94A1E'] : brickColor(br.maxHp)));
     corpses.push({x:br.x, y:br.y, w:br.w, h:br.h, col:col, wait:wait, t:0, ix:ix, iy:iy});
     later(wait, function(){
       // blocks taken out by a blast are summed into one number instead of five overlapping ones
-      if(!wait && !br.bomb) addFloat(cx, cy - br.h * 0.9, '+' + pts, ch > 1 ? '#FFC24B' : (odT > 0 ? '#FFD24A' : '#B49CFF'), ch > 1 ? 17 + ch : 14);
+      if(!wait && !br.bomb) addFloat(cx, cy - br.h * 0.9, '+' + pts, br.surge ? '#FF8BE8' : (ch > 1 ? '#FFC24B' : (odT > 0 ? '#FFD24A' : '#B49CFF')), br.surge ? 19 : (ch > 1 ? 17 + ch : 14));
+      if(!wait && br.surge) addFloat(cx, cy - br.h * 0.9 - 22*U, '+SURGE', '#FFF1B8', 18);
       shardsAt(cx, cy, br.w, br.h, Math.min(10, 7 + (ch >> 1)), col, ix, iy, 1 + Math.min(0.4, ch * 0.05));
-      ringAt(cx, cy, ch > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, ch * 0.03));
+      ringAt(cx, cy, br.surge ? '#FF8BE8' : (ch > 1 ? '#FFC24B' : '#D7CBFF'), 0.2 + Math.min(0.16, ch * 0.03));
       addTrauma(0.37 + Math.min(0.16, ch * 0.03), 0.62);
       impX = ix; impY = iy; kick(3 + Math.min(3, ch * 0.5));
       if(!wait) nudgeAround(cx, cy, (BR.bw + BR.gap) * 1.6, 2.6);
@@ -1454,6 +1488,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   function destroyBrick(br, pierce){
     br.alive = false;
+    syncBricksAll(br);
     br.pre = score;
     bricksLeft--;
     chainN++; if(chainN > maxChain) maxChain = chainN;
@@ -1461,9 +1496,23 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     chainT = 1.4;
     var pts = Math.round((60 + br.row * 4 + (chain - 1) * 12) * mult());
     if(pierce) pts += 20;
+    if(br.surge) pts = Math.round(pts * 2.5);   // reversal reward: 2.5x points on an overcharged block
     score += pts;
     breakFx(br, pts, chain, chainN, fxDelay);
     if(!fxDelay) hitStop(38 + Math.min(32, chain * 4), true);   // 42-70ms, longer as the chain climbs
+    if(br.surge){
+      surgeBroken++; surgeCount = Math.max(0, surgeCount - 1); if(surgeCount === 0) surgeActive = false;
+      surgeScore += pts;
+      od = Math.min(100, od + 12);
+      var sgx = br.x + br.w/2, sgy = br.y + br.h/2, sgWait = fxDelay;
+      later(sgWait, function(){
+        if(sgWait) addFloat(sgx, sgy - br.h * 1.2, '+SURGE', '#FFF1B8', 18);
+        ringAt(sgx, sgy, '#FF8BE8', 0.38, Math.max(br.w, br.h) * 2.8);
+        burstAt(sgx, sgy, 14, ['#FF8BE8','#FFD24A','#FFFFFF'], 1.6);
+        sfx.surgeBreak();
+        hitStop(60);
+      });
+    }
     if(chainN === 3 || chainN === 5 || chainN === 8){
       milestoneCount++;
       var mbonus = (chainN === 3 ? 100 : chainN === 5 ? 200 : 400) * mult();
@@ -1647,6 +1696,69 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     notify('score', {score:score, best:S.best});
   }
 
+  /* =========================================================
+     6c. CORE SURGE — overcharge crisis on the last blocks (v7)
+     ========================================================= */
+  function surgeCandidates(){
+    var list = [];
+    for(var i=0;i<bricks.length;i++){
+      var b = bricks[i];
+      if(b.alive && !b.steel && !b.core && !b.bomb) list.push(b);
+    }
+    return list;
+  }
+  function beginSurgeWarn(now){
+    if(surgeUsed) return false;
+    surgeUsed = true;
+    surgeWarnUntil = now + SURGE_WARN;
+    callout(t('surgeWarn'), '#FF4D6D');
+    sfx.surgeWarn();
+    ringAt(W/2, H*0.45, '#FF4D6D', 0.62, Math.max(W, H) * 0.58);
+    addTrauma(0.18);
+    paintHud();
+    return true;
+  }
+  function activateSurge(){
+    surgeWarnUntil = 0;
+    if(bricksLeft < 2) return false;            // never on a lone last block
+    var cand = surgeCandidates();
+    if(!cand.length) return false;
+    // 2-3 overcharged blocks when there are enough left
+    var want = bricksLeft >= 6 ? 3 : (bricksLeft >= 3 ? 2 : 1);
+    want = Math.min(want, cand.length);
+    for(var i=cand.length-1;i>0;i--){ var j=(Math.random()*(i+1))|0, tmp=cand[i]; cand[i]=cand[j]; cand[j]=tmp; }
+    var picked = cand.slice(0, want);
+    for(var k=0;k<picked.length;k++){
+      var b = picked[k];
+      b.surge = true;
+      b.hp = Math.min(4, b.hp + 1);
+      b.maxHp = Math.max(b.maxHp, b.hp);
+      b.hitT = 0.18;
+      b.glint = REDUCED ? 0 : 1;
+      syncBricksAll(b);
+      var cx = b.x + b.w/2, cy = b.y + b.h/2;
+      ringAt(cx, cy, '#FF8BE8', 0.36, Math.max(b.w, b.h) * 1.8);
+      burstAt(cx, cy, 12, ['#FF8BE8', '#FFD24A', '#FFFFFF'], 1.3);
+      knock(b, 0, -1, 3);
+    }
+    surgeCount = picked.length; surgeTriggered++; surgeActive = true;
+    callout(t('surgeOn'), '#FF8BE8');
+    sfx.surgeStart();
+    ringAt(W/2, H*0.45, '#FF8BE8', 0.6, Math.max(W, H) * 0.55);
+    ringAt(W/2, H*0.45, '#FFD24A', 0.42, Math.max(W, H) * 0.4);
+    addTrauma(0.5); flashA = Math.max(flashA, REDUCED ? 0 : 0.10);
+    paintHud();
+    return true;
+  }
+  function updateSurge(now){
+    if(!stage || !stage.surge || screen !== 'play') return;
+    if(!surgeUsed){
+      if(stageBricks0 > 0 && bricksLeft >= 2 && bricksLeft / stageBricks0 <= 0.45) beginSurgeWarn(now);
+    }else if(surgeWarnUntil && now >= surgeWarnUntil){
+      activateSurge();
+    }
+  }
+
   function loseLife(){
     lives--;
     chain = 0; chainN = 0; chainT = 0; paintChain();
@@ -1748,11 +1860,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(pct !== lastOdPct){ lastOdPct = pct; $('odFill').style.transform = 'scaleX(' + (pct/100).toFixed(3) + ')'; }
     var on = odT > 0;
     if(on !== lastOdOn){ lastOdOn = on; $('odWrap').classList.toggle('on', on); $('app').classList.toggle('od', on); }
-    var sig = (wideT>0?'w'+Math.ceil(wideT):'') + '/' + (laserT>0?'l'+Math.ceil(laserT):'') + '/' + (fireT>0?'f'+Math.ceil(fireT):'') + '/' + (odT>0?'o'+Math.ceil(odT):'') + '/' + ((stage && stage.shield && coreAlive) ? 's' + shieldHp + ':' + shieldMax : '');
+    var sig = (wideT>0?'w'+Math.ceil(wideT):'') + '/' + (laserT>0?'l'+Math.ceil(laserT):'') + '/' + (fireT>0?'f'+Math.ceil(fireT):'') + '/' + (odT>0?'o'+Math.ceil(odT):'') + '/' + ((stage && stage.shield && coreAlive) ? 's' + shieldHp + ':' + shieldMax : '') + '/' + (surgeActive ? 'g' + surgeCount : '');
     if(sig !== lastPowSig){
       lastPowSig = sig;
       var html = '';
       if(stage && stage.shield && coreAlive) html += '<span class="pw shield">' + t('shieldHud') + ' ' + shieldHp + '/' + shieldMax + '</span>';
+      if(surgeActive) html += '<span class="pw surge">' + t('surgeHud') + ' ' + surgeCount + '</span>';
       if(wideT > 0) html += '<span class="pw wide">' + t('pW') + ' ' + Math.ceil(wideT) + '</span>';
       if(laserT > 0) html += '<span class="pw laser">' + t('pL') + ' ' + Math.ceil(laserT) + '</span>';
       if(fireT > 0) html += '<span class="pw fire">' + t('pF') + ' ' + Math.ceil(fireT) + '</span>';
@@ -1940,7 +2053,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         }
         ctx.closePath(); ctx.fill();
       }else{
-        var col = b.core ? ['#FFD24A','#FF8A45'] : brickColor(b.maxHp);
+        var col = b.surge ? ['#FF9BE8','#C42BE0'] : (b.core ? ['#FFD24A','#FF8A45'] : brickColor(b.maxHp));
         ctx.globalAlpha = 0.22;
         ctx.fillStyle = col[1]; roundRect(x - 1.5, y - 1, w + 3, h + 3.5, r + 1); ctx.fill();
         ctx.globalAlpha = 1;
@@ -1958,6 +2071,22 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         if(b.maxHp > 1){
           ctx.fillStyle = 'rgba(255,255,255,.8)';
           for(var p=0;p<b.hp;p++){ ctx.beginPath(); ctx.arc(x + w - 8 - p*6, y + h - 7, 1.75, 0, 6.284); ctx.fill(); }
+        }
+        if(b.surge){
+          // v7 overcharge: pulsing pale rim + bolt glyph (layered strokes, no shadowBlur)
+          var spul = REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(tsec * 9 + i * 1.7);
+          ctx.globalAlpha = 0.3 + 0.5 * spul;
+          ctx.strokeStyle = '#FFF1B8'; ctx.lineWidth = 2.2;
+          roundRect(x - 1.5, y - 1.5, w + 3, h + 3, r + 1); ctx.stroke();
+          ctx.globalAlpha = 0.7 + 0.3 * spul;
+          ctx.fillStyle = '#FFFBE6';
+          var sgx = x + w/2, sgy = y + h/2, ux = w * 0.11, uy = h * 0.3;
+          ctx.beginPath();
+          ctx.moveTo(sgx + ux * 0.3, sgy - uy); ctx.lineTo(sgx - ux, sgy + uy * 0.12);
+          ctx.lineTo(sgx - ux * 0.05, sgy + uy * 0.12); ctx.lineTo(sgx - ux * 0.4, sgy + uy);
+          ctx.lineTo(sgx + ux, sgy - uy * 0.12); ctx.lineTo(sgx + ux * 0.05, sgy - uy * 0.12);
+          ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 1;
         }
       }
       if(b.core){
@@ -2225,6 +2354,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.fillStyle = slowGrad; ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
+    if(surgeWarnUntil && screen === 'play' && performance.now() < surgeWarnUntil){
+      // CORE SURGE warning: a red rim that closes in over the 1.2s heads-up
+      var wl = Math.max(0, Math.min(1, (surgeWarnUntil - performance.now()) / SURGE_WARN));   // 1 -> 0
+      var wPulse = REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() * 0.022);
+      var wA = 0.12 + 0.26 * wPulse * (1 - wl * 0.4);
+      var wlw = 8 * U + 10 * U * (1 - wl);
+      ctx.strokeStyle = 'rgba(255,77,109,' + wA.toFixed(3) + ')';
+      ctx.lineWidth = wlw;
+      ctx.strokeRect(wlw / 2, wlw / 2, W - wlw, H - wlw);
+    }
     var fl = $('flash');
     fl.style.opacity = flashA ? String(flashA) : '0';
   }
@@ -2253,6 +2392,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         balls[0].x = paddle.x + paddle.w/2;
         balls[0].y = paddle.y - balls[0].r - 2;
       }
+      updateSurge(now);
       if(!frozen){
         stepBalls(sdt);
         if(screen === 'play'){
@@ -2373,6 +2513,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       showScreen(null);
       $('hud').classList.add('on');
       if(balls.length === 1 && !balls[0].live) $('launchHint').classList.add('on');
+      if(surgeWarnUntil > 0) surgeWarnUntil = performance.now() + 500;   // the warning does not expire while paused
       last = 0;
     }
   }
@@ -2496,11 +2637,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         shield: shieldHp, shieldMax: shieldMax, shieldTimer: Math.round(shieldTimer*10)/10,
         shieldBroken: shieldMax > 0 && coreAlive && shieldHp <= 0,
         pulses: shieldPulseCount, shieldBreaks: shieldBreaks, coreAlive: coreAlive,
-        onboard: onboardFirst, launchArmed: launchArmed, version:6
+        surgeActive: surgeActive, surgeCount: surgeCount, surgeUsed: surgeUsed, surgeArmed: surgeWarnUntil > 0,
+        surgeBroken: surgeBroken, surgeTriggered: surgeTriggered, surgeScore: surgeScore,
+        onboard: onboardFirst, launchArmed: launchArmed, version:7
       };
     },
     get board(){
-      return bricks.map(function(b){ return {col:b.col, row:b.row, hp:b.hp, steel:b.steel, alive:b.alive, bomb:!!b.bomb, core:!!b.core}; });
+      return bricks.map(function(b){ return {col:b.col, row:b.row, hp:b.hp, steel:b.steel, alive:b.alive, bomb:!!b.bomb, core:!!b.core, surge:!!b.surge}; });
     },
     get drops(){
       return drops.map(function(d){ return {type:d.type, x:Math.round(d.x), y:Math.round(d.y)}; });
@@ -2543,9 +2686,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       damageBrick(b, 99, true);
       return true;
     },
+    triggerSurge: function(opts){
+      if(screen !== 'play' || !stage || !stage.surge) return false;
+      if(surgeActive || surgeWarnUntil) return false;
+      if(opts && opts.immediate){ surgeUsed = true; surgeWarnUntil = 0; return activateSurge(); }
+      return beginSurgeWarn(performance.now());
+    },
     pause: togglePause,
     toMenu: function(){ screen = 'home'; $('hud').classList.remove('on'); showScreen('home'); },
-    version: 6,
+    version: 7,
     totalStages: TOTAL
   };
 })();

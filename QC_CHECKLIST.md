@@ -224,3 +224,12 @@
 | 툴 | `playtest.py` static S-08·S-10에 `C`(코어)·`shield` 가산, `play_core`에 제로클릭·보스 코어 검사 추가 · `verify_crazygames.py`는 첫 진입 자동 시작·첫 판 화면 맞춤 검사 후 `__CB.home()`으로 홈 레이아웃 검사, 재방문 reload→홈 확인 |
 | 검증 (v6) | 로컬·라이브 `qc_audit.py` 85/85 · `verify.py --live` 66/66 · `playtest.py` 라이브 분할(a/b/m) 0 blocker/0 major/0 minor · `verify_crazygames.py` PROBLEMS 0 · 단일 파일 564.2KB(577,772B) |
 | 배포 (v6) | `dpl_5M1xecf7y1ogt8nE2QFa1HMNpCf3` READY · https://popply-arcade.vercel.app |
+
+## v13 델타 (2026-12-24 · Core Breaker v7 — 후반 CORE SURGE 위기 이벤트)
+
+| 항목 | 현재 기준 |
+|---|---|
+| CORE SURGE (S-11 후속) | 보스 코어 스테이지(15·20·24)를 뺀 후반 5개 스테이지 — 17 Drift Wall · 19 Narrow Drift · 21 Maze · 22 Overdrive · 23 The Vault — 에 `surge:true`. 그 스테이지의 파괴 가능 블록 수가 **45% 이하**(그리고 2개 이상 남았을 때)로 떨어지면 스테이지당 1회 `SURGE INCOMING!`/`코어 폭주 예고!` 경고 1.2초(적색 가장자리 림·경고음·콜아웃) → `CORE SURGE!`/`코어 폭주!` 발동. 남은 일반/장갑 블록 중 2~3개(남은 블록 6+ = 3, 3~5 = 2, 2 = 1)가 과충전(핑크 마젠타·흰 테두리 펄스·번개 글리프, HP +1)로 변한다 — 블록 수는 늘지 않고, 이미 1개만 남았으면 미발동, 경고 1.2초 중 1개 이하로 떨어지면 취소. 과충전 블록 격파 시 **점수 2.5배 + 오버드라이브 +12 + 전용 저음+고음 차임(`sfx.surgeBreak`) + 스파크·링·파편 + 플로팅 `+SURGE`**, HUD `Surge n` 칩. `__CB.state.surgeActive/surgeCount/surgeUsed/surgeArmed/surgeBroken/surgeTriggered/surgeScore`, `__CB.board[].surge`, `__CB.triggerSurge({immediate})`, `__CB.version==7`. 리사이즈(회전) 시 `bricksAll` 동기화로 깨진 블록·과충전·피해 상태 유지 |
+| 툴 | `playtest.py` `play_core`에 CORE SURGE 검사 추가 — 17스테이지 자연 임계 경고→발동→과충전 2~3개→격파 보상→실마우스 클리어, 22스테이지 실마우스 자연 플레이 중 발동·격파·클리어, `prefers-reduced-motion` 스모크(발동하되 히트스톱 0·슬로모션 0). `static_stage_audit` S-08에 `surge stages=5` 및 보스 코어와 겹치지 않음 검사 |
+| 검증 (v13) | 로컬 `qc_audit.py` 85/85 · `verify.py` 66/66 · `playtest.py --games core-breaker` 0 blocker/0 major/0 minor · 라이브 `qc_audit.py` 85/85 · `verify.py --live` 66/66 · `playtest.py --url --games core-breaker,orbit-snap` 0 blocker/0 major/0 minor · `verify_crazygames.py` 12해상도 PROBLEMS 0 · 단일 파일 574.8KB(588,593B) |
+| 배포 (v13) | `dpl_Fugg5L84sGaFU6KeAfNSFZPjoA7R` READY · https://popply-arcade.vercel.app · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신 |

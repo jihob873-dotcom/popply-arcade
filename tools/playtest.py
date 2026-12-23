@@ -908,6 +908,150 @@ def play_core(page, tag):
             s15d.get("bricksLeft"), s15e.get("bricksLeft"), int(s15e.get("score", 0) - score_before)))
     shot(page, tag, "cb-core-burst")
     out["boss"] = boss
+
+    # v13: late-game CORE SURGE — threshold warning -> overcharged blocks -> reversal reward -> clear
+    surge = {}
+    js(page, "w.__CB.start(17)")
+    page.wait_for_timeout(360)
+    s17 = js(page, "w.__CB.state") or {}
+    brd17 = js(page, "w.__CB.board") or []
+    total0 = sum(1 for b in brd17 if not b["steel"])
+    surge["stage17"] = {"bricksLeft": s17.get("bricksLeft"), "bricks0": total0, "version": s17.get("version"),
+                        "surgeUsed": s17.get("surgeUsed"), "surgeActive": s17.get("surgeActive")}
+    if s17.get("version") != 7:
+        note("major", "Core Breaker", "surge", "hook version is not 7", str(s17.get("version")))
+    # thin the stage down with the blast hook until the natural 45% threshold arms the warning
+    guard = 0
+    while guard < 40:
+        st = js(page, "w.__CB.state") or {}
+        if not st or st.get("surgeUsed") or st.get("surgeArmed") or st.get("surgeActive"):
+            break
+        live_b = [b for b in (js(page, "w.__CB.board") or [])
+                  if b["alive"] and not b["steel"] and not b["core"] and not b["bomb"]]
+        if len(live_b) <= 2:
+            break
+        tgt_b = live_b[len(live_b) // 2]
+        js(page, f"w.__CB.blast({tgt_b['col']}, {tgt_b['row']})")
+        page.wait_for_timeout(80)
+        guard += 1
+    page.wait_for_timeout(120)
+    warn_st = js(page, "w.__CB.state") or {}
+    warn_txt = js(page, "w.document.getElementById('callout').textContent")
+    surge["warn"] = {"armed": warn_st.get("surgeArmed"), "used": warn_st.get("surgeUsed"),
+                     "active": warn_st.get("surgeActive"), "callout": warn_txt,
+                     "bricksLeft": warn_st.get("bricksLeft")}
+    shot(page, tag, "cb-surge-warning")
+    if not warn_st.get("surgeArmed") or warn_st.get("surgeActive"):
+        note("major", "Core Breaker", "surge", "CORE SURGE warning did not arm at the 45% threshold",
+             str(surge["warn"])[:200])
+    elif (warn_txt or "").upper() != "SURGE INCOMING!":
+        note("minor", "Core Breaker", "surge", "surge warning callout text is missing", str(warn_txt))
+    else:
+        note("ok", "Core Breaker", "surge", "surge warning armed at %s blocks left: %s" % (
+            warn_st.get("bricksLeft"), warn_txt))
+    page.wait_for_timeout(1350)
+    act_st = js(page, "w.__CB.state") or {}
+    act_txt = js(page, "w.document.getElementById('callout').textContent")
+    sur_brd = [b for b in (js(page, "w.__CB.board") or []) if b.get("surge") and b["alive"]]
+    surge["active"] = {"active": act_st.get("surgeActive"), "count": act_st.get("surgeCount"),
+                       "board": len(sur_brd), "triggered": act_st.get("surgeTriggered"),
+                       "callout": act_txt, "bricksLeft": act_st.get("bricksLeft")}
+    shot(page, tag, "cb-surge-active")
+    if (not act_st.get("surgeActive") or not (2 <= (act_st.get("surgeCount") or 0) <= 3)
+            or len(sur_brd) != act_st.get("surgeCount")):
+        note("major", "Core Breaker", "surge", "CORE SURGE did not overcharge 2-3 blocks",
+             str(surge["active"])[:200])
+    elif act_st.get("bricksLeft") != warn_st.get("bricksLeft"):
+        note("major", "Core Breaker", "surge", "CORE SURGE changed the block count instead of overcharging existing blocks",
+             str(surge["active"])[:160])
+    elif (act_txt or "").upper() != "CORE SURGE!":
+        note("minor", "Core Breaker", "surge", "surge activation callout text is missing", str(act_txt))
+    else:
+        note("ok", "Core Breaker", "surge", "CORE SURGE overcharged %s of %s blocks: %s" % (
+            act_st.get("surgeCount"), act_st.get("bricksLeft"), act_txt))
+    # break one overcharged block: 2.5x score, +12 overdrive, +SURGE float and its own chime
+    if sur_brd:
+        tb = sur_brd[0]
+        b4 = js(page, "w.__CB.state") or {}
+        js(page, f"w.__CB.blast({tb['col']}, {tb['row']})")
+        page.wait_for_timeout(140)
+        shot(page, tag, "cb-surge-break")
+        page.wait_for_timeout(200)
+        af = js(page, "w.__CB.state") or {}
+        surge["break"] = {"scoreDelta": int(af.get("score", 0) - b4.get("score", 0)),
+                          "odBefore": b4.get("od"), "odAfter": af.get("od"),
+                          "surgeBroken": af.get("surgeBroken"), "surgeScore": af.get("surgeScore"),
+                          "surgeCount": af.get("surgeCount"), "surgeActive": af.get("surgeActive")}
+        if (af.get("surgeBroken") or 0) < 1 or (af.get("surgeScore") or 0) <= 0:
+            note("major", "Core Breaker", "surge", "breaking an overcharged block gave no surge reward",
+                 str(surge["break"])[:200])
+        else:
+            note("ok", "Core Breaker", "surge", "overcharged block broken: +%s pts, surgeScore %s, od %s->%s" % (
+                surge["break"]["scoreDelta"], surge["break"]["surgeScore"],
+                surge["break"]["odBefore"], surge["break"]["odAfter"]))
+    # clear what is left with the real mouse (surge blocks still on the board)
+    cl, secs = clear_stage(17)
+    surge["clear17"] = {"screen": cl.get("screen"), "time": secs, "stars": cl.get("stars"),
+                        "surgeBroken": cl.get("surgeBroken"), "surgeTriggered": cl.get("surgeTriggered")}
+    if cl.get("screen") != "clear":
+        note("major", "Core Breaker", "surge", "stage 17 with CORE SURGE was not cleared by real input in 90s",
+             str(cl)[:160])
+    else:
+        note("ok", "Core Breaker", "surge", "stage 17 cleared after CORE SURGE in %ss (stars %s, surge blocks broken %s)" % (
+            secs, cl.get("stars"), cl.get("surgeBroken")))
+    if cl.get("screen") == "clear":
+        wait_overlay(page, "scrClear")
+        page.wait_for_timeout(250)
+    # stage 22: real mouse play from the start, the surge must fire on its own inside the run
+    js(page, "w.__CB.start(22)")
+    page.wait_for_timeout(340)
+    s22, secs22 = clear_stage(22)
+    surge["stage22"] = {"screen": s22.get("screen"), "time": secs22, "stars": s22.get("stars"),
+                        "surgeTriggered": s22.get("surgeTriggered"), "surgeBroken": s22.get("surgeBroken"),
+                        "surgeScore": s22.get("surgeScore")}
+    shot(page, tag, "cb-stage22-clear")
+    if s22.get("screen") != "clear":
+        note("major", "Core Breaker", "surge", "stage 22 was not cleared by real input in 90s", str(s22)[:160])
+    elif (s22.get("surgeTriggered") or 0) < 1 or (s22.get("surgeBroken") or 0) < 1:
+        note("major", "Core Breaker", "surge", "stage 22 cleared without the natural CORE SURGE firing and being broken",
+             str(surge["stage22"])[:200])
+    else:
+        note("ok", "Core Breaker", "surge", "stage 22 natural run: surge fired, %s overcharged blocks broken for %s pts, cleared in %ss" % (
+            s22.get("surgeBroken"), s22.get("surgeScore"), secs22))
+    out["surge"] = surge
+
+    # prefers-reduced-motion smoke: the surge still fires, with no hit-stop, slow-motion or shake
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_timeout(120)
+    js(page, "w.__CB.start(17)")
+    page.wait_for_timeout(320)
+    r0 = js(page, "w.__CB.state") or {}
+    guard = 0
+    while guard < 40:
+        st = js(page, "w.__CB.state") or {}
+        if st.get("surgeUsed"):
+            break
+        live_b = [b for b in (js(page, "w.__CB.board") or [])
+                  if b["alive"] and not b["steel"] and not b["core"] and not b["bomb"]]
+        if len(live_b) <= 2:
+            break
+        tgt_b = live_b[len(live_b) // 2]
+        js(page, f"w.__CB.blast({tgt_b['col']}, {tgt_b['row']})")
+        page.wait_for_timeout(70)
+        guard += 1
+    page.wait_for_timeout(1400)
+    r1 = js(page, "w.__CB.state") or {}
+    surge["reduced"] = {"reduced": r1.get("reduced"), "active": r1.get("surgeActive"), "count": r1.get("surgeCount"),
+                        "hitStop": [r0.get("hitStop"), r1.get("hitStop")], "slow": r1.get("slow")}
+    shot(page, tag, "cb-surge-reduced")
+    if not r1.get("reduced") or not r1.get("surgeActive"):
+        note("major", "Core Breaker", "surge", "reduced-motion smoke: CORE SURGE did not fire", str(surge["reduced"]))
+    elif r1.get("hitStop") != r0.get("hitStop") or r1.get("slow"):
+        note("major", "Core Breaker", "surge", "reduced-motion smoke: hit-stop or slow-motion fired", str(surge["reduced"]))
+    else:
+        note("ok", "Core Breaker", "surge", "reduced-motion: CORE SURGE fired with 0 hit-stop / 0 slow-motion")
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_timeout(120)
     close_game(page)
     return out
 
@@ -1986,13 +2130,21 @@ def static_stage_audit() -> list[dict]:
     drift = len(re.findall(r"drift:\[", body))
     timed = len(re.findall(r",\s*time:\d+", body))
     gimmicks["shield"] = len(re.findall(r"shield:\{", body))
+    gimmicks["surge"] = len(re.findall(r"surge:true", body))
+    boss_surge = []
+    for line in body.splitlines():
+        if "en:'" in line and "surge:true" in line and "shield:" in line:
+            m = re.search(r"en:'([^']+)'", line)
+            boss_surge.append(m.group(1) if m else "?")
     note("ok" if drift >= 1 and timed >= 1 else "major", "Core Breaker", "S-08",
          f"drift stages={drift}, timed stages={timed}, hp2 stages={gimmicks['hp2']}, "
          f"hp3 stages={gimmicks['hp3']}, steel stages={gimmicks['steel']}, bomb stages={gimmicks['bomb']}, "
-         f"core stages={gimmicks['core']}, shield stages={gimmicks['shield']}")
+         f"core stages={gimmicks['core']}, shield stages={gimmicks['shield']}, surge stages={gimmicks['surge']}")
     if (gimmicks["steel"] < 1 or gimmicks["hp2"] < 1 or gimmicks["hp3"] < 1 or drift < 1 or timed < 1
-            or gimmicks["bomb"] < 1 or gimmicks["core"] < 1 or gimmicks["shield"] < 1):
+            or gimmicks["bomb"] < 1 or gimmicks["core"] < 1 or gimmicks["shield"] < 1 or gimmicks["surge"] < 1):
         note("major", "Core Breaker", "S-08", "a stage mechanic is missing from the campaign")
+    if boss_surge:
+        note("major", "Core Breaker", "S-08", f"CORE SURGE shares a stage with a boss core: {boss_surge}")
     if not problems:
         note("ok", "Core Breaker", "S-10", "every destructible brick is reachable")
     return FINDINGS
