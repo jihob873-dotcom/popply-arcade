@@ -539,13 +539,17 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         actx = new Actx();
         master = actx.createGain();
         master.gain.value = muted ? 0 : 0.85;
-        master.connect(actx.destination);
+        // many hits can land in one frame: a limiter keeps the stack punchy instead of clipped
+        var lim = actx.createDynamicsCompressor();
+        lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 8;
+        lim.attack.value = 0.002; lim.release.value = 0.12;
+        master.connect(lim); lim.connect(actx.destination);
       }
       if(actx.state === 'suspended') actx.resume();
       return actx;
     }catch(e){ return null; }
   }
-  function tone(f, dur, type, vol, slideTo, delay){
+  function tone(f, dur, type, vol, slideTo, delay, att){
     var a = audio(); if(!a) return;
     var t0 = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain();
@@ -553,40 +557,65 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     o.frequency.setValueAtTime(f, t0);
     if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + (att || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(master);
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
-  function noise(dur, vol, hz){
+  var noiseBuf = null;            // one shared second of white noise (no per-hit buffer work)
+  function noise(dur, vol, hz, type, q){
     var a = audio(); if(!a) return;
-    var n = Math.max(1, Math.floor(a.sampleRate * dur));
-    var buf = a.createBuffer(1, n, a.sampleRate);
-    var d = buf.getChannelData(0);
-    for(var i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
-    var src = a.createBufferSource(); src.buffer = buf;
-    var f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz || 1600;
-    var g = a.createGain(); g.gain.value = vol || 0.1;
-    src.connect(f); f.connect(g); g.connect(master); src.start();
+    if(!noiseBuf){
+      noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for(var i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    }
+    var t0 = a.currentTime;
+    var src = a.createBufferSource(); src.buffer = noiseBuf;
+    var f = a.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = hz || 1600; if(q) f.Q.value = q;
+    var g = a.createGain();
+    g.gain.setValueAtTime(vol || 0.1, t0); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0, Math.random() * Math.max(0, 1 - dur), dur + 0.02);
   }
+  // C major pentatonic from G4: every link of a chain climbs one step, and never leaves the key
+  var PENTA = [-5, -3, 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function penta(step){ return 523.25 * Math.pow(2, PENTA[Math.max(0, Math.min(PENTA.length - 1, step))] / 12); }
   var sfx = {
-    paddle: function(){ tone(190, 0.08, 'square', 0.06, 150); tone(420, 0.06, 'sine', 0.05, 440, 0.01); },
+    paddle: function(){ tone(165, 0.15, 'sine', 0.24, 76, 0, 0.001); tone(420, 0.05, 'triangle', 0.06, 470, 0, 0.002); noise(0.025, 0.05, 1800); },
     wall: function(){ tone(260, 0.04, 'sine', 0.035, 300); },
-    brick: function(row, chain){
-      var f = 300 * Math.pow(2, Math.min(6, row) / 12);
-      if(chain) f *= Math.pow(2, Math.min(chain - 1, 6) * 2 / 12);
-      tone(f, 0.09, 'triangle', 0.1, f * 1.02);
-      tone(f * 2, 0.055, 'sine', 0.045, f * 2.01, 0.012);
-      noise(0.05, 0.05, 2600);
+    // break: body thump + crisp shatter + the chain note on top
+    brick: function(n){
+      var f = penta(n - 1);
+      tone(200, 0.17, 'sine', 0.3, 62, 0, 0.001);
+      noise(0.07, 0.2, 3200, 'bandpass', 0.8);
+      tone(f, 0.3, 'triangle', 0.14, f, 0, 0.003);
+      tone(f * 2, 0.1, 'sine', 0.05, f * 2, 0.008, 0.003);
     },
-    combo: function(chain){
-      var base = 523.25 * Math.pow(2, Math.min(chain - 2, 6) * 2 / 12);
-      tone(base * 1.5, 0.1, 'triangle', 0.055, base * 1.52, 0.05);
-      tone(base * 2, 0.12, 'sine', 0.045, base * 2.01, 0.075);
+    combo: function(n){
+      tone(penta(n + 1), 0.13, 'triangle', 0.055, penta(n + 1), 0.05, 0.003);
+      tone(penta(n - 1) * 2, 0.15, 'sine', 0.04, penta(n - 1) * 2, 0.085, 0.003);
     },
-    crack: function(row){ tone(180 + row*16, 0.07, 'sawtooth', 0.05, 140); },
-    steel: function(){ tone(880, 0.05, 'square', 0.04, 700); noise(0.04, 0.04, 4200); },
-    explode: function(){ noise(0.34, 0.22, 700); tone(110, 0.3, 'sawtooth', 0.12, 42); tone(240, 0.12, 'square', 0.06, 60); },
+    // armour chip: same thump, short dry note — it cracked, it did not break
+    crack: function(n){
+      tone(160, 0.13, 'sine', 0.26, 80, 0, 0.001);
+      noise(0.05, 0.15, 1900, 'bandpass', 1.2);
+      tone(penta(n) / 2, 0.14, 'square', 0.04, penta(n) / 2, 0, 0.002);
+    },
+    // steel: a dull clank — inharmonic partials over a dead low knock, no chain note
+    steel: function(){
+      tone(128, 0.18, 'sine', 0.28, 88, 0, 0.001);
+      tone(311, 0.28, 'triangle', 0.1, 305, 0, 0.002);
+      tone(311 * 2.76, 0.2, 'sine', 0.05, 311 * 2.74, 0, 0.002);
+      tone(311 * 5.4, 0.05, 'sine', 0.022, 311 * 5.36, 0, 0.002);
+      noise(0.025, 0.07, 2400, 'bandpass', 2);
+    },
+    ting: function(){ tone(1180, 0.05, 'sine', 0.045, 1240, 0, 0.002); },
+    explode: function(){
+      tone(96, 0.5, 'sine', 0.42, 34, 0, 0.003);
+      tone(150, 0.2, 'sawtooth', 0.1, 40, 0, 0.003);
+      noise(0.38, 0.26, 620); noise(0.05, 0.14, 2600, 'bandpass', 0.7);
+    },
     laser: function(){ tone(1400, 0.05, 'square', 0.035, 520); },
     smash: function(){ tone(520, 0.07, 'square', 0.06, 900); noise(0.05, 0.05, 3600); },
     clutch: function(){ tone(520, 0.08, 'triangle', 0.075, 1040); tone(1040, 0.16, 'sine', 0.065, 1568, 0.06); noise(0.16, 0.07, 3200); },
@@ -606,8 +635,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       [523, 659, 784, 1047, 1319].forEach(function(f, i){ tone(f, 0.2, 'triangle', 0.07, f * 1.01, 0.08 + i * 0.06); });
     },
     milestone: function(n){
-      var base = n >= 8 ? 523.25 : 392;
-      [0, 2, 4, 7].forEach(function(semi, i){ var f = base * Math.pow(2, semi / 12); tone(f, 0.14, 'triangle', 0.065, f * 1.01, i * 0.05); });
+      var base = 523.25;
+      (n >= 8 ? [0, 4, 7, 12] : [-5, 0, 2, 4]).forEach(function(semi, i){ var f = base * Math.pow(2, semi / 12); tone(f, 0.14, 'triangle', 0.065, f * 1.01, i * 0.05); });
       if(n >= 8) tone(base * 4, 0.24, 'sine', 0.05, base * 4, 0.2);
     },
     power: function(kind){
@@ -664,6 +693,18 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     cg.addColorStop(1, 'rgba(124,92,255,0)');
     bc.fillStyle = cg; bc.fillRect(0, 0, W, H);
   }
+  // overdrive entry: colour-split rim, one gradient per side and channel, rebuilt on resize only
+  var caRim = null, CA_COL = ['#FF1F45', '#19E3FF'];
+  function buildAberration(){
+    var w = 22 * U;
+    caRim = [[[0, 'rgba(255,31,69,.5)'], [0.45, 'rgba(255,31,69,0)']],
+             [[0, 'rgba(25,227,255,0)'], [0.35, 'rgba(25,227,255,.3)'], [1, 'rgba(25,227,255,0)']]].map(function(stops){
+      return [0, 1].map(function(side){
+        var g = side ? ctx.createLinearGradient(W, 0, W - w, 0) : ctx.createLinearGradient(0, 0, w, 0);
+        stops.forEach(function(c){ g.addColorStop(c[0], c[1]); }); return g;
+      });
+    });
+  }
   function layout(){
     var r = cv.getBoundingClientRect();
     W = Math.max(280, r.width); H = Math.max(360, r.height);
@@ -677,6 +718,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     slowGrad = ctx.createRadialGradient(W/2, H/2, Math.min(W, H) * 0.34, W/2, H/2, Math.max(W, H) * 0.62);
     slowGrad.addColorStop(0, 'rgba(79,227,255,0)');
     slowGrad.addColorStop(1, 'rgba(79,227,255,0.36)');
+    buildAberration();
     BR.w = Math.min(W - 28, 760);
     BR.x = (W - BR.w) / 2;
     BR.gap = Math.max(4, Math.round(6 * U));
@@ -706,16 +748,62 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   try{
     if(window.matchMedia){
       var _rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if(_rmq.addEventListener) _rmq.addEventListener('change', function(e){ REDUCED = !!e.matches; if(REDUCED){ trauma = 0; flashA = 0; } });
+      if(_rmq.addEventListener) _rmq.addEventListener('change', function(e){ REDUCED = !!e.matches; if(REDUCED){ trauma = 0; flashA = 0; hitStopUntil = 0; slowUntil = 0; caT = 0; kickX = kickY = 0; recoilAmp = recoilTilt = 0; } });
     }
   }catch(e){}
-  function addTrauma(a){ if(REDUCED) return; trauma = Math.min(1, trauma + Math.max(0, a)); }
-  function hitStop(ms){ if(REDUCED || !(ms > 0)) return; var t = performance.now() + ms; if(t > hitStopUntil){ hitStopUntil = t; hitStopCount++; } }
+  // cap: everyday hits may only push the shake so far, so multi-ball never turns into a constant quake
+  function addTrauma(a, cap){ if(REDUCED) return; trauma = Math.max(trauma, Math.min(cap || 1, trauma + Math.max(0, a))); }
+  // soft stops (ordinary block hits) keep a gap between freezes so the pace survives multi-ball
+  function hitStop(ms, soft){
+    if(REDUCED || !(ms > 0)) return;
+    var t0 = performance.now(), t = t0 + ms;
+    if(soft && t0 >= hitStopUntil && t0 < stopGapUntil) return;
+    if(t > hitStopUntil){ hitStopUntil = t; stopGapUntil = t + (odT > 0 || balls.length > 1 ? 150 : 90); hitStopCount++; }
+  }
+  /* feel layer — visual only. Nothing here moves a hitbox, a ball or a score. */
+  var stopGapUntil = 0, corpses = [], fxQ = [], fxDelay = 0;
+  var impX = 0, impY = -1;        // direction of the last impact (unit vector)
+  var kickX = 0, kickY = 0;       // camera punch along the impact
+  var recoilT = 9, recoilAmp = 0, recoilTilt = 0, caT = 0;
+  function impact(x, y){ var m = Math.hypot(x, y) || 1; impX = x / m; impY = y / m; }
+  function kick(px){ if(REDUCED) return; kickX = impX * px * U; kickY = impY * px * U; }
+  function knock(br, dx, dy, px){ if(REDUCED) return; br.kT = 0; br.kX = dx * px * U; br.kY = dy * px * U; }
+  function later(sec, fn){ if(sec > 0) fxQ.push({t:sec, fn:fn}); else fn(); }
+  function resetFeel(){ corpses = []; fxQ = []; fxDelay = 0; kickX = kickY = 0; recoilT = 9; caT = 0; stopGapUntil = 0; }
+  // blocks around a broken one get shoved away from it
+  function nudgeAround(cx, cy, reach, px){
+    if(REDUCED) return;
+    for(var i=0;i<bricks.length;i++){
+      var o = bricks[i]; if(!o.alive) continue;
+      var dx = o.x + o.w/2 - cx, dy = o.y + o.h/2 - cy, d = Math.hypot(dx, dy);
+      if(d > 1 && d < reach) knock(o, dx/d, dy/d, px * (1 - d/reach * 0.6));
+    }
+  }
+  function updateFeel(fdt, dt){
+    var i;
+    for(i=fxQ.length-1;i>=0;i--){ fxQ[i].t -= fdt; }
+    for(i=0;i<fxQ.length;){ if(fxQ[i].t <= 0){ var q = fxQ.splice(i,1)[0]; q.fn(); } else i++; }
+    for(i=corpses.length-1;i>=0;i--){
+      var c = corpses[i];
+      if(c.wait > 0) c.wait -= fdt; else c.t += fdt;
+      if(c.t >= 0.13) corpses.splice(i,1);
+    }
+    for(i=0;i<rings.length;i++) rings[i].t += fdt;
+    for(i=0;i<bricks.length;i++){
+      var b = bricks[i];
+      if(b.glint > 0) b.glint = Math.max(0, b.glint - fdt * 4.5);
+      if(b.hitT > 0) b.hitT = Math.max(0, b.hitT - fdt * 1.2);
+      if(b.kT < 1) b.kT += fdt;
+    }
+    var k = Math.exp(-fdt * 17); kickX *= k; kickY *= k;
+    if(recoilT < 1) recoilT += dt;
+    if(caT > 0) caT = Math.max(0, caT - dt);
+  }
   function slowmo(scale, ms){
     if(REDUCED) return;
     var t0 = performance.now();
     slowScale = (t0 < slowUntil) ? Math.min(slowScale, scale) : scale;
-    var end = t0 + ms;
+    var end = Math.max(t0, hitStopUntil) + ms;   // the freeze is not eaten out of the slow motion
     if(end > slowUntil) slowUntil = end;
   }
   var last = 0, paused = false, tick = 0;
@@ -837,7 +925,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     paddle = {x: W/2 - paddleW()/2, y: paddleY(), w: paddleW(), h: 12 * U, vx:0, px: W/2};
     newBall();
     onboardFirst = false; launchArmed = false;
-    particles = []; floats = []; rings = []; trauma = 0; hitStopUntil = 0; paddleSquash = 0; flashA = 0;
+    particles = []; floats = []; rings = []; trauma = 0; hitStopUntil = 0; paddleSquash = 0; flashA = 0; resetFeel();
     slowUntil = 0; slowScale = 1; lastChainPct = -1;
     lastOdPct = -1; lastPowSig = '';
     stageStart = performance.now();
@@ -912,12 +1000,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('chain').classList.remove('on');
     $('chainBar').classList.remove('on');
     $('app').classList.remove('od');
-    sfx.clear();
-    addTrauma(0.55);
-    flashA = REDUCED ? 0 : 0.30;
-    ringAt(W/2, H*0.42, '#FFC24B', 0.6);
-    ringAt(W/2, H*0.42, '#7C5CFF', 0.44);
-    burstAt(W/2, H*0.42, 64, ['#FFC24B','#7C5CFF','#3BE8C0','#FF4D6D','#FFFFFF'], 2.2);
+    // if a blast took the last blocks, let it finish before the fanfare
+    var tail = 0; fxQ.forEach(function(q){ tail = Math.max(tail, q.t + 0.04); });
+    later(tail, function(){
+      sfx.clear();
+      addTrauma(0.55);
+      flashA = REDUCED ? 0 : 0.30;
+      ringAt(W/2, H*0.42, '#FFC24B', 0.6);
+      ringAt(W/2, H*0.42, '#7C5CFF', 0.44);
+      burstAt(W/2, H*0.42, 64, ['#FFC24B','#7C5CFF','#3BE8C0','#FF4D6D','#FFFFFF'], 2.2);
+    });
     paintClear();
     setTimeout(function(){ if(screen === 'clear'){ showScreen('clear'); } }, 720);
     notifyProgress();
@@ -1069,8 +1161,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     odT = OD_DUR; od = 100;
     callout(t('odOn'), '#FFD24A');
     sfx.overdrive();
-    addTrauma(0.5); flashA = Math.max(flashA, REDUCED ? 0 : 0.2);
-    slowmo(0.4, 260);
+    addTrauma(0.5); flashA = Math.max(flashA, REDUCED ? 0 : 0.08);
+    slowmo(0.3, 300);
+    caT = REDUCED ? 0 : 0.5;
     ringAt(paddle.x + paddle.w/2, paddle.y, '#FFD24A', 0.5);
     ringAt(W/2, H*0.45, '#FF8A45', 0.6);
     burstAt(W/2, H*0.45, 40, ['#FFD24A','#FF8A45','#4FE3FF','#FFFFFF'], 1.8);
@@ -1110,12 +1203,14 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         if(!br.alive) continue;
         if(o.x >= br.x - 2 && o.x <= br.x + br.w + 2 && o.y <= br.y + br.h + 4 && o.y >= br.y - 8){
           hitB = true;
-          if(br.steel){ sfx.steel(); burstAt(o.x, o.y, 6, ['#C9CCE6','#FFFFFF'], 0.7); }
+          impact(0, -1);
+          if(br.steel){ steelHit(br, o.x, br.y + br.h); }
+          else if(br.core && shieldHp > 0){ sfx.ting(); shieldFlash = Math.max(shieldFlash, 0.5); }
           else { br.lastHit = performance.now(); damageBrick(br, 1, true); }
           break;
         }
       }
-      if(hitB){ burstAt(o.x, o.y, 5, ['#3BE8C0','#FFFFFF'], 0.7); bolts.splice(i,1); }
+      if(hitB){ burstAt(o.x, o.y, 3, ['#3BE8C0','#FFFFFF'], 0.7); bolts.splice(i,1); }
     }
   }
   function updateDrops(dt){
@@ -1179,9 +1274,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         b.x += b.vx * sub;
         b.y += b.vy * sub;
         // walls
-        if(b.x - b.r < 0){ b.x = b.r; b.vx = Math.abs(b.vx); sfx.wall(); addTrauma(0.03); }
-        if(b.x + b.r > W){ b.x = W - b.r; b.vx = -Math.abs(b.vx); sfx.wall(); addTrauma(0.03); }
-        if(b.y - b.r < 0){ b.y = b.r; b.vy = Math.abs(b.vy); sfx.wall(); addTrauma(0.03); }
+        if(b.x - b.r < 0){ b.x = b.r; b.vx = Math.abs(b.vx); sfx.wall(); addTrauma(0.03, 0.2); }
+        if(b.x + b.r > W){ b.x = W - b.r; b.vx = -Math.abs(b.vx); sfx.wall(); addTrauma(0.03, 0.2); }
+        if(b.y - b.r < 0){ b.y = b.r; b.vy = Math.abs(b.vy); sfx.wall(); addTrauma(0.03, 0.2); }
         // paddle — angle from where it lands, plus a little paddle motion, plus smash at the edges
         if(b.vy > 0 && b.y + b.r >= paddle.y && b.y - b.r <= paddle.y + paddle.h + 6 &&
            b.x >= paddle.x - b.r && b.x <= paddle.x + paddle.w + b.r){
@@ -1218,13 +1313,17 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
             }
           }
           paddleSquash = 1;
-          addTrauma(0.07);
+          recoilT = 0; recoilAmp = REDUCED ? 0 : (Math.abs(rel) > 0.72 ? 11 : 8) * U; recoilTilt = REDUCED ? 0 : rel * 0.07;
+          addTrauma(0.07, 0.4);
           ringAt(b.x, paddle.y, '#B49CFF', 0.12);
           burstAt(b.x, paddle.y, 6, ['#7C5CFF','#B49CFF','#FFFFFF'], 0.8);
           continue;
         }
         // bricks
-        if(hitBricks(b)) continue;
+        if(hitBricks(b)){
+          if(performance.now() < hitStopUntil) break;   // freeze on the contact frame, not a few px past it
+          continue;
+        }
         // bottom — this ball is lost
         if(b.y - b.r > H){
           burstAt(b.x, H - 6, 14, ['#FF4D6D','#FFC24B','#FFFFFF'], 1.0);
@@ -1248,6 +1347,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var ox = (br.w/2 + b.r) - Math.abs(b.x - bcx);
       var oy = (br.h/2 + b.r) - Math.abs(b.y - bcy);
       if(ox <= 0 || oy <= 0) continue;
+      impact(b.vx, b.vy);
       if(br.steel){
         if(ox < oy){
           b.x += b.x < bcx ? -ox - 0.1 : ox + 0.1;
@@ -1256,12 +1356,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
           b.y += b.y < bcy ? -oy - 0.1 : oy + 0.1;
           b.vy = b.y < bcy ? -Math.abs(b.vy) : Math.abs(b.vy);
         }
-        br.hitT = 0.18;
-        sfx.steel();
-        burstAt(b.x, b.y, 8, ['#C9CCE6','#8F94B8','#FFFFFF'], 0.85);
-        ringAt(b.x, b.y, '#C9CCE6', 0.16);
-        addTrauma(0.16);
-        hitStop(18);
+        steelHit(br, b.x, b.y);
         return true;
       }
       if(br.core && shieldHp > 0){
@@ -1274,7 +1369,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
           b.vy = b.y < bcy ? -Math.abs(b.vy) : Math.abs(b.vy);
         }
         br.hitT = 0.18;
-        shieldHit(br, false);
+        if(!shieldHit(br, false)) sfx.ting();
         return true;
       }
       if(fire){
@@ -1300,6 +1395,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     return false;
   }
 
+  function steelHit(br, x, y){
+    br.glint = REDUCED ? 0 : 1;
+    knock(br, impX, impY, 1.6);
+    sparksAt(x, y, 7);
+    sfx.steel();
+    addTrauma(0.24, 0.45);
+    kick(2);
+    hitStop(40, true);
+  }
+
   function damageBrick(br, dmg, pierce){
     if(!br.alive || br.steel) return;
     if(br.core && shieldHp > 0) return;
@@ -1308,9 +1413,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(br.hp > 0){
       score += 10 * mult();
       od = Math.min(100, od + 2);
-      burstAt(br.x + br.w/2, br.y + br.h/2, 7, brickColor(br.maxHp), 0.8);
-      addTrauma(0.10);
-      sfx.crack(br.row);
+      later(fxDelay, chipFx(br, impX, impY, chainN));
+      if(!fxDelay) hitStop(40, true);
       if(score > S.best) S.best = score;
       checkOverdrive();
       paintHud();
@@ -1320,8 +1424,37 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     destroyBrick(br, pierce);
   }
 
+  function chipFx(br, ix, iy, n){
+    return function(){
+      var cx = br.x + br.w/2, cy = br.y + br.h/2;
+      br.hitT = 0.18;
+      knock(br, ix, iy, 5);
+      shardsAt(cx, cy, br.w, br.h, 6, br.core ? ['#FFD24A','#FF8A45'] : brickColor(br.maxHp), ix, iy, 0.8);
+      addTrauma(0.24, 0.5);
+      kick(2);
+      sfx.crack(n);
+    };
+  }
+  function breakFx(br, pts, ch, n, wait){
+    var cx = br.x + br.w/2, cy = br.y + br.h/2, ix = impX, iy = impY;
+    var col = br.core ? ['#FFD24A','#FF8A45'] : (br.bomb ? ['#FF8A45','#C94A1E'] : brickColor(br.maxHp));
+    corpses.push({x:br.x, y:br.y, w:br.w, h:br.h, col:col, wait:wait, t:0, ix:ix, iy:iy});
+    later(wait, function(){
+      // blocks taken out by a blast are summed into one number instead of five overlapping ones
+      if(!wait && !br.bomb) addFloat(cx, cy - br.h * 0.9, '+' + pts, ch > 1 ? '#FFC24B' : (odT > 0 ? '#FFD24A' : '#B49CFF'), ch > 1 ? 17 + ch : 14);
+      shardsAt(cx, cy, br.w, br.h, Math.min(10, 7 + (ch >> 1)), col, ix, iy, 1 + Math.min(0.4, ch * 0.05));
+      ringAt(cx, cy, ch > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, ch * 0.03));
+      addTrauma(0.37 + Math.min(0.16, ch * 0.03), 0.62);
+      impX = ix; impY = iy; kick(3 + Math.min(3, ch * 0.5));
+      if(!wait) nudgeAround(cx, cy, (BR.bw + BR.gap) * 1.6, 2.6);
+      sfx.brick(n);
+      if(n >= 2) sfx.combo(n);
+    });
+  }
+
   function destroyBrick(br, pierce){
     br.alive = false;
+    br.pre = score;
     bricksLeft--;
     chainN++; if(chainN > maxChain) maxChain = chainN;
     chain = Math.min(8, chainN);
@@ -1329,22 +1462,20 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var pts = Math.round((60 + br.row * 4 + (chain - 1) * 12) * mult());
     if(pierce) pts += 20;
     score += pts;
-    addFloat(br.x + br.w/2, br.y + br.h/2, '+' + pts, chain > 1 ? '#FFC24B' : (odT > 0 ? '#FFD24A' : '#B49CFF'), chain > 1 ? 17 + chain : 14);
-    burstAt(br.x + br.w/2, br.y + br.h/2, 12 + br.maxHp * 3, brickColor(br.maxHp), 1.15 + Math.min(0.35, chain * 0.05));
-    ringAt(br.x + br.w/2, br.y + br.h/2, chain > 1 ? '#FFC24B' : '#D7CBFF', 0.2 + Math.min(0.16, chain * 0.03));
-    addTrauma(0.22 + Math.min(0.16, chain * 0.035));
-    hitStop(34 + Math.min(32, chain * 7));
-    sfx.brick(br.row, chain);
-    if(chain >= 2) sfx.combo(chain);
+    breakFx(br, pts, chain, chainN, fxDelay);
+    if(!fxDelay) hitStop(38 + Math.min(32, chain * 4), true);   // 42-70ms, longer as the chain climbs
     if(chainN === 3 || chainN === 5 || chainN === 8){
       milestoneCount++;
       var mbonus = (chainN === 3 ? 100 : chainN === 5 ? 200 : 400) * mult();
       score += mbonus;
       od = Math.min(100, od + 6);
-      addFloat(br.x + br.w/2, br.y + br.h/2 - 16*U, '+' + mbonus, '#FFD24A', 18 + chainN);
-      ringAt(br.x + br.w/2, br.y + br.h/2, '#FFD24A', 0.3 + chainN * 0.02);
-      if(chainN >= 5) callout(t('chainBang', {n:chainN}), '#FFD24A');
-      sfx.milestone(chainN);
+      var mx = br.x + br.w/2, my = br.y + br.h/2, mn = chainN, mw = fxDelay;
+      later(mw, function(){
+        if(!mw) addFloat(mx, my - 34*U, '+' + mbonus, '#FFD24A', 18 + mn);
+        ringAt(mx, my, '#FFD24A', 0.3 + mn * 0.02);
+        if(mn >= 5 && !mw) callout(t('chainBang', {n:mn}), '#FFD24A');
+        sfx.milestone(mn);
+      });
     }
     od = Math.min(100, od + 8 + Math.min(6, chainN));
     if(odT > 0) odT = Math.min(OD_DUR + 1.5, odT + 0.08);
@@ -1359,17 +1490,27 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(bricksLeft <= 0 && !clearQueued){ clearQueued = true; setTimeout(endStageClear, 60); }
   }
 
+  function nearest(cx, cy){
+    function d(o){ return Math.hypot(o.x + o.w/2 - cx, o.y + o.h/2 - cy); }
+    return function(a, b){ return d(a) - d(b); };
+  }
   function explodeAt(br){
     var cx = br.x + br.w/2, cy = br.y + br.h/2;
     var rad = (BR.bw + BR.gap) * 1.55;
-    ringAt(cx, cy, '#FF8A45', 0.32);
-    ringAt(cx, cy, '#FFD24A', 0.22);
-    burstAt(cx, cy, 26, ['#FF8A45','#FFD24A','#FF4D6D','#FFFFFF'], 1.5);
-    addFloat(cx, cy, t('boom'), '#FF8A45', 18);
-    addTrauma(0.5);
-    hitStop(60);
-    flashA = Math.max(flashA, REDUCED ? 0 : 0.10);
-    sfx.explode();
+    // the bomb whites out and holds, then the 3x3 goes up outward from it, one beat behind
+    var lag = fxDelay, before = br.pre;
+    later(lag, function(){
+      shockAt(cx, cy, rad * 1.35, '#FFD24A');
+      ringAt(cx, cy, '#FF8A45', 0.42, rad * 1.8);
+      shardsAt(cx, cy, br.w, br.h, 10, ['#FF8A45','#FFD24A'], 0, 0, 1.7);
+      burstAt(cx, cy, 12, ['#FF8A45','#FFD24A','#FF4D6D','#FFFFFF'], 1.5);
+      addFloat(cx, cy + 40*U, t('boom'), '#FF8A45', 20);
+      addTrauma(0.6);
+      flashA = Math.max(flashA, REDUCED ? 0 : 0.10);
+      nudgeAround(cx, cy, rad * 2, 8);
+      sfx.explode();
+    });
+    if(!lag) hitStop(70);
     var hit = [];
     for(var i=0;i<bricks.length;i++){
       var o = bricks[i];
@@ -1377,12 +1518,19 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var ox = o.x + o.w/2, oy = o.y + o.h/2;
       if(Math.hypot(ox - cx, oy - cy) <= rad) hit.push(o);
     }
+    hit.sort(nearest(cx, cy));     // the blast travels outward, and the chain notes climb with it
     for(var j=0;j<hit.length;j++){
-      if(hit[j].alive) damageBrick(hit[j], 1, true);
+      if(!hit[j].alive) continue;
+      var hx = hit[j].x + hit[j].w/2 - cx, hy = hit[j].y + hit[j].h/2 - cy;
+      impact(hx, hy);
+      fxDelay = lag + 0.02 + j * 0.022;
+      damageBrick(hit[j], 1, true);
     }
+    fxDelay = lag;
+    var gain = score - before;
+    if(!lag && gain > 0) later(0.13, function(){ addFloat(cx, cy - 44*U, '+' + gain, '#FFD24A', 25); });
     if(hit.length){
       od = Math.min(100, od + 5);
-      addTrauma(0.2);
       checkOverdrive();
     }
   }
@@ -1404,7 +1552,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     br.hitT = 0.18;
     var cx = br.x + br.w/2, cy = br.y + br.h/2;
     addTrauma(0.16);
-    hitStop(14);
+    knock(br, impX, impY, 3);
+    hitStop(40);
     ringAt(cx, cy, '#4FE3FF', 0.24, Math.max(br.w, br.h) * 1.5);
     burstAt(cx, cy, 10, ['#4FE3FF','#FFFFFF','#B49CFF'], 0.9);
     addFloat(cx, cy - br.h * 0.5, t('shieldTxt', {n:shieldHp, m:shieldMax}), '#4FE3FF', 15);
@@ -1482,7 +1631,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var ox = o.x + o.w/2, oy = o.y + o.h/2;
       if(Math.hypot(ox - cx, oy - cy) <= rad) hit.push(o);
     }
-    for(var j=0;j<hit.length;j++){ if(hit[j].alive) damageBrick(hit[j], 2, true); }
+    var lag = fxDelay;
+    hit.sort(nearest(cx, cy));     // the blast travels outward, and the chain notes climb with it
+    for(var j=0;j<hit.length;j++){
+      if(!hit[j].alive) continue;
+      var hx = hit[j].x + hit[j].w/2 - cx, hy = hit[j].y + hit[j].h/2 - cy;
+      impact(hx, hy);
+      fxDelay = lag + 0.03 + j * 0.02;
+      damageBrick(hit[j], 2, true);
+    }
+    fxDelay = lag;
     if(score > S.best){ S.best = score; lsSet(KEY.best, S.best); }
     checkOverdrive();
     paintHud();
@@ -1523,9 +1681,36 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }
     if(particles.length > 420) particles.splice(0, particles.length - 420);
   }
+  // angular fragments of the block itself, thrown along the impact
+  function shardsAt(x, y, w, h, n, cols, ix, iy, pow){
+    for(var i=0;i<n;i++){
+      var ox = (i + 0.5) / n - 0.5, oy = Math.random() - 0.5;
+      var sp = (150 + Math.random()*230) * pow;
+      var a = Math.atan2(oy * h, ox * w) + (Math.random() - 0.5) * 0.7;
+      particles.push({k:1, x:x + ox * w * 0.8, y:y + oy * h * 0.7,
+        vx:(Math.cos(a) * 0.75 + ix * 0.7) * sp, vy:(Math.sin(a) * 0.75 + iy * 0.7) * sp - 40,
+        life:0.42 + Math.random()*0.3, r:(i % 3 === 0 ? 9 : 5.6) * U * (0.8 + Math.random()*0.5),
+        c:i % 4 === 0 ? '#FFFFFF' : cols[i % cols.length], g:900,
+        rot:Math.random()*6.28, vr:(Math.random() - 0.5) * 26});
+    }
+    if(particles.length > 420) particles.splice(0, particles.length - 420);
+  }
+  // steel: short hot streaks thrown back off the plate
+  function sparksAt(x, y, n){
+    var back = Math.atan2(-impY, -impX);
+    for(var i=0;i<n;i++){
+      var a = back + (Math.random() - 0.5) * 2.1, sp = 190 + Math.random()*260;
+      particles.push({k:2, x:x + Math.cos(a)*9*U, y:y + Math.sin(a)*9*U, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0.14 + Math.random()*0.14,
+        r:1.5 * U, c:i % 2 ? '#FFE9B0' : '#FFFFFF', g:500});
+    }
+  }
+  function shockAt(x, y, r1, color){
+    if(REDUCED) return;
+    rings.push({x:x, y:y, c:color, t:0, dur:0.38, r0:8, r1:r1, shock:true});
+  }
   function ringAt(x, y, color, dur, r1){
     if(REDUCED) return;
-    rings.push({x:x, y:y, c:color, t0:performance.now(), dur:(dur||0.2)*1000, r0:6, r1:r1 || 46});
+    rings.push({x:x, y:y, c:color, t:0, dur:dur||0.2, r0:6, r1:r1 || 46});
     if(rings.length > 12) rings.shift();
   }
   function addFloat(x, y, txt, color, size){
@@ -1717,14 +1902,26 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       if(!b.alive) continue;
       b.x = rowDrift(b, tsec);
       b.y = BR.y + b.row * (BR.bh + BR.gap);
-      var shrink = b.hitT > 0 ? 1 + b.hitT * 0.5 : 1;
+      var shrink = b.hitT > 0 && !b.steel ? 1 + b.hitT * 0.5 : 1;
       var w = b.w * (2 - shrink), h = b.h * (2 - shrink);
       var x = b.x + (b.w - w)/2, y = b.y + (b.h - h)/2;
+      if(b.kT < 0.5){ var kk = Math.exp(-b.kT * 13) * Math.cos(b.kT * 34); x += b.kX * kk; y += b.kY * kk; }
       var r = Math.min(9 * U, h/2);
       if(b.steel){
         ctx.fillStyle = '#3A4068'; roundRect(x, y, w, h, r); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.16)'; roundRect(x+2, y+2, w-4, h*0.35, r*0.7); ctx.fill();
         ctx.strokeStyle = 'rgba(190,200,240,.35)'; ctx.lineWidth = 1.4; roundRect(x+1, y+1, w-2, h-2, r); ctx.stroke();
+        // "cannot break": plate hatching + four rivets
+        ctx.strokeStyle = 'rgba(10,14,38,.5)'; ctx.lineWidth = 3 * U;
+        ctx.beginPath();
+        for(var hz=-1;hz<=1;hz++){ var hxx = x + w/2 + hz * 9 * U; ctx.moveTo(hxx - h*0.2, y + h*0.76); ctx.lineTo(hxx + h*0.2, y + h*0.24); }
+        ctx.stroke();
+        ctx.fillStyle = '#AEB6DE';
+        for(var rv=0;rv<4;rv++){ ctx.beginPath(); ctx.arc(rv % 2 ? x + w - 6*U : x + 6*U, rv > 1 ? y + h - 5*U : y + 5*U, 1.5*U, 0, 6.284); ctx.fill(); }
+        if(b.glint > 0){
+          ctx.globalAlpha = b.glint; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.4;
+          roundRect(x+1, y+1, w-2, h-2, r); ctx.stroke(); ctx.globalAlpha = 1;
+        }
       }else if(b.bomb){
         ctx.globalAlpha = 0.24;
         ctx.fillStyle = '#FF8A45'; roundRect(x - 1.5, y - 1, w + 3, h + 3.5, r + 1); ctx.fill();
@@ -1793,13 +1990,34 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
           ctx.globalAlpha = 1;
         }
       }
-      if(b.hitT > 0){ b.hitT = Math.max(0, b.hitT - 0.02); }
+      if(b.hitT > 0 && !b.steel && !REDUCED){
+        ctx.globalAlpha = Math.min(1, b.hitT / 0.12); ctx.fillStyle = '#FFFFFF';
+        roundRect(x, y, w, h, r); ctx.fill(); ctx.globalAlpha = 1;
+      }
     }
+  }
+
+  // broken blocks: hold white through the freeze, then collapse. A block waiting on a blast is still whole.
+  function drawCorpses(){
+    for(var i=0;i<corpses.length;i++){
+      var c = corpses[i], r = Math.min(9 * U, c.h/2);
+      if(c.wait > 0){
+        ctx.fillStyle = c.col[0]; roundRect(c.x, c.y, c.w, c.h, r); ctx.fill();
+        ctx.fillStyle = c.col[1]; roundRect(c.x, c.y + c.h*0.48, c.w, c.h*0.52, Math.min(r, c.h*0.26)); ctx.fill();
+        continue;
+      }
+      var p = c.t / 0.13, w = c.w * (1.08 - p * 0.3), h = c.h * (1.12 - p * 0.9);
+      ctx.globalAlpha = 1 - p * p;
+      ctx.fillStyle = REDUCED ? c.col[0] : '#FFFFFF';
+      roundRect(c.x + (c.w - w)/2 + c.ix * 5 * U * p, c.y + (c.h - h)/2 + c.iy * 5 * U * p, w, h, r); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawDrops(tsec){
     for(var i=0;i<drops.length;i++){
-      var d = drops[i], r = d.r;
+      var d = drops[i], r = d.r * Math.min(1, (d.t - 0.06) * 8);   // pops out after the block has shattered
+      if(r <= 0) continue;
       var col = POW_COL[d.type] || '#FFD24A';
       var bob = Math.sin(d.t * 7 + i) * 2;
       ctx.globalAlpha = 0.24;
@@ -1830,6 +2048,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(!paddle) return;
     var x = paddle.x, y = paddle.y, w = paddle.w, h = paddle.h;
     ctx.save();
+    if(recoilT < 0.5 && recoilAmp){
+      var rk = Math.exp(-recoilT * 12) * Math.cos(recoilT * 26);
+      ctx.translate(x + w/2, y + h/2 + recoilAmp * rk); ctx.rotate(recoilTilt * rk); ctx.translate(-(x + w/2), -(y + h/2));
+    }
     if(paddleSquash > 0.01){
       ctx.translate(x + w/2, y + h/2);
       ctx.scale(1 + paddleSquash * 0.09, 1 - paddleSquash * 0.2);
@@ -1887,13 +2109,17 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
 
   function drawParticles(){
-    var tnow = performance.now();
     for(var ri=rings.length-1; ri>=0; ri--){
       var rg = rings[ri];
-      var rp = (tnow - rg.t0) / rg.dur;
+      var rp = rg.t / rg.dur;
       if(rp >= 1){ rings.splice(ri,1); continue; }
       ctx.globalAlpha = Math.max(0, 1 - rp) * 0.8;
-      ctx.strokeStyle = rg.c; ctx.lineWidth = 2.6 * (1 - rp) + 0.8;
+      if(rg.shock && rp < 0.3){
+        ctx.globalAlpha = 0.5 * (1 - rp / 0.3); ctx.fillStyle = '#FFF3D0';
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r1 * (0.35 + rp), 0, 6.284); ctx.fill();
+        ctx.globalAlpha = Math.max(0, 1 - rp) * 0.8;
+      }
+      ctx.strokeStyle = rg.c; ctx.lineWidth = rg.shock ? 13 * U * (1 - rp) + 1 : 2.6 * (1 - rp) + 0.8;
       ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r0 + (rg.r1 - rg.r0) * (1 - Math.pow(1 - rp, 2)), 0, 6.284); ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -1901,7 +2127,19 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var p = particles[i];
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
       ctx.fillStyle = p.c;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.284); ctx.fill();
+      ctx.beginPath();
+      if(p.k === 1){          // shard: a lopsided quad, no save/restore
+        var ca = Math.cos(p.rot) * p.r, sa = Math.sin(p.rot) * p.r;
+        ctx.globalAlpha = Math.min(1, p.life * 4);
+        ctx.moveTo(p.x + ca, p.y + sa); ctx.lineTo(p.x - sa*0.6, p.y + ca*0.6);
+        ctx.lineTo(p.x - ca*0.9, p.y - sa*0.9); ctx.lineTo(p.x + sa*0.45, p.y - ca*0.45);
+        ctx.closePath(); ctx.fill(); continue;
+      }
+      if(p.k === 2){          // spark: a streak along its own velocity
+        ctx.globalAlpha = Math.min(1, p.life * 8); ctx.strokeStyle = p.c; ctx.lineWidth = p.r;
+        ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke(); continue;
+      }
+      ctx.arc(p.x, p.y, p.r, 0, 6.284); ctx.fill();
     }
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
@@ -1916,18 +2154,53 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
 
+  // Chromatic aberration at the screen sides. Each object gets a red copy pushed outward and a cyan copy
+  // pulled inward, added with 'lighter' and then covered by the object itself. The offset grows from zero
+  // at the centre line to full at the edge. No canvas read-back, so it costs a few fills per frame.
+  function drawAberration(){
+    if(REDUCED || !caRim) return;
+    var k = Math.min(1, caT / 0.25), s = 11 * U * k, i, j, o, cx = W / 2;
+    function off(x){ var d = (x - cx) / cx; return d * Math.abs(d) * s; }
+    ctx.globalCompositeOperation = 'lighter';
+    for(i=0;i<2;i++){
+      var dir = i ? -1 : 1;
+      ctx.globalAlpha = 0.7 * k;
+      ctx.fillStyle = CA_COL[i];
+      for(j=0;j<bricks.length;j++){
+        o = bricks[j]; if(!o.alive) continue;
+        roundRect(o.x + dir * off(o.x + o.w/2), o.y, o.w, o.h, 9 * U); ctx.fill();
+      }
+      for(j=0;j<balls.length;j++){
+        o = balls[j]; ctx.beginPath(); ctx.arc(o.x + dir * off(o.x), o.y, o.r * 1.5, 0, 6.284); ctx.fill();
+      }
+      var pl = paddle.x + dir * off(paddle.x), pr = paddle.x + paddle.w + dir * off(paddle.x + paddle.w);
+      roundRect(pl, paddle.y, pr - pl, paddle.h, paddle.h/2); ctx.fill();
+      ctx.globalAlpha = k;
+      var rw = 22 * U;
+      ctx.fillStyle = caRim[i][0]; ctx.fillRect(0, 0, rw, H);
+      ctx.fillStyle = caRim[i][1]; ctx.fillRect(W - rw, 0, rw, H);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+
   function draw(){
     var tsec = performance.now() / 1000;
     ctx.save();
-    if(trauma > 0 && !REDUCED){
-      var sk = trauma * 9;
-      ctx.translate(Math.sin(tsec * 57) * sk * 0.72 + Math.sin(tsec * 103 + 1.3) * sk * 0.28,
-                    Math.sin(tsec * 67 + 0.7) * sk * 0.6 + Math.sin(tsec * 91 + 2.1) * sk * 0.25);
+    if((trauma > 0 || Math.abs(kickX) + Math.abs(kickY) > 0.2) && !REDUCED){
+      var sk = Math.pow(trauma, 1.5) * 13;
+      // the shake exposes a few px of rim: fill it from the still background first
+      var rim = 20, dw = W - rim, dh = H - rim;
+      [[0,0,W,rim],[0,dh,W,rim],[0,0,rim,H],[dw,0,rim,H]].forEach(function(q){
+        ctx.drawImage(bgCache, q[0]*DPR, q[1]*DPR, q[2]*DPR, q[3]*DPR, q[0], q[1], q[2], q[3]); });
+      ctx.translate(Math.sin(tsec * 57) * sk * 0.72 + Math.sin(tsec * 103 + 1.3) * sk * 0.28 + kickX,
+                    Math.sin(tsec * 67 + 0.7) * sk * 0.6 + Math.sin(tsec * 91 + 2.1) * sk * 0.25 + kickY);
     }
     drawBg();
     if(screen !== 'home' && screen !== 'map'){
+      if(caT > 0 && paddle) drawAberration();
       drawBricks(tsec);
       drawDrops(tsec);
+      drawCorpses();
       drawBolts();
       drawPaddle();
       drawBall();
@@ -1946,7 +2219,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       ctx.restore();
     }
     ctx.restore();
-    if(!REDUCED && slowGrad && performance.now() < slowUntil){
+    if(!(caT > 0) && !REDUCED && slowGrad && performance.now() < slowUntil){
       var slowLeft = slowUntil - performance.now();
       ctx.globalAlpha = Math.min(1, slowLeft / 220) * 0.9;
       ctx.fillStyle = slowGrad; ctx.fillRect(0, 0, W, H);
@@ -2006,7 +2279,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       }
       paddle.vx *= 0.8;
     }
-    if(trauma > 0) trauma = Math.max(0, trauma - dt * 2.4);
+    if(trauma > 0 && !frozen) trauma = Math.max(0, trauma - dt * 2.4);   // held through a freeze, spent on release
     if(paddleSquash > 0) paddleSquash = Math.max(0, paddleSquash - dt * 6.5);
     if(flashA > 0) flashA = Math.max(0, flashA - dt * 2.2);
     if(shieldFlash > 0) shieldFlash = Math.max(0, shieldFlash - dt * 4);
@@ -2015,9 +2288,13 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       var tr = balls[bj].trail;
       for(var ti=tr.length-1;ti>=0;ti--){ tr[ti].life -= dt*2.6; if(tr[ti].life <= 0) tr.splice(ti,1); }
     }
+    // effects crawl through a freeze and then let go, so the burst reads as release
+    var fdt = frozen ? dt * 0.12 : (slowOn ? dt * 0.55 : dt);
+    updateFeel(paused ? 0 : fdt, dt);
     for(var p=particles.length-1;p>=0;p--){
       var q = particles[p];
-      q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+      q.vy += q.g * fdt; q.x += q.vx * fdt; q.y += q.vy * fdt; q.life -= fdt;
+      if(q.vr) q.rot += q.vr * fdt;
       if(q.life <= 0) particles.splice(p,1);
     }
     for(var f=floats.length-1;f>=0;f--){
