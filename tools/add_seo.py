@@ -149,14 +149,26 @@ GAMES = [
         name="Orbit Snap",
         alt="오빗 스냅",
     ),
+    dict(
+        slug="slamlane",
+        title="Slamlane — 3D night-drive arcade | Popply",
+        desc="A free 3D night-drive arcade: skim past traffic to fill the gauge, then slam straight through it. "
+             "Twelve stages and an endless Night Run, in your browser.",
+        og_title="Slamlane — skim the traffic, then slam straight through it",
+        og_desc="A 3D night drive: close passes charge the gauge, and a full gauge turns your car into a battering ram "
+                "for a few seconds. Twelve stages and an endless Night Run.",
+        genre="Arcade / 3D",
+        name="Slamlane",
+        alt="슬램레인",
+    ),
 ]
 
 LEGAL = [
-    ("about.html", "About Popply — the free browser arcade of nine hand-built HTML5 games, "
+    ("about.html", "About Popply — the free browser arcade of ten hand-built HTML5 games, "
                    "who makes it and why it stays free to play."),
     ("privacy.html", "Popply's privacy policy: what the free browser arcade does and does not "
                      "collect, how anonymous analytics are used, and what stays on your device."),
-    ("terms.html", "The terms for playing Popply, a free browser arcade of nine HTML5 games. "
+    ("terms.html", "The terms for playing Popply, a free browser arcade of ten HTML5 games. "
                    "No install, no account, no purchase."),
 ]
 

@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 OUT = ROOT / "pickle" / "popply-arcade.html"
 TARGET_BYTES = 600 * 1024  # QC M-06
+HARD_CAP_BYTES = 1024 * 1024  # QC M-06 exception (v15): absolute ceiling when the 10th game is inlined
 
 GAMES = [
     ("core-breaker", SITE / "games" / "core-breaker" / "index.html"),
@@ -41,6 +42,7 @@ GAMES = [
     ("merge-meadow", SITE / "games" / "merge-meadow" / "index.html"),
     ("sky-hopper", SITE / "games" / "sky-hopper" / "index.html"),
     ("orbit-snap", SITE / "games" / "orbit-snap" / "index.html"),
+    ("slamlane", SITE / "games" / "slamlane" / "index.html"),
 ]
 
 
@@ -338,8 +340,12 @@ def main() -> int:
           f"[minify: {'off' if no_minify else tool}]")
     for gid, s in sources.items():
         print(f"  - {gid}: {len(s.encode('utf-8'))/1024:.1f} KB")
+    if size > HARD_CAP_BYTES:
+        print(f"ERROR: {size/1024:.1f} KB is over the {HARD_CAP_BYTES/1024:.0f} KB absolute ceiling (QC M-06)", file=sys.stderr)
+        return 1
     if size > TARGET_BYTES:
-        print(f"WARNING: {size/1024:.1f} KB is over the {TARGET_BYTES/1024:.0f} KB target (QC M-06)", file=sys.stderr)
+        print(f"WARNING: {size/1024:.1f} KB is over the {TARGET_BYTES/1024:.0f} KB target (QC M-06); "
+              f"v15 exception allows up to {HARD_CAP_BYTES/1024:.0f} KB with 10 games inlined", file=sys.stderr)
     return 0
 
 

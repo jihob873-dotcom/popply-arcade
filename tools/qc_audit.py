@@ -38,7 +38,7 @@ TAG = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--tag"), "before")
 OUT = next((ARGS[i + 1] for i, a in enumerate(ARGS) if a == "--out"), None)
 
 GAMES = ["core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "neon-orbit", "beat-drop",
-         "merge-meadow", "sky-hopper", "orbit-snap"]
+         "merge-meadow", "sky-hopper", "orbit-snap", "slamlane"]
 LEGAL = ["about", "privacy", "terms"]
 
 checks = []          # [{id, area, ok, detail}]
@@ -161,10 +161,11 @@ AUDIO_INIT = """(() => {
 
 OVER_HOOK = {"core-breaker": "__CB", "stack-pulse": "__SP", "berry-perfect": "__BP",
              "2048-blitz": "__BL", "neon-orbit": "__NO", "beat-drop": "__BD", "merge-meadow": "__MM",
-             "sky-hopper": "__SH", "orbit-snap": "__OS"}
+             "sky-hopper": "__SH", "orbit-snap": "__OS", "slamlane": "__SL"}
 OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfect": "endRun",
            "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver",
-           "merge-meadow": "forceOver", "sky-hopper": "forceOver", "orbit-snap": "forceOver"}
+           "merge-meadow": "forceOver", "sky-hopper": "forceOver", "orbit-snap": "forceOver",
+           "slamlane": "forceOver"}
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -326,7 +327,8 @@ def audit_url(browser, url):
             page.wait_for_function("""(gid) => { const f = document.querySelector('#pFrame');
                 if (!f || !f.contentWindow) return false;
                 const w = f.contentWindow;
-                return ['startBtn','start','btnStart','playBtn','btnContinue'].some(id => !!w.document.getElementById(id)); }""",
+                return ['startBtn','start','btnStart','playBtn','btnContinue'].some(id => !!w.document.getElementById(id))
+                  || !!w.document.querySelector('[data-act="play"]'); }""",
                 arg=gid, timeout=5000)
             g["ready_ms"] = int((time.time() - t0) * 1000)
         except Exception:
@@ -341,15 +343,15 @@ def audit_url(browser, url):
         # start + play through the game's own start control
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
             const b = ['startBtn','start','btnStart','playBtn','btnPlay','btnContinue']
-              .map(id => w.document.getElementById(id)).find(Boolean);
+              .map(id => w.document.getElementById(id)).find(Boolean) || w.document.querySelector('[data-act="play"]');
             if (b) b.click(); }""")
         page.wait_for_timeout(600)
         page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH || w.__OS;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH || w.__OS || w.__SL;
             if (h && h.skipCountdown) h.skipCountdown(); }""")
         page.wait_for_timeout(700)
         st = page.evaluate("""() => { const w = document.querySelector('#pFrame').contentWindow;
-            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH || w.__OS;
+            const h = w.__SP || w.__BP || w.__BL || w.__NO || w.__CB || w.__BD || w.__MM || w.__SH || w.__OS || w.__SL;
             return h ? h.state : null; }""")
         g["state_after_start"] = st
         check("game_%s_starts" % gid, "game",
@@ -382,13 +384,23 @@ def audit_url(browser, url):
             try:
                 page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow;"
                               " const h = w.%s; if (h && h.%s) h.%s(); }" % (hook, fn, fn))
-                page.wait_for_timeout(1400)
+                if gid == "slamlane":
+                    # the wreck takes ~0.6s of game time to roll into the result screen; software GL runs slow
+                    page.wait_for_function("() => { const w = document.querySelector('#pFrame').contentWindow;"
+                                           " return !!(w.__SL && w.__SL.state.screen === 'over'); }", timeout=15000)
+                    page.wait_for_timeout(600)
+                else:
+                    page.wait_for_timeout(1400)
                 over_state = page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow;"
                                            " const h = w.%s; return h ? h.state : null; }" % hook)
                 g["over_state"] = over_state
                 box = page.query_selector("#pFrame").bounding_box()
                 page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-                page.wait_for_timeout(900)
+                if gid == "slamlane":
+                    page.wait_for_function("() => { const w = document.querySelector('#pFrame').contentWindow;"
+                                           " return !!(w.__SL && w.__SL.state.screen === 'play'); }", timeout=8000)
+                else:
+                    page.wait_for_timeout(900)
                 restarted = page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow;"
                                           " const h = w.%s; return h ? h.state.screen : null; }" % hook)
             except Exception as exc:
@@ -472,7 +484,7 @@ def audit_single(browser, path):
     page.goto(pathlib.Path(path).as_uri(), wait_until="load")
     page.wait_for_timeout(700)
     out["inline"] = page.evaluate("() => Object.keys(window.__INLINE_GAMES||{})")
-    check("single_has_all_games", "single", len(out["inline"]) >= 9, str(out["inline"]))
+    check("single_has_all_games", "single", len(out["inline"]) >= 10, str(out["inline"]))
     o = overflow(page)
     check("single_no_hscroll", "single", o["sw"] <= o["iw"], str(o))
     playable = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")

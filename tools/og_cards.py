@@ -100,6 +100,14 @@ CARDS = [
         frame="orbit-snap-play.png",
         viewport=(1280, 800),
     ),
+    dict(
+        slug="slamlane", accent="#FF5A2E", accent2="#FFC21A",
+        title="Slamlane", kicker="3D NIGHT-DRIVE ARCADE",
+        hook="Skim past traffic to charge the gauge, then slam straight through it.",
+        chips=["12 stages", "Endless Night Run", "3D"],
+        frame="slamlane-play.png",
+        viewport=(1280, 800),
+    ),
 ]
 
 PLAY_JS = {
@@ -133,10 +141,12 @@ PLAY_JS = {
         await new Promise(r => setTimeout(r, 1350)); }""",
     "orbit-snap": """async () => { const g = window.__OS; g.start(3); g.autoPlay(90);
         await new Promise(r => setTimeout(r, 1100)); }""",
+    "slamlane": """() => { const g = window.__SL; g.level(2); g.start(2); g.autoPlay(true); g.manual(true);
+        g.advance(2800); g.manual(false); }""",
 }
 WAIT = {"core-breaker": 3200, "neon-orbit": 1500, "stack-pulse": 600,
         "berry-perfect": 600, "2048-blitz": 500, "beat-drop": 12000, "merge-meadow": 700,
-        "sky-hopper": 400, "orbit-snap": 300}
+        "sky-hopper": 400, "orbit-snap": 300, "slamlane": 700}
 
 
 def capture(pw) -> None:
@@ -159,12 +169,17 @@ def capture(pw) -> None:
                     time.sleep(0.02)
                 else:
                     time.sleep(0.008)
+        elif slug == "slamlane":
+            # the manual advance draws one frame; wait for the live loop to draw fresh ones
+            f0 = pg.evaluate("() => window.__SL.perf.frames")
+            pg.wait_for_function("(f) => window.__SL.perf.frames > f + 1", arg=f0, timeout=30000)
+            pg.wait_for_timeout(120)
         else:
             pg.wait_for_timeout(WAIT[slug])
         out = RAW / c["frame"]
         pg.screenshot(path=str(out))
         print("frame", out.relative_to(ROOT), pg.evaluate(
-            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM||window.__SH||window.__OS).state.screen"))
+            "() => (window.__CB||window.__NO||window.__SP||window.__BP||window.__BL||window.__BD||window.__MM||window.__SH||window.__OS||window.__SL).state.screen"))
         ctx.close()
         if slug == "core-breaker":
             # the itch cover band is wide and short: shoot the same rally in a 1280x600 field

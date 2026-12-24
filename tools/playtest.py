@@ -95,7 +95,8 @@ def frame_ready(page, game: str, timeout: int = 6000) -> bool:
             """(g) => { const f = document.querySelector('#pFrame');
                  if (!f || !f.contentWindow || !f.contentDocument) return false;
                  const d = f.contentDocument;
-                 return !!(d.getElementById('startBtn') || d.getElementById('btnStart') || d.getElementById('btnContinue'));
+                 return !!(d.getElementById('startBtn') || d.getElementById('btnStart') || d.getElementById('btnContinue')
+                           || d.querySelector('[data-act="play"]'));
                }""",
             arg=game,
             timeout=timeout,
@@ -1784,6 +1785,245 @@ def play_orbit_snap(page, tag):
     return out
 
 
+def play_slamlane(page, tag):
+    """Play Slamlane with real keys and clicks: steer, slam, pause, clear stage 1, Night Run, wreck, retry.
+
+    The 3D renderer only gets ~6fps on the software GL in this container, so after the real-input
+    checks the stage is finished on the game's own fixed-step clock (__SL.manual/advance) with its bot.
+    """
+    out = {}
+    if not open_game(page, "slamlane"):
+        note("blocker", "Slamlane", "load", "the game never became ready inside the player")
+        return out
+    out["initial"] = js(page, "w.__SL.state")
+    stages = js(page, "w.__SL.stages") or []
+    out["stages"] = stages
+    if len(stages) != 12:
+        note("blocker", "Slamlane", "home", "the game does not know twelve stages", str(len(stages)))
+    tiles = js(page, "w.document.querySelectorAll('#levels [data-stage]').length")
+    out["tiles"] = tiles
+    if tiles != 12:
+        note("major", "Slamlane", "home", "the stage grid does not show twelve tiles", str(tiles))
+    if len(stages) == 12:
+        a, z = stages[0], stages[-1]
+        if not (z["speed"] > a["speed"] and z["smash"] > a["smash"] and z["len"] > a["len"]):
+            note("major", "Slamlane", "curve", "stage 12 does not ramp speed, smash target or length over stage 1", str(z)[:160])
+        else:
+            note("ok", "Slamlane", "curve", "speed %s->%s, smash %s->%s, len %s->%s" % (
+                a["speed"], z["speed"], a["smash"], z["smash"], a["len"], z["len"]))
+    cv = element_box(page, "#gl")
+    if not cv or cv["w"] < 100:
+        note("blocker", "Slamlane", "canvas", "the 3D canvas has no size")
+        return out
+
+    # a fresh visit is already driving (zero-click first run); P pauses, Home shows the title screen
+    page.evaluate("document.querySelector('#pFrame').focus()")   # the iframe owns the keyboard
+    page.wait_for_timeout(200)
+    if js(page, "w.__SL.state.screen") == "play":
+        page.keyboard.press("p")
+        page.wait_for_timeout(300)
+        out["pause_key"] = js(page, "w.__SL.state.paused")
+        if out["pause_key"] is not True:
+            note("major", "Slamlane", "pause", "P did not pause the run")
+        shot(page, tag, "slam-pause")
+        if not game_click(page, '#pause [data-act="home"]'):
+            note("major", "Slamlane", "home", "the pause screen has no Home button")
+        page.wait_for_timeout(450)
+    out["home_screen"] = js(page, "w.__SL.state.screen")
+    if out["home_screen"] != "home":
+        note("major", "Slamlane", "home", "Home did not return to the title screen", str(out["home_screen"]))
+    out["logo"] = js(page, "w.document.getElementById('logo').getAttribute('aria-label')||''")
+    if out["logo"] != "Slamlane":
+        note("minor", "Slamlane", "home", "the title logo is missing its accessible name", str(out["logo"]))
+    shot(page, tag, "slam-home")
+
+    if not game_click(page, '#home [data-act="play"]'):
+        note("blocker", "Slamlane", "start", "the Play button is missing")
+        return out
+    page.wait_for_timeout(400)
+    st = js(page, "w.__SL.state")
+    out["start"] = st
+    if st["screen"] != "play":
+        note("blocker", "Slamlane", "start", "Play did not start stage 1", str(st)[:140])
+        return out
+
+    # real keyboard steering
+    page.evaluate("document.querySelector('#pFrame').focus()")
+    page.wait_for_timeout(150)
+    x0 = js(page, "w.__SL.state.x")
+    page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(800)
+    page.keyboard.up("ArrowRight")
+    page.wait_for_timeout(150)
+    x1 = js(page, "w.__SL.state.x")
+    page.keyboard.down("ArrowLeft")
+    page.wait_for_timeout(1000)
+    page.keyboard.up("ArrowLeft")
+    page.wait_for_timeout(150)
+    x2 = js(page, "w.__SL.state.x")
+    out["steer"] = {"x0": x0, "right": x1, "left": x2}
+    if not (x1 > x0 + 0.15):
+        note("major", "Slamlane", "steer", "holding the right arrow did not move the car right", "%s -> %s" % (x0, x1))
+    if not (x2 < x1 - 0.15):
+        note("major", "Slamlane", "steer", "holding the left arrow did not move the car left", "%s -> %s" % (x1, x2))
+    else:
+        note("ok", "Slamlane", "steer", "arrow keys steered: x %s -> %s -> %s" % (x0, x1, x2))
+
+    # wait out the opening slam, fill the gauge and slam with SPACE
+    t0 = time.time()
+    while time.time() - t0 < 20 and (js(page, "w.__SL.state.slam") or 0) > 0:
+        page.wait_for_timeout(200)
+    js(page, "w.__SL.charge()")
+    page.wait_for_timeout(150)
+    page.keyboard.press("Space")
+    page.wait_for_timeout(250)
+    sl = js(page, "w.__SL.state")
+    out["slam_state"] = {"slam": sl["slam"], "charge": sl["charge"]}
+    if not (sl["slam"] > 0 and sl["charge"] < 0.5):
+        note("major", "Slamlane", "slam", "SPACE with a full gauge did not start a slam", str(out["slam_state"]))
+    else:
+        note("ok", "Slamlane", "slam", "SPACE started a slam (%.2fs left)" % sl["slam"])
+    shot(page, tag, "slam-play")
+
+    # pause / resume through the real HUD buttons
+    if not game_click(page, '#hud [data-act="pause"]'):
+        note("major", "Slamlane", "pause", "the HUD pause button is missing")
+    page.wait_for_timeout(300)
+    out["pause"] = js(page, "w.__SL.state.paused")
+    if not game_click(page, '#pause [data-act="resume"]'):
+        note("major", "Slamlane", "pause", "the pause screen has no Resume button")
+    page.wait_for_timeout(300)
+    out["resume"] = js(page, "w.__SL.state.paused")
+    if out["pause"] is not True or out["resume"] is not False:
+        note("major", "Slamlane", "pause", "pause/resume failed", "%s -> %s" % (out["pause"], out["resume"]))
+
+    def wait_screen(scr, timeout=20000):
+        try:
+            page.wait_for_function(
+                "(s) => { const w = document.querySelector('#pFrame').contentWindow;"
+                " return !!(w && w.__SL && w.__SL.state.screen === s); }", arg=scr, timeout=timeout)
+            return True
+        except Exception:
+            return False
+
+    cleared_before = js(page, "w.localStorage ? w.localStorage.getItem('popply.cleared') : null")
+
+    # finish stage 1 on the game's own fixed-step clock with its autopilot
+    js(page, "(w.__SL.autoPlay(true), w.__SL.manual(true), 1)")
+    t0 = time.time()
+    while time.time() - t0 < 25:
+        cur = js(page, "w.__SL.advance(2000)")
+        if not cur or cur["screen"] != "play":
+            break
+    end = js(page, "w.__SL.state")
+    out["stage1"] = end
+    out["stage1_seconds"] = round(time.time() - t0, 1)
+    js(page, "(w.__SL.manual(false), w.__SL.autoPlay(false), 1)")
+    page.wait_for_timeout(250)
+    if end["screen"] == "clear":
+        if not wait_overlay(page, "clear"):
+            note("major", "Slamlane", "clear", "the stage clear panel did not open")
+        page.wait_for_timeout(250)
+        shot(page, tag, "slam-clear")
+        if end["stars"] < 1 or end["stars"] > 3:
+            note("major", "Slamlane", "stars", "clear rating is outside 1-3", str(end["stars"]))
+        else:
+            note("ok", "Slamlane", "tempo", "stage 1 cleared, %s stars, %s points, %s cars smashed" % (
+                end["stars"], end["score"], end["smashed"]))
+        if end["score"] <= 0:
+            note("major", "Slamlane", "score", "a clear carried no score")
+        prog = js(page, "w.__SL.progress")
+        out["progress"] = prog
+        if prog["unlocked"] < 2:
+            note("major", "Slamlane", "unlock", "clearing stage 1 did not unlock stage 2", str(prog))
+        page.wait_for_timeout(900)
+        out["portal"] = page.evaluate("window.__PORTAL.state")
+        out["portal_progress"] = page.evaluate("localStorage.getItem('popply.slprogress')")
+        if not out["portal_progress"] or "slamlane" not in out["portal_progress"]:
+            note("major", "Slamlane", "portal sync", "the portal did not keep Slamlane progress")
+        if not out["portal"]["bests"].get("slamlane"):
+            note("major", "Slamlane", "portal sync", "the portal did not pick up the Slamlane best")
+        if cleared_before is not None and str(out["portal"]["cleared"]) != str(cleared_before):
+            note("major", "Slamlane", "portal sync", "Slamlane progress overwrote Core Breaker's cleared count",
+                 "%s -> %s" % (cleared_before, out["portal"]["cleared"]))
+        # a real tap anywhere on the clear screen opens the next stage
+        page.mouse.click(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.25)
+        page.wait_for_timeout(500)
+        nxt = js(page, "w.__SL.state")
+        out["next"] = nxt
+        if nxt["stage"] != 2 or nxt["screen"] != "play":
+            note("major", "Slamlane", "next", "tapping the clear screen did not open stage 2", str(nxt)[:140])
+    else:
+        note("major", "Slamlane", "stage flow", "stage 1 did not clear on the autopilot clock",
+             "screen=%s z=%s/%s score=%s" % (end["screen"], end["z"], end["len"], end["score"]))
+
+    # home via pause, then the endless Night Run
+    page.evaluate("document.querySelector('#pFrame').focus()")
+    page.wait_for_timeout(150)
+    game_click(page, '#hud [data-act="pause"]')
+    page.wait_for_timeout(300)
+    if not game_click(page, '#pause [data-act="home"]'):
+        note("major", "Slamlane", "home", "the pause screen has no Home button")
+    page.wait_for_timeout(450)
+    out["back_home"] = js(page, "w.__SL.state.screen")
+    if out["back_home"] != "home":
+        note("major", "Slamlane", "home", "pause -> Home did not return to the title screen", str(out["back_home"]))
+    if not game_click(page, '#home [data-act="night"]'):
+        note("blocker", "Slamlane", "endless", "the Night Run button is missing")
+        close_game(page)
+        return out
+    page.wait_for_timeout(450)
+    es = js(page, "w.__SL.state")
+    out["endless_start"] = es
+    if es["mode"] != "endless" or es["screen"] != "play":
+        note("blocker", "Slamlane", "endless", "Night Run did not start an endless run", str(es)[:140])
+    js(page, "(w.__SL.autoPlay(true), w.__SL.manual(true), 1)")
+    ep = js(page, "(function(){ var s = w.__SL.advance(3000); return {screen:s.screen, mode:s.mode, score:s.score, z:s.z, smashed:s.smashed}; })()")
+    out["endless_play"] = ep
+    js(page, "(w.__SL.manual(false), w.__SL.autoPlay(false), 1)")
+    page.wait_for_timeout(400)
+    shot(page, tag, "slam-endless")
+    if ep["score"] <= 0:
+        note("blocker", "Slamlane", "endless", "3s of Night Run scored nothing", str(ep)[:160])
+    else:
+        note("ok", "Slamlane", "endless", "Night Run scored %s in 3s" % ep["score"])
+    js(page, "w.__SL.forceOver()")
+    if not wait_screen("over", 25000):
+        note("major", "Slamlane", "game over", "forcing the car into a wreck did not end the run", str(js(page, "w.__SL.state"))[:140])
+    else:
+        out["over_visible"] = js(page, "w.document.getElementById('over').classList.contains('on')")
+        out["over_text"] = js(page, "w.document.getElementById('over').innerText")
+        out["endless_over"] = js(page, "w.__SL.state")
+        if not out["over_visible"]:
+            note("blocker", "Slamlane", "game over", "the result panel did not open")
+        else:
+            shot(page, tag, "slam-over")
+            page.mouse.click(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.25)
+            if not wait_screen("play", 8000):
+                note("blocker", "Slamlane", "restart", "a tap on the result screen did not restart in one tap",
+                     str(js(page, "w.__SL.state"))[:120])
+            else:
+                again = js(page, "w.__SL.state")
+                out["restart"] = again
+                if again["mode"] != "endless":
+                    note("minor", "Slamlane", "restart", "the retry did not stay in Night Run", str(again["mode"]))
+    # portal sound toggle reaches the game and the mute key is written
+    if page.query_selector("#pSound"):
+        page.click("#pSound")
+        page.wait_for_timeout(300)
+        out["muted"] = js(page, "w.__SL.state.muted")
+        out["mute_key"] = page.evaluate("localStorage.getItem('sl.mute')")
+        page.click("#pSound")
+        page.wait_for_timeout(200)
+        if not out["muted"] or out["mute_key"] != "1":
+            note("major", "Slamlane", "mute", "portal sound toggle did not mute Slamlane", str(out.get("mute_key")))
+    out["hud_clipped"] = hud_clipped(page, ("#hud", "#hScore", "#hName", "#hTime", "#hGauge", "#btnSlam"))
+    if out["hud_clipped"]:
+        note("minor", "Slamlane", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    close_game(page)
+    return out
+
+
 def mobile_pass(browser, base, tag):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True)
@@ -2010,6 +2250,70 @@ def mobile_pass(browser, base, tag):
     else:
         note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
 
+    # slamlane on touch: a real drag steers, a real tap slams once the gauge is full
+    game = "slamlane"
+    if open_game(page, game, touch=True):
+        try:
+            page.wait_for_timeout(350)
+            cur = js(page, "w.__SL.state")
+            out["slamlane_initial"] = cur
+            if cur and cur["screen"] != "play":
+                game_click(page, '#home [data-act="play"]', touch=True)
+                page.wait_for_timeout(300)
+            cvb = element_box(page, "#gl")
+            x0 = js(page, "w.__SL.state.x")
+            page.mouse.move(cvb["x"] + cvb["w"] * 0.5, cvb["y"] + cvb["h"] * 0.7)
+            page.mouse.down()
+            page.mouse.move(cvb["x"] + cvb["w"] * 0.85, cvb["y"] + cvb["h"] * 0.7, steps=6)
+            page.wait_for_timeout(800)
+            page.mouse.up()
+            x1 = js(page, "w.__SL.state.x")
+            out["slamlane_drag"] = {"x0": x0, "x1": x1}
+            # the run opens with a 2.5s slam of its own: wait it out before testing the tap slam
+            t0 = time.time()
+            while time.time() - t0 < 9 and (js(page, "w.__SL.state.slam") or 0) > 0:
+                page.wait_for_timeout(150)
+            js(page, "w.__SL.charge()")
+            page.wait_for_timeout(150)
+            page.touchscreen.tap(cvb["x"] + cvb["w"] * 0.5, cvb["y"] + cvb["h"] * 0.35)
+            page.wait_for_timeout(300)
+            st = js(page, "w.__SL.state")
+            out["slamlane_state"] = st
+            g = frame_overflow(page)
+            out[game + "_overflow"] = g
+            if g and g["sw"] > g["iw"] + 1:
+                note("major", game, "mobile layout", f"game document scrolls sideways at 390px ({g['sw']}>{g['iw']})")
+            if g and g["sh"] > g["ih"] + 2:
+                note("minor", game, "mobile layout", f"game document is taller than the screen ({g['sh']}>{g['ih']}) — bottom may be cut")
+            if not st or st.get("screen") not in ("play", "clear"):
+                note("major", game, "touch input", "the run did not stay on the road after the drag", str(st)[:160])
+            elif not (x1 > x0 + 0.15):
+                note("major", game, "touch input", "dragging right did not steer the car", "%s -> %s" % (x0, x1))
+            elif st.get("slam", 0) <= 0:
+                note("major", game, "touch input", "a tap with a full gauge did not start a slam", str(st)[:160])
+            else:
+                note("ok", game, "touch input", f"drag steered x {x0:.2f}->{x1:.2f}, tap slammed ({st.get('slam')}s left)")
+            shot(page, tag, "mobile-slamlane")
+            click_game_point(page, 200, 300, touch=True)
+            click_game_point(page, 200, 300, touch=True)
+            page.wait_for_timeout(250)
+            scale = js(page, "w.visualViewport ? w.visualViewport.scale : 1")
+            out[game + "_scale_after_doubletap"] = scale
+            if scale and scale > 1.05:
+                note("major", game, "double-tap zoom", f"pinch state changed to {scale} after a double tap")
+            meta = js(page, "w.document.querySelector('meta[name=viewport]').content")
+            out[game + "_viewport_meta"] = meta
+            bad = tap_targets(page)
+            out[game + "_small_targets"] = bad
+            if bad:
+                note("minor", game, "tap targets", f"{len(bad)} controls under 40px on mobile: {bad[:4]}")
+        except Exception as exc:
+            note("blocker", game, "mobile crash", repr(exc)[:200])
+            out[game + "_error"] = repr(exc)[:200]
+        close_game(page)
+    else:
+        note("blocker", game, "mobile load", "game did not become ready on a 390px touch screen")
+
     out["console_errors"] = errors
     if errors:
         note("blocker", "portal", "console", f"{len(errors)} console errors during the mobile pass: {errors[:3]}")
@@ -2154,7 +2458,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="deployed base URL; omit to serve site/ locally")
     ap.add_argument("--tag", default="v3")
-    ap.add_argument("--games", default="core-breaker,stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow,sky-hopper,orbit-snap")
+    ap.add_argument("--games", default="core-breaker,stack-pulse,berry-perfect,2048-blitz,neon-orbit,beat-drop,merge-meadow,sky-hopper,orbit-snap,slamlane")
     ap.add_argument("--skip-mobile", action="store_true")
     ap.add_argument("--skip-desktop-games", action="store_true")
     ap.add_argument("--static", action="store_true", help="stage-data checks only, no browser")
@@ -2195,7 +2499,7 @@ def main() -> int:
                              ("2048-blitz", play_blitz), ("neon-orbit", play_orbit),
                              ("core-breaker", play_core), ("beat-drop", play_beat),
                              ("merge-meadow", play_merge), ("sky-hopper", play_sky),
-                             ("orbit-snap", play_orbit_snap)):
+                             ("orbit-snap", play_orbit_snap), ("slamlane", play_slamlane)):
                 if game not in games or args.skip_desktop_games:
                     continue
                 print(f"\n== {game} (desktop 1440x960, real mouse/keyboard) ==")

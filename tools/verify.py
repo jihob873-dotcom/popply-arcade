@@ -358,6 +358,59 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     out["os_portal_best"] = page.evaluate("window.__PORTAL.state.bests['orbit-snap']")
     out["os_portal_progress"] = page.evaluate("localStorage.getItem('popply.osprogress')")
 
+    # ---- game 10: slamlane (3D night-drive arcade) ----
+    open_card(page, "slamlane")
+    out["sl_hook"] = frame_eval(page, "!!w.__SL")
+    out["sl_stage_data"] = frame_eval(page, "w.__SL.stages.length")
+    # a fresh visit auto-starts stage 1 (zero-click onboarding); Home holds the 12-stage grid
+    frame_eval(page, "w.__SL.home()")
+    page.wait_for_timeout(350)
+    out["sl_home_screen"] = frame_eval(page, "w.__SL.state.screen")
+    out["sl_tiles"] = frame_eval(page, "w.document.querySelectorAll('#levels [data-stage]').length")
+    out["sl_logo"] = frame_eval(page, "w.document.getElementById('logo').getAttribute('aria-label')||''")
+    page.screenshot(path=str(SHOTS / (prefix + "-32-slamlane-home.png")))
+    frame_eval(page, "w.__SL.start(1)")
+    page.wait_for_timeout(300)
+    out["sl_state_start"] = frame_eval(page, "({screen:w.__SL.state.screen, mode:w.__SL.state.mode, stage:w.__SL.state.stage, len:w.__SL.state.len})")
+    # the bot + the fixed-step clock: software GL here is ~6fps, so fast-forward deterministically
+    frame_eval(page, "(w.__SL.autoPlay(true), w.__SL.manual(true), 1)")
+    out["sl_play_state"] = frame_eval(page, "(function(){ var s = w.__SL.advance(1500); return {time:s.time, screen:s.screen, score:s.score, smashed:s.smashed, z:s.z}; })()")
+    frame_eval(page, "w.__SL.manual(false)")
+    page.wait_for_timeout(600)
+    page.screenshot(path=str(SHOTS / (prefix + "-33-slamlane-play.png")))
+    frame_eval(page, "(w.__SL.autoPlay(false), w.__SL.forceClear(), 1)")
+    page.wait_for_function("() => { const w = document.querySelector('#pFrame').contentWindow;"
+                           " return !!(w && w.__SL && w.__SL.state.screen === 'clear'); }", timeout=20000)
+    page.wait_for_function("() => { const w = document.querySelector('#pFrame').contentWindow;"
+                           " const e = w && w.document.getElementById('clear'); return !!(e && e.classList.contains('on')); }", timeout=15000)
+    out["sl_clear_visible"] = frame_eval(page, "w.document.getElementById('clear').classList.contains('on')")
+    out["sl_clear_text"] = frame_eval(page, "w.document.getElementById('clear').innerText")
+    out["sl_progress"] = frame_eval(page, "w.__SL.progress")
+    page.screenshot(path=str(SHOTS / (prefix + "-34-slamlane-clear.png")))
+    # home from the clear screen, then the endless Night Run
+    frame_eval(page, "w.__SL.home()")
+    page.wait_for_timeout(400)
+    frame_eval(page, "w.__SL.endless()")
+    page.wait_for_timeout(300)
+    out["sl_endless_start"] = frame_eval(page, "({screen:w.__SL.state.screen, mode:w.__SL.state.mode})")
+    frame_eval(page, "(w.__SL.autoPlay(true), w.__SL.manual(true), 1)")
+    out["sl_endless_play"] = frame_eval(page, "(function(){ var s = w.__SL.advance(2000); return {screen:s.screen, mode:s.mode, score:s.score, z:s.z}; })()")
+    frame_eval(page, "w.__SL.manual(false)")
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(SHOTS / (prefix + "-35-slamlane-endless.png")))
+    frame_eval(page, "w.__SL.forceOver()")
+    page.wait_for_function("() => { const w = document.querySelector('#pFrame').contentWindow;"
+                           " return !!(w && w.__SL && w.__SL.state.screen === 'over'); }", timeout=20000)
+    page.wait_for_timeout(400)
+    out["sl_over_visible"] = frame_eval(page, "w.document.getElementById('over').classList.contains('on')")
+    out["sl_over_text"] = frame_eval(page, "w.document.getElementById('over').innerText")
+    page.screenshot(path=str(SHOTS / (prefix + "-36-slamlane-over.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(500)
+    out["sl_best_chip"] = page.inner_text('.card[data-id="slamlane"] .bestchip') if page.query_selector('.card[data-id="slamlane"] .bestchip') else None
+    out["sl_portal_best"] = page.evaluate("window.__PORTAL.state.bests['slamlane']")
+    out["sl_portal_progress"] = page.evaluate("localStorage.getItem('popply.slprogress')")
+
     # ---- language switch ----
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
@@ -533,6 +586,39 @@ def run_mobile(browser, base, prefix="mobile"):
     page.click("#pBack")
     page.wait_for_timeout(350)
 
+    # slamlane on touch: a real drag steers, a real tap slams once the gauge is full
+    open_card(page, "slamlane", touch=True)
+    page.wait_for_timeout(400)
+    out["sl_mobile_initial"] = frame_eval(page, "({screen:w.__SL.state.screen, stage:w.__SL.state.stage})")
+    if out["sl_mobile_initial"]["screen"] != "play":
+        page.frame_locator("#pFrame").locator('[data-act="play"]').tap()
+        page.wait_for_timeout(300)
+    cv = page.evaluate("""() => { const f = document.querySelector('#pFrame'); const r = f.getBoundingClientRect();
+        const c = f.contentDocument.getElementById('gl'); const cr = c.getBoundingClientRect();
+        return {x:r.x + cr.x, y:r.y + cr.y, w:cr.width, h:cr.height}; }""")
+    x0 = frame_eval(page, "+w.__SL.state.x")
+    page.mouse.move(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.7)
+    page.mouse.down()
+    page.mouse.move(cv["x"] + cv["w"] * 0.85, cv["y"] + cv["h"] * 0.7, steps=6)
+    page.wait_for_timeout(700)
+    page.mouse.up()
+    x1 = frame_eval(page, "+w.__SL.state.x")
+    out["sl_mobile_drag"] = {"x0": x0, "x1": x1}
+    # the run opens with a 2.5s slam of its own: wait it out before the tap slam
+    t0 = time.time()
+    while time.time() - t0 < 9 and (frame_eval(page, "+w.__SL.state.slam") or 0) > 0:
+        page.wait_for_timeout(150)
+    frame_eval(page, "w.__SL.charge()")
+    page.wait_for_timeout(150)
+    page.touchscreen.tap(cv["x"] + cv["w"] * 0.5, cv["y"] + cv["h"] * 0.4)
+    page.wait_for_timeout(300)
+    out["sl_mobile_state"] = frame_eval(page, "({screen:w.__SL.state.screen, x:w.__SL.state.x, charge:w.__SL.state.charge, slam:w.__SL.state.slam})")
+    out["sl_mobile_game_overflow"] = frame_eval(page,
+        "({sw:w.document.documentElement.scrollWidth, iw:w.innerWidth, sh:w.document.documentElement.scrollHeight, ih:w.innerHeight})")
+    page.screenshot(path=str(SHOTS / (prefix + "-12-slam-play.png")))
+    page.click("#pBack")
+    page.wait_for_timeout(350)
+
     page.click('[data-lang="ko"]')
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-05-lobby-ko.png")))
@@ -616,6 +702,15 @@ def run_single(browser, path, prefix="single"):
     out["single_os_state"] = frame_eval(page, "({screen:w.__OS.state.screen, stage:w.__OS.state.stage, nodes:w.__OS.state.nodesLeft})")
     page.click("#pBack")
     page.wait_for_timeout(400)
+
+    # slamlane also runs from the single file
+    open_card(page, "slamlane", touch=True)
+    out["single_sl_hook"] = frame_eval(page, "!!w.__SL")
+    frame_eval(page, "w.__SL.start(1)")
+    page.wait_for_timeout(400)
+    out["single_sl_state"] = frame_eval(page, "({screen:w.__SL.state.screen, stage:w.__SL.state.stage, len:w.__SL.state.len})")
+    page.click("#pBack")
+    page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / (prefix + "-03-bests.png")))
     out.update(rec.summary())
     ctx.close()
@@ -640,10 +735,10 @@ def run_live(browser, url):
 
     results = {}
     for game in ("core-breaker", "stack-pulse", "berry-perfect", "2048-blitz", "beat-drop",
-                 "merge-meadow", "sky-hopper", "orbit-snap"):
+                 "merge-meadow", "sky-hopper", "orbit-snap", "slamlane"):
         open_card(page, game)
         results[game] = frame_eval(page,
-            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM||w.__SH||w.__OS), title:(w.document.getElementById('title')||{}).textContent||''})")
+            "({hooks:!!(w.__SP||w.__BP||w.__BL||w.__CB||w.__BD||w.__MM||w.__SH||w.__OS||w.__SL), title:(w.document.getElementById('title')||{}).textContent||''})")
         if game == "core-breaker":
             frame_eval(page, "w.__CB.start(1)")
             page.wait_for_timeout(300)
@@ -692,6 +787,14 @@ def run_live(browser, url):
             results[game]["play"] = frame_eval(page, "({screen:w.__OS.state.screen, stage:w.__OS.state.stage, score:w.__OS.state.score, snaps:w.__OS.state.snaps, hits:w.__OS.state.hits})")
             frame_eval(page, "w.__OS.stopAuto()")
             page.screenshot(path=str(SHOTS / "live-vercel-orbit.png"))
+        elif game == "slamlane":
+            frame_eval(page, "w.__SL.start(1)")
+            page.wait_for_timeout(300)
+            frame_eval(page, "(w.__SL.autoPlay(true), w.__SL.manual(true), 1)")
+            results[game]["play"] = frame_eval(page, "(function(){ var s = w.__SL.advance(1500); return {screen:s.screen, stage:s.stage, score:s.score, smashed:s.smashed}; })()")
+            frame_eval(page, "(w.__SL.manual(false), w.__SL.autoPlay(false), 1)")
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(SHOTS / "live-vercel-slamlane.png"))
         page.click("#pBack")
         page.wait_for_timeout(350)
     out["games"] = results
@@ -730,9 +833,9 @@ def main():
 
     d = report["runs"]["desktop"]
     report["checks"] = {
-        "lobby_9_cards_all_live": d["cards"] == 9 and d["live_cards"] == 9,
+        "lobby_10_cards_all_live": d["cards"] == 10 and d["live_cards"] == 10,
         "puzzle_filter_2": d["filter_puzzle_cards"] == 2 and d["filter_puzzle_live"] == 2,
-        "arcade_filter_4": d["filter_arcade_cards"] == 4,
+        "arcade_filter_5": d["filter_arcade_cards"] == 5,
         "merge_meadow_runs": d["mm_play_state"]["score"] > 0 and d["mm_play_state"]["bestTier"] >= 2,
         "merge_meadow_clear_screen": d["mm_clear_visible"] and "STAGE" in d["mm_clear_text"].upper(),
         "merge_meadow_unlock": d["mm_progress"]["unlocked"] >= 3 and len(d["mm_progress"]["stars"]) >= 1,
@@ -767,9 +870,9 @@ def main():
         "mobile_blitz_runs": report["runs"]["mobile"]["bl_play_state"]["score"] > 0,
         "mobile_game_no_hscroll": report["runs"]["mobile"]["bl_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["bl_game_overflow"]["iw"],
-        "single_9_games": sorted(report["runs"]["single"]["inline"]) ==
+        "single_10_games": sorted(report["runs"]["single"]["inline"]) ==
             ["2048-blitz", "beat-drop", "berry-perfect", "core-breaker", "merge-meadow",
-             "neon-orbit", "orbit-snap", "sky-hopper", "stack-pulse"],
+             "neon-orbit", "orbit-snap", "sky-hopper", "slamlane", "stack-pulse"],
         "single_cb_stage_runs": (report["runs"]["single"].get("single_cb_state") or {}).get("screen") == "play",
         "core_stage_plays": d["cb_play_state"]["bricks"] > 0 and d["cb_play_state"]["ball"]["live"],
         "core_clear_screen": d["cb_clear_screen"] and ("STAGE" in d["cb_clear_text"].upper()),
@@ -809,14 +912,33 @@ def main():
         "orbit_snap_mobile_no_hscroll": report["runs"]["mobile"]["os_mobile_game_overflow"]["sw"]
             <= report["runs"]["mobile"]["os_mobile_game_overflow"]["iw"],
         "single_os_runs": (report["runs"]["single"].get("single_os_state") or {}).get("screen") == "play",
+        "slamlane_runs": d["sl_state_start"]["screen"] == "play" and d["sl_play_state"]["score"] > 0
+            and d["sl_play_state"]["smashed"] > 0,
+        "slamlane_stages": d["sl_stage_data"] == 12 and d["sl_tiles"] == 12,
+        "slamlane_home": d["sl_home_screen"] == "home" and d["sl_logo"] == "Slamlane",
+        "slamlane_clear_screen": d["sl_clear_visible"] and "STAGE" in d["sl_clear_text"].upper(),
+        "slamlane_unlock": d["sl_progress"]["unlocked"] >= 2 and len(d["sl_progress"]["stars"]) >= 1,
+        "slamlane_best_chip": bool(d["sl_best_chip"]),
+        "slamlane_portal_best": d["sl_portal_best"] > 0,
+        "slamlane_portal_progress": "slamlane" in (d.get("sl_portal_progress") or ""),
+        "slamlane_endless_score": d["sl_endless_start"]["mode"] == "endless" and d["sl_endless_start"]["screen"] == "play"
+            and d["sl_endless_play"]["score"] > 0,
+        "slamlane_over_screen": d["sl_over_visible"],
+        "slamlane_mobile_drag": report["runs"]["mobile"]["sl_mobile_drag"]["x1"]
+            > report["runs"]["mobile"]["sl_mobile_drag"]["x0"] + 0.2,
+        "slamlane_mobile_slam": report["runs"]["mobile"]["sl_mobile_state"]["slam"] > 0
+            and report["runs"]["mobile"]["sl_mobile_state"]["charge"] < 0.5,
+        "slamlane_mobile_no_hscroll": report["runs"]["mobile"]["sl_mobile_game_overflow"]["sw"]
+            <= report["runs"]["mobile"]["sl_mobile_game_overflow"]["iw"],
+        "single_sl_runs": (report["runs"]["single"].get("single_sl_state") or {}).get("screen") == "play",
     }
     if LIVE:
         lv = report["runs"]["live"]
         report["checks"].update({
             "live_http_200": lv["status"] == 200,
-            "live_lobby_9_live": lv["live_cards"] == 9,
+            "live_lobby_10_live": lv["live_cards"] == 10,
             "live_no_hscroll": lv["overflow"]["sw"] == lv["overflow"]["iw"],
-            "live_9_games_run": all(v.get("hooks") for v in lv["games"].values())
+            "live_10_games_run": all(v.get("hooks") for v in lv["games"].values())
                 and lv["games"]["2048-blitz"]["play"]["score"] > 0
                 and lv["games"]["core-breaker"]["play"]["screen"] == "play"
                 and lv["games"]["beat-drop"]["play"]["screen"] == "play"
@@ -825,7 +947,9 @@ def main():
                 and lv["games"]["sky-hopper"]["play"]["screen"] == "play"
                 and lv["games"]["sky-hopper"]["play"]["altitude"] > 0
                 and lv["games"]["orbit-snap"]["play"]["score"] >= 0
-                and lv["games"]["orbit-snap"]["play"]["screen"] in ("play", "clear"),
+                and lv["games"]["orbit-snap"]["play"]["screen"] in ("play", "clear")
+                and lv["games"]["slamlane"]["play"]["screen"] == "play"
+                and lv["games"]["slamlane"]["play"]["score"] > 0,
             "live_legal_pages": all(lv[n + "_status"] == 200 for n in ("about", "privacy", "terms"))
                 and not any(lv[n + "_placeholder"] for n in ("about", "privacy", "terms")),
         })

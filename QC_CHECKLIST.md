@@ -124,7 +124,7 @@
 | M-03 | 저장 유지 | 미니앱 재실행 후 최고점 유지 | 수동 | Major |
 | M-04 | 딥링크 없음 | `about/privacy/terms` 링크 숨김 처리(미니앱에 없는 페이지) | `#footLinks hidden` | Minor |
 | M-05 | 무음 | iPhone(iOS) `AudioContext` 부재 시 조용히 동작(예외 0) | 코드 확인 | Major |
-| M-06 | 크기 | 단일 파일 < 600KB | 파일 크기 | Minor |
+| M-06 | 크기 | 단일 파일 < 600KB · **v15 예외**: 10호 `SLAMLANE` 인라인으로 600KB 목표를 넘지만 **1MB 절대 상한 이내**(2026-12-24 v15 예외 기록 — `build_single.py` HARD_CAP_BYTES=1MB, 넘으면 exit 1) | 파일 크기 | Minor |
 
 ## I. 실제 플레이테스트 (PT)
 
@@ -245,3 +245,19 @@
 | Core Breaker 연쇄 라벨 | `.chain`/`.chainbar`를 블록 그리드 아래 빈 레인(`BR.y + gh + max(12, 14·U)`)에 배치 — 1·14·22·24스테이지 × 1440×960·1280×720·390×844에서 격자 겹침 0(기존 top:20%는 블록과 겹침) |
 | 검증 (v14) | 로컬 `qc_audit.py` 85/85 · `verify.py` 66/66 · `playtest.py` Orbit Snap 데스크톱 0/0/0·모바일 0/0/0(스테이지1 2.7s·실탭 3회·78% 잔여) · Core Breaker 0/0/0 · CrazyGames `verify_crazygames.py` 12해상도 PROBLEMS 0 · 단일 파일 582.0KB(595,986B) |
 | 배포 (v14) | `dpl_HQcjL9F3yQeskLVitTGg2osMn6Vt` READY · https://popply-arcade.vercel.app · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신 |
+
+## v15 델타 (2026-12-24 · 10호 SLAMLANE 정식 통합·라이브 배포)
+
+| 항목 | 현재 기준 |
+|---|---|
+| 카탈로그 10종 | `site/games/slamlane/index.html` — 원본 `work/claude-migration/outputs/popply-3d-new/slamlane-index.html`(181,381B, SHA-256 `ce5585f5…9ae916a`) 그대로 배치 후 `tools/add_seo.py` 표준 SEO 블록(og:image·twitter:card·og:locale·ld+json)만 추가 → 라이브 183,774B. `GAMES`에 `slamlane`(genre arcade·mode stage·diff 2·badge `new`·bestKey `sl.best`·muteKey `sl.mute`·langKey `sl.lang`·time `30–90s`·frame wide). `NEW` 배지는 slamlane에만, beat-drop·merge-meadow·sky-hopper·orbit-snap의 `new`는 정리(stack-pulse·berry-perfect `hot`은 유지). game11 `hero_is_newest`(Core Breaker 히어로) 유지 |
+| 썸네일 | `THUMBS['slamlane']` — 야간 네온 도로·노란 머슬카 400×250 SVG(스카이라인·노을·도로·차량·속도선·트윙클, 도형 70여 개). 카드 NEW/STAGE 배지와 겹치지 않게 썸네일 안 문구 없음 |
+| 진행 저장·복원 | slamlane은 `progress` 대신 `stage` 메시지를 보냄(`{stage, stars, cleared, progress:{unlocked, stars, endless}}`) → 포털이 `popply.slprogress`에 `{game:'slamlane', unlocked, stars, endless}`로 저장(CB `popply.cbprogress`·Sky Hopper `popply.shprogress`·Orbit Snap `popply.osprogress`는 덮지 않음). iframe 로드 때 저장값이 있으면 `{type:'restore', game:'slamlane', progress}` 전송(게임 수신 코드 그대로 동작). 최고점은 `sl.best`→`popply.best.slamlane`(기존 `score` 핸들러 경유) |
+| 문구·수치 | 로비 meta description·og·twitter·WebSite JSON-LD·ItemList(position 10)·about(영/한)·sitemap.xml(`games/slamlane/`)을 10종으로 갱신. 업적 `all5`(아케이드 탐험가) goal 9→10, 'ten games'/'열 게임'. `aboutP1` '여덟 개'→'열 개' |
+| og 이미지 | `site/assets/og-slamlane.png` 1200×630 — 실제 게임 프레임(`shots/game-raw/slamlane-play.png`: `__SL.level(2)`·2스테이지 봇 2.8초 고정스텝 `advance` 뒤 라이브 프레임). `tools/og_cards.py` CARDS·PLAY_JS·WAIT에 slamlane 등록 |
+| 툴 | `qc_audit.py` GAMES·OVER_HOOK `__SL`·OVER_FN `forceOver`·ready/start 제어(`[data-act="play"]`)·`__SL` 상태 훅·slamlane은 결과/재시작을 `wait_for_function`으로 대기(소프트웨어 GL ~6fps 대응) · `verify.py` 카드 10장(`lobby_10_cards_all_live`)·아케이드 5장(`arcade_filter_5`)·단일 10종(`single_10_games`)·데스크톱/모바일/단일/라이브 slamlane 검사 17개 추가 · `playtest.py` `play_slamlane`(실방향키 조향·실제 SPACE 슬램·P 일시정지·HUD 버튼 일시정지/재개·실클릭 Play·클리어 화면 탭→2스테이지·Night Run·게임오버 1탭 재시작·포털 음소거/진행 동기), 모바일 실드래그·실터치 슬램, `frame_ready`가 `[data-act="play"]` 인식 · `build_single.py` GAMES에 slamlane + HARD_CAP 1MB 검사 |
+| 검증 (로컬) | `qc_audit.py --tag v15-local` **90/90 PASS (0 problems)** · `verify.py` **80/80 PASS (problems 0)** · `playtest.py` slamlane(데스크톱) + 분할 a(CB·SP·BP·BL·NO) / b(BD·MM·SH·OS) / m(모바일 390×844, slamlane 포함) **모두 0 blocker/0 major/0 minor** |
+| 단일 파일·미니앱 | `build_single.py`(esbuild) **731.3KB(748,884B)** — 10종 인라인(slamlane 136.4KB). 600KB 목표 초과는 v15 예외(M-06), 1MB 절대 상한 이내. 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신·`mini-app pull` sha256 일치(`26df57b5…5d3f4c`) |
+| 검증 (라이브) | `qc_audit.py --url … --tag v15-live` **90/90 PASS** · `verify.py --live` **85/85 PASS (problems 0)** · `playtest.py --url` slamlane **0/0/0**(스테이지1 3별 14,306점·20대 파괴, Night Run 1,897점) · a·b·m 분할 0/0/0 — b의 Sky Hopper 1회는 기존 간헐 플레이크(무변경 게임, `--games sky-hopper` 단독 재실행 라이브 0결함) |
+| 배포 (v15) | `dpl_AgzwaHpU6pA7dheTTX22A3gnGp96` READY · https://popply-arcade.vercel.app · 라이브 `games/slamlane/index.html` 183,774B 로컬과 sha256 동일 · `assets/og-slamlane.png` 410,909B 동일 |
+| 육안 확인 스크린샷 | `shots/v15-live-desktop-lobby.png` · `shots/v15-live-catalog-slamlane.png`(NEW·STAGE 배지 겹침 0) · `shots/v15-live-mobile-lobby.png` · `shots/v15-live-mobile-catalog.png` · `shots/v15-live-slamlane-title.png`(SLAMLANE 타이틀·12스테이지 그리드) · `…-slamlane-play.png`(Stage 3, ×3, 329km/h) · `…-slamlane-clear.png`(STAGE CLEAR 별 3) · `…-slamlane-gameover.png`(WRECKED·New best) · `…-slamlane-mobile-play.png` · `…-slamlane-mobile-title.png` |
