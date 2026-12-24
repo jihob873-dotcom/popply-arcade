@@ -117,6 +117,15 @@ def run_desktop(browser, base, tag="desktop", prefix="desktop"):
     out["cards"] = page.eval_on_selector_all(".card", "els => els.length")
     out["live_cards"] = page.eval_on_selector_all('.card[data-live="1"]', "els => els.length")
     out["hero_title"] = page.inner_text(".hero h1")
+    out["hero_probe"] = page.evaluate("""() => {
+        const b = document.getElementById('heroPlay'), a = document.querySelector('#heroArt .artplay');
+        const q = s => (document.querySelector(s) || {}).textContent || '';
+        return { play: b && b.getAttribute('data-play'), label: ((b && b.innerText) || '').trim(),
+                 art: a && a.getAttribute('data-play'), sub: q('#heroSub'), tag: q('#heroArt .tagline'),
+                 facts: q('.hero-facts'), progress: q('.hero-progress'),
+                 art_svg: !!document.querySelector('#heroArt > svg'),
+                 cards_first: (document.querySelector('.card') || {}).dataset ? document.querySelector('.card').dataset.id : null };
+    }""")
     page.screenshot(path=str(SHOTS / (prefix + "-01-lobby-en.png")))
 
     # genre filters
@@ -850,7 +859,13 @@ def main():
         "search_en_blitz": d["search_blitz_cards"] == 1,
         "search_ko_berry": d["search_ko_berry_cards"] == 1,
         "search_ko_blitz": d["search_ko_blitz_cards"] == 1,
-        "hero_is_newest": "Core" in d["hero_title"],
+        "hero_is_slamlane": d["hero_title"].strip() == "Slamlane" and d["hero_probe"]["play"] == "slamlane"
+            and d["hero_probe"]["art"] == "slamlane" and d["hero_probe"]["art_svg"]
+            and "Slamlane" in d["hero_probe"]["label"] and "3D" in d["hero_probe"]["sub"]
+            and "12 stages" in d["hero_probe"]["sub"] and "12 stages · Night Run" in d["hero_probe"]["tag"]
+            and "3D" in d["hero_probe"]["facts"] and "/ 36" in d["hero_probe"]["progress"]
+            and d["hero_probe"]["cards_first"] == "core-breaker",
+        "hero_ko_is_slamlane": d["lang_ko_hero"].strip() == "슬램레인",
         "game1_stack_runs": d["sp_play_state"]["score"] > 0,
         "game1_best_saved": str(d["sp_best_after"]) == d["sp_best_chip"].replace(",", ""),
         "game2_berry_runs": d["bp_play_state"]["score"] > 0,

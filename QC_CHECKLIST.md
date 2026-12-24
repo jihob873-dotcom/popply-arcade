@@ -261,3 +261,18 @@
 | 검증 (라이브) | `qc_audit.py --url … --tag v15-live` **90/90 PASS** · `verify.py --live` **85/85 PASS (problems 0)** · `playtest.py --url` slamlane **0/0/0**(스테이지1 3별 14,306점·20대 파괴, Night Run 1,897점) · a·b·m 분할 0/0/0 — b의 Sky Hopper 1회는 기존 간헐 플레이크(무변경 게임, `--games sky-hopper` 단독 재실행 라이브 0결함) |
 | 배포 (v15) | `dpl_AgzwaHpU6pA7dheTTX22A3gnGp96` READY · https://popply-arcade.vercel.app · 라이브 `games/slamlane/index.html` 183,774B 로컬과 sha256 동일 · `assets/og-slamlane.png` 410,909B 동일 |
 | 육안 확인 스크린샷 | `shots/v15-live-desktop-lobby.png` · `shots/v15-live-catalog-slamlane.png`(NEW·STAGE 배지 겹침 0) · `shots/v15-live-mobile-lobby.png` · `shots/v15-live-mobile-catalog.png` · `shots/v15-live-slamlane-title.png`(SLAMLANE 타이틀·12스테이지 그리드) · `…-slamlane-play.png`(Stage 3, ×3, 329km/h) · `…-slamlane-clear.png`(STAGE CLEAR 별 3) · `…-slamlane-gameover.png`(WRECKED·New best) · `…-slamlane-mobile-play.png` · `…-slamlane-mobile-title.png` |
+
+## v16 델타 (2026-12-25 · 로비 첫 화면 히어로 «SLAMLANE(슬램레인)» 전환)
+
+| 항목 | 현재 기준 |
+|---|---|
+| 히어로 전환 | `site/index.html` 첫 화면 `.hero` — `HERO_ID='slamlane'`(카탈로그 `GAMES` 순서는 그대로: core-breaker 1번). 타이틀 EN `Slam<em>lane</em>` / KO `슬램<em>레인</em>`, 설명 `g.desc`(3D night drive across 12 stages / 3D 야간 질주… 12스테이지와 무한 나이트 런), 지표 칩 `12 stages` · `★ 36 to collect` · `3D night drive`(KO `12 스테이지` · `★ 36 별 모으기` · `3D 야간 질주`), CTA `Play Slamlane`/`플레이 슬램레인`(`#heroPlay`·`.artplay` `data-play="slamlane"`), 미리보기 `THUMBS['slamlane']`, 아트 태그라인 `Free(무료) / 3D / 12 stages · Night Run(12스테이지 · 나이트 런)` |
+| 히어로 진행 | `.hero-progress`가 Slamlane의 12스테이지 별(최대 36)을 읽는다 — `slStats()` = `popply.slprogress`(없으면 `sl.progress` 폴백) 합산, `slamlane`의 `stage` 메시지·로드·KO 전환마다 갱신. Core Breaker의 72별(`popply.stars`)과 섞지 않는다 |
+| 제거·유지 | 히어로의 옛 `Stage map` 버튼(`#heroMap`) 제거(Slamlane은 `view:'map'` 미지원, 홈이 12스테이지 그리드). Core Breaker는 '모든 게임' 1번 카드 → 플레이, 모드 섹션 `Open stage map`(`#modeStageCta`) → 24타일 맵 그대로 |
+| 다듬기 | `.hero p`에 `word-break:keep-all;text-wrap:pretty` — KO 문장이 '나이/트 런'처럼 단어 중간에서 끊기지 않음 |
+| 툴 | `verify.py`: `hero_is_newest`(Core 기준) → `hero_is_slamlane`(EN 타이틀 `Slamlane`·heroPlay/artplay `slamlane`·label `Play Slamlane`·sub `3D`·`12 stages`·tagline `12 stages · Night Run`·facts `3D`·progress `/ 36`·첫 카드 `core-breaker`) + `hero_ko_is_slamlane`(`슬램레인`) |
+| 검증 (로컬) | `qc_audit.py --tag v16-local` **90/90 PASS** · `verify.py` **81/81 PASS (problems 0)** · `playtest.py` slamlane+CB(a)·나머지 8종(b)·모바일(m) **0/0/0** (b 1회차 Merge Meadow `game over` MAJOR·Sky Hopper stars MINOR는 무변경 게임 간헐 플레이크 — 2회차 0/0/0) · 히어로 클릭→slamlane play, CB 카드→play, `#modeStageCta`→map 24타일 확인 · 별 2개 클리어 후 히어로 `2 / 36 · Stage 2` 즉시·새로고침 유지 확인 |
+| 단일 파일·미니앱 | `build_single.py` **731.7KB(749,296B)** (10종, 1MB 이내) · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신·`mini-app pull` sha256 일치(`18698e65…7b01f5`) · 단일 파일에서 히어로 탭→인라인 slamlane 플레이·KO·CB 맵 확인 |
+| 검증 (라이브) | `qc_audit.py --url --tag v16-live` **90/90 PASS** · `verify.py --live` **86/86 PASS (problems 0)** · `playtest.py --url` a(slamlane·CB)·b(8종)·m(모바일 390×844) **0/0/0** · 라이브 `index.html` sha256 로컬과 동일(`f543e04f…fac066c8`) |
+| 배포 (v16) | `dpl_8co9vEzmpKP2XG44kTXfhu6vGXiJ` READY · https://popply-arcade.vercel.app |
+| 육안 확인 스크린샷 | `shots/v16-live-desktop-hero-en.png` · `shots/v16-live-desktop-hero-ko.png` · `shots/v16-live-mobile-hero-en.png` · `shots/v16-live-mobile-hero-ko.png` · `shots/v16-live-single-hero-mobile-en.png` · `shots/v16-live-single-hero-play.png` — 겹침·잘림·가로 스크롤 0 |

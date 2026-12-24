@@ -108,7 +108,7 @@
   .hero h1{font-family:var(--display);font-weight:900;font-size:clamp(36px,4.6vw,60px);line-height:.94;
     letter-spacing:-.05em;margin:14px 0 0;}
   .hero h1 em{font-style:normal;color:var(--violet);}
-  .hero p{color:var(--ink-2);font-size:15px;line-height:1.5;max-width:42ch;margin:12px 0 0;}
+  .hero p{color:var(--ink-2);font-size:15px;line-height:1.5;max-width:42ch;margin:12px 0 0;word-break:keep-all;text-wrap:pretty;}
   .hero-facts{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
   .hero-facts span{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.03em;
     color:var(--ink-2);background:#F3F1E9;border-radius:999px;padding:6px 11px;}
@@ -669,34 +669,30 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="hero-card">
       <div class="hero-copy">
         <span class="kicker"><span class="pulse"></span><span data-i18n="heroKicker">New · Stage challenge</span></span>
-        <h1 id="heroTitle">Core <em>Breaker</em></h1>
-        <p id="heroSub">Break every block to crack the core. Clear a stage and the next one gets faster, narrower and meaner.</p>
+        <h1 id="heroTitle">Slam<em>lane</em></h1>
+        <p id="heroSub">Skim past traffic to charge the gauge, then slam straight through it. A 3D night drive across 12 stages.</p>
         <div class="hero-facts">
-          <span><b>24</b> <span data-i18n="factStages">stages</span></span>
-          <span><b>★ 72</b> <span data-i18n="factStars">to collect</span></span>
-          <span><b>3</b> <span data-i18n="factLives">lives a stage</span></span>
+          <span><b>12</b> <span data-i18n="factStages">stages</span></span>
+          <span><b>★ 36</b> <span data-i18n="factStars">to collect</span></span>
+          <span><b>3D</b> <span data-i18n="factDrive">night drive</span></span>
         </div>
         <div class="hero-cta">
-          <button class="btn-play" data-play="core-breaker" id="heroPlay">
+          <button class="btn-play" data-play="slamlane" id="heroPlay">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>
-            <span id="heroPlayLabel">Play Core Breaker</span>
-          </button>
-          <button class="btn-ghost" id="heroMap" data-play="core-breaker" data-view="map">
-            <span data-i18n="heroMap">Stage map</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            <span id="heroPlayLabel">Play Slamlane</span>
           </button>
         </div>
         <div class="hero-progress">
-          <span><b id="heroStars">0</b> / 72 <span data-i18n="heroStarsWord">stars</span></span>
+          <span><b id="heroStars">0</b> / 36 <span data-i18n="heroStarsWord">stars</span></span>
           <span class="bar"><i id="heroBar"></i></span>
           <span id="heroStage">Stage 1</span>
         </div>
       </div>
       <div class="hero-art" id="heroArt">
-        <button class="artplay" data-play="core-breaker" aria-label="Play Core Breaker">
+        <button class="artplay" data-play="slamlane" aria-label="Play Slamlane">
           <span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg><b data-i18n="play">Play</b></span>
         </button>
-        <div class="tagline"><span>NEW</span><span data-i18n="modeStage">Stage challenge</span><span>24 levels</span></div>
+        <div class="tagline"><span data-i18n="tagFree">Free</span><span>3D</span><span data-i18n="heroTag">12 stages · Night Run</span></div>
       </div>
     </div>
   </section>
@@ -910,8 +906,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       search:'Search games',
       navGames:'Games', navModes:'Modes', navAch:'Achievements',
       heroKicker:'New · Stage challenge',
-      factStages:'stages', factStars:'to collect', factLives:'lives a stage',
-      heroMap:'Stage map', heroStarsWord:'stars',
+      factStages:'stages', factStars:'to collect', factDrive:'night drive',
+      heroStarsWord:'stars', tagFree:'Free', heroTag:'12 stages · Night Run',
       play:'Play', playNow:'All games', modeStage:'Stage challenge', modeTime:'Time attack', modeEndless:'Endless',
       yourArcade:'Your arcade', yourArcadeSub:'Saved on this device — no account needed', updatedNote:'live while you play',
       statStars:'Stars', statCleared:'Stages cleared', statBest:'Best records', statAch:'Achievements',
@@ -947,8 +943,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       search:'게임 검색',
       navGames:'게임', navModes:'모드', navAch:'업적',
       heroKicker:'신작 · 스테이지 챌린지',
-      factStages:'스테이지', factStars:'별 모으기', factLives:'목숨 3개',
-      heroMap:'스테이지 맵', heroStarsWord:'별',
+      factStages:'스테이지', factStars:'별 모으기', factDrive:'야간 질주',
+      heroStarsWord:'별', tagFree:'무료', heroTag:'12스테이지 · 나이트 런',
       play:'플레이', playNow:'모든 게임', modeStage:'스테이지 챌린지', modeTime:'타임어택', modeEndless:'엔들리스',
       yourArcade:'나의 아케이드', yourArcadeSub:'이 기기에만 저장됩니다 · 가입 없음', updatedNote:'플레이 중 실시간 반영',
       statStars:'별', statCleared:'클리어 스테이지', statBest:'최고 기록 합계', statAch:'업적',
@@ -1509,6 +1505,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   var SOON = [];   /* every announced title is live: ten games, nothing waiting on the bench */
 
+  /* the lobby hero features one game (the first screen) — the catalogue order below is separate */
+  var HERO_ID = 'slamlane';
+  var SL_TOTAL = 12, SL_STARS_MAX = 36;
+
   var MODE_NAME = {stage:'modeStage', time:'modeTime', endless:'modeEndless'};
   var MODE_SHORT = {stage:'STAGE', time:'TIME ATTACK', endless:'ENDLESS'};
 
@@ -1576,6 +1576,21 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   function savedSlProgress(){
     try{ return JSON.parse(localStorage.getItem('popply.slprogress') || 'null'); }catch(e){ return null; }
+  }
+  /* Slamlane keeps its own 12-stage stars (sl.progress in its frame, mirrored to popply.slprogress).
+     The hero progress row reads them, so it never mixes Slamlane's stars with Core Breaker's 72. */
+  function slStats(){
+    var p = savedSlProgress();
+    if(!p){ try{ p = JSON.parse(localStorage.getItem('sl.progress') || 'null'); }catch(e){ p = null; } }
+    var stars = 0, unlocked = 1;
+    if(p && p.stars && typeof p.stars === 'object'){
+      for(var i = 1; i <= SL_TOTAL; i++){
+        var v = parseInt(p.stars[i], 10) || 0;
+        stars += Math.max(0, Math.min(3, v));
+      }
+    }
+    if(p && p.unlocked) unlocked = Math.max(1, Math.min(SL_TOTAL, parseInt(p.unlocked, 10) || 1));
+    return { stars: Math.min(SL_STARS_MAX, stars), unlocked: unlocked };
   }
   function harvestStage(){
     if(!frame || !frame.contentWindow) return;
@@ -1678,16 +1693,23 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }).join('');
   }
 
-  function paintHero(){
-    var g = GAMES[0];
-    var tt = g.title[LANG];
+  function heroTitleHTML(g, tt){
+    if(g.id === 'slamlane') return LANG === 'ko' ? '슬램<em>레인</em>' : 'Slam<em>lane</em>';
     var cut = tt.lastIndexOf(' ');
-    $('heroTitle').innerHTML = cut > 0 ? tt.slice(0, cut) + ' <em>' + tt.slice(cut+1) + '</em>' : '<em>' + tt + '</em>';
+    return cut > 0 ? tt.slice(0, cut) + ' <em>' + tt.slice(cut+1) + '</em>' : '<em>' + tt + '</em>';
+  }
+
+  function paintHero(){
+    var g = gameById(HERO_ID) || GAMES[0];
+    var tt = g.title[LANG];
+    $('heroTitle').innerHTML = heroTitleHTML(g, tt);
     $('heroSub').textContent = g.desc[LANG];
     $('heroPlay').setAttribute('data-play', g.id);
     $('heroPlayLabel').textContent = t('play') + ' ' + tt;
-    $('heroArt').querySelector('.tagline').innerHTML = '<span>FREE</span><span>'+t('modeStage')+'</span><span>24 levels</span>';
     var art = $('heroArt');
+    var artplay = art.querySelector('.artplay');
+    if(artplay){ artplay.setAttribute('data-play', g.id); artplay.setAttribute('aria-label', t('play') + ' ' + tt); }
+    art.querySelector('.tagline').innerHTML = '<span>'+t('tagFree')+'</span><span>3D</span><span>'+t('heroTag')+'</span>';
     var old = art.querySelector(':scope > svg');
     if(old) old.remove();
     art.insertAdjacentHTML('afterbegin', THUMBS[g.id]());
@@ -1696,9 +1718,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   function paintStats(){
     var s = readStats();
-    $('heroStars').textContent = s.stars;
-    $('heroBar').style.width = Math.round(s.stars / 72 * 100) + '%';
-    $('heroStage').textContent = t('stage') + ' ' + s.unlocked;
+    var sl = slStats();
+    $('heroStars').textContent = sl.stars;
+    $('heroBar').style.width = Math.round(sl.stars / SL_STARS_MAX * 100) + '%';
+    $('heroStage').textContent = t('stage') + ' ' + sl.unlocked;
     $('stStars').textContent = s.stars;
     $('stCleared').textContent = s.cleared;
     $('stBest').textContent = fmt(s.sum);
