@@ -233,3 +233,15 @@
 | 툴 | `playtest.py` `play_core`에 CORE SURGE 검사 추가 — 17스테이지 자연 임계 경고→발동→과충전 2~3개→격파 보상→실마우스 클리어, 22스테이지 실마우스 자연 플레이 중 발동·격파·클리어, `prefers-reduced-motion` 스모크(발동하되 히트스톱 0·슬로모션 0). `static_stage_audit` S-08에 `surge stages=5` 및 보스 코어와 겹치지 않음 검사 |
 | 검증 (v13) | 로컬 `qc_audit.py` 85/85 · `verify.py` 66/66 · `playtest.py --games core-breaker` 0 blocker/0 major/0 minor · 라이브 `qc_audit.py` 85/85 · `verify.py --live` 66/66 · `playtest.py --url --games core-breaker,orbit-snap` 0 blocker/0 major/0 minor · `verify_crazygames.py` 12해상도 PROBLEMS 0 · 단일 파일 574.8KB(588,593B) |
 | 배포 (v13) | `dpl_Fugg5L84sGaFU6KeAfNSFZPjoA7R` READY · https://popply-arcade.vercel.app · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신 |
+
+## v14 델타 (2026-12-24 · Orbit Snap v2 아트 패스 + 충전 0.8초 + Core Breaker 라벨·패들 색 다듬기)
+
+| 항목 | 현재 기준 |
+|---|---|
+| Orbit Snap v2 아트 패스 | `work/claude-migration/outputs/orbit-snap-art-pass/index.html`(92,580B)을 `site/games/orbit-snap/index.html`에 반영 — 밤하늘 관측소 팔레트, 별·성운·궤도 눈금 배경 1회 캐시, 달 노드·볼트 장갑(2회)·맥동 붉은 별+별자리 선, 코어 황금 꼬리·SNAP 링·라벨 회피, 콤보 `×N`을 코어 옆에, HUD 충전 3개를 실제 충전량과 동기화(원본은 3개가 다 차도 2개만 켜지던 불일치), 결과 화면 별자리. 계약(`__OS`·`os.*` 키·postMessage·`nextAnchor`·`autoPlay`·`forceOver`) 유지, `shadowBlur` 0·외부 요청 0 |
+| 충전 회복 | `CHARGE_TIME = 0.8` (원본 코드 1.05초 → README·요청서의 0.8초로 정정). A/B 실측(12스테이지+서지 20초, 사람 탭 간격 300ms 2회전): 스테이지 무충전 대기 합계 13.12s→1.12s, 서지 20초 평균 점수 19,675→27,288·웨이브 5.0→6.5, 스테이지 클리어 합 78.8s→78.3s(동일). 즉사·과속 없이 '충전 없음' 정지 구간만 사라짐. 가변 스텝 유지(dt 0.05s 상한 + 코어 2서브스텝 — 모든 이동이 dt 비례라 60/120Hz 동일, 선행 v2 추적 5,922프레임 원본과 일치) |
+| v2 약점 보정 | 잠긴 스테이지 잠금 아이콘 대비 `#4A609F→#647CC0`, 12스테이지(최종) 잠금 상태에도 coral 테두리(`.stile.final.locked`), 홈의 돔 실루엣을 390px 카드 오른쪽 바깥으로 이동하고 좁은 화면(w<560)에서는 생략 — 안내문 아랫줄과 겹침 제거 |
+| Core Breaker 패들 색 | `drawPaddle`의 `padGrad` 캐시가 모드 전환을 따라가도록 `padGradKey` 추가 — 오버드라이브 진입 시 주황, 패들 확장 시 연보라, 종료 후 기본/확장 색으로 복귀(캔버스 중앙 픽셀 실측: 기본 `[145,117,255]` → 확장 `[196,175,255]` → OD `[255,157,93]` → OD 종료 후 확장 색 `[196,175,255]`) |
+| Core Breaker 연쇄 라벨 | `.chain`/`.chainbar`를 블록 그리드 아래 빈 레인(`BR.y + gh + max(12, 14·U)`)에 배치 — 1·14·22·24스테이지 × 1440×960·1280×720·390×844에서 격자 겹침 0(기존 top:20%는 블록과 겹침) |
+| 검증 (v14) | 로컬 `qc_audit.py` 85/85 · `verify.py` 66/66 · `playtest.py` Orbit Snap 데스크톱 0/0/0·모바일 0/0/0(스테이지1 2.7s·실탭 3회·78% 잔여) · Core Breaker 0/0/0 · CrazyGames `verify_crazygames.py` 12해상도 PROBLEMS 0 · 단일 파일 582.0KB(595,986B) |
+| 배포 (v14) | `dpl_HQcjL9F3yQeskLVitTGg2osMn6Vt` READY · https://popply-arcade.vercel.app · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신 |
