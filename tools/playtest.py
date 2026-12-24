@@ -1811,6 +1811,18 @@ def play_slamlane(page, tag):
         else:
             note("ok", "Slamlane", "curve", "speed %s->%s, smash %s->%s, len %s->%s" % (
                 a["speed"], z["speed"], a["smash"], z["smash"], a["len"], z["len"]))
+    boss_sched = js(page, "w.__SL.stages.map(function(s){ return s.boss || 0; }).join(',')")
+    out["boss_schedule"] = boss_sched
+    if boss_sched == "0,1,2,0,0,2,0,0,3,0,0,3":
+        note("ok", "Slamlane", "v2 boss schedule", "armoured truck on stages 2,3,6,9,12 (armour 1/2/2/3/3)")
+    else:
+        note("major", "Slamlane", "v2 boss schedule", "unexpected armoured-truck schedule", str(boss_sched))
+    v2 = js(page, "({v:w.__SL.version, h:'hyper' in w.__SL.state, b:'bossHp' in w.__SL.state})")
+    out["v2_hooks"] = v2
+    if v2 and v2.get("v", 0) >= 2 and v2.get("h") and v2.get("b"):
+        note("ok", "Slamlane", "v2 hooks", "version %s, hyper/boss state exposed" % v2.get("v"))
+    else:
+        note("major", "Slamlane", "v2 hooks", "v2 state hooks are missing", str(v2))
     cv = element_box(page, "#gl")
     if not cv or cv["w"] < 100:
         note("blocker", "Slamlane", "canvas", "the 3D canvas has no size")
@@ -2020,6 +2032,15 @@ def play_slamlane(page, tag):
     out["hud_clipped"] = hud_clipped(page, ("#hud", "#hScore", "#hName", "#hTime", "#hGauge", "#btnSlam"))
     if out["hud_clipped"]:
         note("minor", "Slamlane", "hud", "HUD clipped: %s" % out["hud_clipped"])
+    # v2 frame guard: every GPU quality tier keeps full resolution (sc 1.0, px >= 1.25) and only drops effects
+    q4 = js(page, "(w.__SL.level(4), w.__SL.quality)")
+    out["quality_good"] = q4
+    if q4 and q4.get("sc") == 1 and q4.get("px", 0) >= 1.25:
+        note("ok", "Slamlane", "v2 quality", "tier %s keeps sc %s px %s (msaa %s, refl %s, bloom %s)" % (
+            q4.get("level"), q4.get("sc"), q4.get("px"), q4.get("msaa"), q4.get("refl"), q4.get("bloom")))
+    else:
+        note("major", "Slamlane", "v2 quality", "a GPU quality tier is not rendering at full resolution", str(q4)[:160])
+    js(page, "(w.__SL.resetAdapt(), w.__SL.level(0), 1)")
     close_game(page)
     return out
 

@@ -56,6 +56,7 @@
   #hGauge{ position:relative; height:18px; background:rgba(5,9,15,.62); border:2px solid rgba(255,255,255,.55); transform:skewX(-14deg); overflow:hidden; }
   #hGauge .sk{ position:absolute; inset:2px; } #hFill{ display:block; height:100%; background:var(--mint); transform-origin:0 50%; transform:scaleX(0); } #hGauge.burn #hFill{ background:var(--hot); } #hGauge.ready #hFill{ background:var(--sun); } #hGauge.ready{ border-color:var(--sun); }
   #hGauge .tk{ position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(16.66% - 2px),rgba(5,9,15,.75) calc(16.66% - 2px) 16.66%); }
+  #hGauge.hyper{ border-color:var(--hot); box-shadow:0 0 18px rgba(255,90,46,.85); } #hGauge.hyper #hFill{ background:linear-gradient(90deg,#ffc21a,#ff5a2e 55%,#fff); } #hCombo.hyper #hMult{ color:var(--hot); text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 18px rgba(255,90,46,.9); }
   .sp{ position:absolute; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 16px); text-align:right; text-shadow:0 1px 6px rgba(0,0,0,.7); } #hSpeed{ font-size:clamp(28px,3.6vw,44px); font-weight:800; font-style:italic; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1; } .sp small{ display:block; font-size:12px; font-weight:700; color:var(--ink2); }
   #hint{ position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 84px); transform:translateX(-50%); font-size:clamp(16px,1.7vw,20px); font-weight:700; white-space:nowrap; opacity:0; transition:opacity .15s; background:rgba(5,9,15,.72); padding:9px 16px; } #hint.on{ opacity:1; } #hint b{ color:#111; background:var(--sun); padding:2px 9px; margin-right:4px; font-weight:800; }
   #btnSlam{ position:absolute; right:calc(env(safe-area-inset-right) + 18px); bottom:calc(env(safe-area-inset-bottom) + 92px); width:92px; height:92px; border-radius:50%; background:var(--sun); color:#14100a; font-weight:900; font-style:italic; font-size:20px; display:none; pointer-events:auto; } #btnSlam.on{ display:block; } @media(pointer:fine){ #btnSlam.on{ display:none; } }
@@ -184,6 +185,7 @@ var STR = {
     wreck:'Wrecked', r_car:'You hit a car head-on.', r_truck:'You drove into a truck.', r_tanker:'You hit a tanker.', done:'made it to {p}%', dist:'Distance', smash:'Smashed', combo:'Top combo',
     clear:'Stage clear', all:'Every road is yours', s1:'Finish', s2:'No crash', s3:'Smash {n}', newBest:'New best', slam:'SLAM', ready:'READY',
     p_graze:'CLOSE', p_perfect:'RAZOR', p_chain:'CHAIN', p_tanker:'KABOOM', p_drift:'DRIFT', p_land:'TOUCHDOWN', p_air:'AIRBORNE', p_hit:'HIT', p_repair:'ARMOR +1', p_pad:'BOOST',
+    p_boss:'ARMORED TRUCK!', p_bossdown:'BOSS DOWN!', p_hyper:'HYPER SLAM!', p_onc:'ONCOMING!', p_armor:'ARMOR {n}', p_ramp:'BIG AIR!',
     armor:'Armor', mute:'Mute sound', unmute:'Turn sound on', pause:'Pause', lang:'\ud55c\uad6d\uc5b4', nogl:'This game needs WebGL 2. Please update your browser or try another device.', locked:'Locked', section:'District' },
   ko:{ tag:'\uc544\uc2ac\uc544\uc2ac\ud558\uac8c \uc2a4\uccd0 \uac8c\uc774\uc9c0\ub97c \ucc44\uc6b0\uace0, \uadf8\ub300\ub85c \ub4e4\uc774\ubc1b\uc544 \ub6ab\uc73c\uc138\uc694.', play:'\uc2dc\uc791', stage:'\uc2a4\ud14c\uc774\uc9c0', endless:'\ub098\uc774\ud2b8 \ub7f0', endlessSub:'\ubb34\ud55c \ubaa8\ub4dc',
     best:'\ucd5c\uace0', stars:'\ubcc4', steerK:'<b>&larr; &rarr;</b> \ubc29\ud5a5', steerT:'<b>\uc88c\uc6b0\ub85c \ub04c\uc5b4</b> \uc870\uc885', graze:'\uac00\uae4c\uc774 \uc2a4\uce58\uba74 \ucda9\uc804', slamK:'<b>SPACE</b> \uc2ac\ub7a8', slamT:'<b>\ud0ed</b>\ud558\uba74 \uc2ac\ub7a8',
@@ -192,6 +194,7 @@ var STR = {
     wreck:'\ub300\ud30c', r_car:'\uc55e\ucc28\ub97c \uc815\uba74\uc73c\ub85c \ub4e4\uc774\ubc1b\uc558\uc2b5\ub2c8\ub2e4.', r_truck:'\ud2b8\ub7ed\uc744 \ub4e4\uc774\ubc1b\uc558\uc2b5\ub2c8\ub2e4.', r_tanker:'\uc720\uc870\ucc28\ub97c \ub4e4\uc774\ubc1b\uc558\uc2b5\ub2c8\ub2e4.', done:'{p}% \uc9c0\uc810\uae4c\uc9c0 \uc8fc\ud589', dist:'\uac70\ub9ac', smash:'\ud30c\uad34', combo:'\ucd5c\ub300 \ucf64\ubcf4',
     clear:'\uc2a4\ud14c\uc774\uc9c0 \ud074\ub9ac\uc5b4', all:'\ubaa8\ub4e0 \ub3c4\ub85c\ub97c \ub2ec\ub838\uc2b5\ub2c8\ub2e4', s1:'\uc644\uc8fc', s2:'\ubb34\ucda9\ub3cc', s3:'{n}\ub300 \ud30c\uad34', newBest:'\ucd5c\uace0 \uae30\ub85d', slam:'\uc2ac\ub7a8', ready:'\uc900\ube44',
     p_graze:'\uc2a4\uce68', p_perfect:'\ucd08\uadfc\uc811', p_chain:'\uc5f0\uc1c4', p_tanker:'\ub300\ud3ed\ubc1c', p_drift:'\ub4dc\ub9ac\ud504\ud2b8', p_land:'\ucc29\uc9c0 \ucda9\uaca9', p_air:'\uc810\ud504', p_hit:'\ucda9\ub3cc', p_repair:'\uc7a5\uac11 +1', p_pad:'\uac00\uc18d',
+    p_boss:'\uc7a5\uac11 \ud2b8\ub7ed!', p_bossdown:'\ubcf4\uc2a4 \uaca9\ud30c!', p_hyper:'\ud558\uc774\ud37c \uc2ac\ub7a8!', p_onc:'\uc5ed\uc8fc\ud589!', p_armor:'\uc7a5\uac11 {n}', p_ramp:'\ub300\uc810\ud504!',
     armor:'\uc7a5\uac11', mute:'\uc18c\ub9ac \ub044\uae30', unmute:'\uc18c\ub9ac \ucf1c\uae30', pause:'\uc77c\uc2dc\uc815\uc9c0', lang:'English', nogl:'WebGL 2\uac00 \ud544\uc694\ud55c \uac8c\uc784\uc785\ub2c8\ub2e4. \ube0c\ub77c\uc6b0\uc800\ub97c \uc5c5\ub370\uc774\ud2b8\ud558\uac70\ub098 \ub2e4\ub978 \uae30\uae30\uc5d0\uc11c \uc5f4\uc5b4 \uc8fc\uc138\uc694.', locked:'\uc7a0\uae40', section:'\uad6c\uc5ed' }
 };
 var LANG = lsGet(KEY.lang, '');
@@ -229,6 +232,7 @@ var STAGES = [
   ST(3, 88, 28, 29, 0.0028, 46, 40, { gate:4, stagger:4, mover:2, convoy:2, ramp:1.6, tanker:1.6 }, [[0.30,0.42]])
 ];
 var TOTAL = STAGES.length;
+var BOSSES = [ null, { pct:.72, hp:1 }, { pct:.50, hp:2 }, null, null, { pct:.50, hp:2 }, null, null, { pct:.48, hp:3 }, null, null, { pct:.46, hp:3 } ];
 var ENDLESS = { v:60, vt:23, gap:37, bend:0.0020, len:1e9, smash:0, mix:{ single:1, pair:3, gate:2, stagger:2, convoy:1, ramp:1.3, mover:1, tanker:1 }, tun:[] };
 var ENDLESS_SPAN = 1800;                 // metres per district in the endless run
 
@@ -538,6 +542,41 @@ function rampMesh(){
   [-1,1].forEach(function(s){ m.box(s*1.2,.70,-1.3,.12,1.0,.12,mSteel); });
   return m.build();
 }
+function bossMesh(){                     // armoured ram truck: plated hull, wedge plow, hazard strobes, glowing rear core
+  var m = new Mesh(), armor = M('#32383f',{g:.72,r:.5}), plate = M('#1c2127',{g:.5,r:.2}), stripe = M('#ffc21a',{e:.35}), hot = M('#ff3a1e',{e:.9}), lamp = M('#ffb000',{e:1}), head = M('#eaf4ff',{e:.9});
+  rigBase(m, -4.9, 4.5); cabFront(m, 2.7);
+  m.box(0, 2.50, -1.35, 2.86, 2.90, 7.30, armor);
+  m.box(0, 1.00, -1.35, 2.96, .36, 7.40, plate);
+  for(var i = 0; i < 5; i++) m.box(0, 2.50, -4.55 + i * 1.55, 2.98, 2.40, .16, plate);
+  [-1,1].forEach(function(s){
+    m.box(s*1.48, 2.80, -1.30, .18, 2.20, 6.40, plate);
+    for(var q = 0; q < 4; q++) m.box(s*1.58, 2.80, -3.80 + q * 1.70, .06, .55, .80, stripe);
+    m.box(s*.95, 4.12, -4.75, .28, .34, .28, lamp); m.box(s*.95, 4.12, 2.10, .28, .34, .28, lamp);
+    m.box(s*1.15, 2.10, 4.70, .50, .36, .10, head);
+  });
+  m.box(0, 2.65, -5.04, 1.90, 1.20, .08, plate); m.box(0, 2.65, -5.09, 1.30, .80, .06, hot);
+  m.box(0, 1.50, -5.05, 2.30, .18, .08, stripe); m.box(0, 3.62, -5.04, 2.30, .20, .08, stripe);
+  m.quad([-1.50, 1.05, 4.50], [1.50, 1.05, 4.50], [1.15, 2.50, 5.55], [-1.15, 2.50, 5.55], armor, [0, 1.7, 4.6]);
+  m.quad([-1.36, 1.58, 4.87], [1.36, 1.58, 4.87], [1.28, 1.82, 5.07], [-1.28, 1.82, 5.07], stripe, [0, 1.6, 4.7]);
+  m.box(0, 2.58, 5.42, 2.36, .22, .26, plate); m.box(0, .95, 4.90, 3.00, .42, .80, plate);
+  return m.build();
+}
+function jumpRampMesh(){                 // road ramp: 3.1 m wide, 7 m long, rises to 1.86 m, pulsing chevron deck + glowing lip
+  var m = new Mesh(), deck = M('#23272d',{g:.5,r:.2}), chev = M('#2ee6c0',{e:.95,k:K_CHEV}), lip = M('#ffffff',{t:1,e:1});
+  var zs = [-3.5, -2.2, -.9, .4, 1.7, 2.9, 3.5], ys = [.04, .30, .62, .98, 1.36, 1.72, 1.86], i;
+  for(i = 0; i < zs.length - 1; i++){
+    var a = zs[i], b = zs[i+1], y0 = ys[i], y1 = ys[i+1], o = [0, (y0 + y1) / 2 - .8, (a + b) / 2];
+    m.quad([-1.55, y0, a], [1.55, y0, a], [1.55, y1, b], [-1.55, y1, b], deck, o);
+    m.quad([-1.55, y0 - .14, a], [1.55, y0 - .14, a], [1.55, y1 - .14, b], [-1.55, y1 - .14, b], mTrim, [0, o[1] + 2, o[2]]);
+    [-1,1].forEach(function(s){ m.quad([s*1.55, 0, a], [s*1.55, 0, b], [s*1.55, y1, b], [s*1.55, y0, a], mSteel, [0, .4, a]);
+      m.quad([s*1.56, y0 + .02, a], [s*1.42, y0 + .02, a], [s*1.42, y1 + .02, b], [s*1.56, y1 + .02, b], chev, o); });
+    if(i % 2 === 0) m.quad([-1.42, y0 + .03, a + .05], [1.42, y0 + .03, a + .05], [1.42, y1 + .03, b - .05], [-1.42, y1 + .03, b - .05], chev, [0, o[1] - 1, o[2]]);
+  }
+  m.quad([-1.55, 0, -3.5], [1.55, 0, -3.5], [1.55, ys[0], -3.5], [-1.55, ys[0], -3.5], mTrim, [0, 0, -2.5]);
+  m.box(0, 1.93, 3.35, 3.00, .10, .16, lip);
+  [-1,1].forEach(function(s){ m.box(s*1.5, 1.86, 3.3, .10, .22, .30, lip); });
+  return m.build();
+}
 
 /* ---------- road furniture ---------- */
 function boxMesh(mt, bottomAtZero){ var m = new Mesh(); m.box(0, bottomAtZero ? .5 : 0, 0, 1, 1, 1, mt); return m.build(); }
@@ -612,14 +651,16 @@ function quadMesh(){ var m = new Mesh(); m.quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0]
 var LANES = [-5.4, -1.8, 1.8, 5.4], ROAD = 6.85, RAIL = 8.15;
 var TYPES = {
   sedan:{ hw:.92, hl:2.2, h:1.4, why:'r_car' }, hatch:{ hw:.92, hl:2.1, h:1.5, why:'r_car' }, taxi:{ hw:.92, hl:2.2, h:1.5, why:'r_car' }, van:{ hw:1.0, hl:2.7, h:2.2, why:'r_truck' },
-  truck:{ hw:1.24, hl:4.6, h:3.7, why:'r_truck', heavy:1 }, tanker:{ hw:1.2, hl:4.6, h:3.4, why:'r_tanker', heavy:1 }, ramp:{ hw:1.4, hl:5.0, h:2.1, why:'r_truck', heavy:1 }
+  truck:{ hw:1.24, hl:4.6, h:3.7, why:'r_truck', heavy:1 }, tanker:{ hw:1.2, hl:4.6, h:3.4, why:'r_tanker', heavy:1 }, ramp:{ hw:1.4, hl:5.0, h:2.1, why:'r_truck', heavy:1 },
+  boss:{ hw:1.5, hl:5.5, h:4.4, why:'r_truck', heavy:1 }
 };
 var CARCOL = ['#c9d1d6','#8d979e','#2c3640','#14532d','#9c2f2a','#1f4f7a','#d8d2c2','#5b3a29','#38444f','#b9bfc4','#27455a','#6a1f2b'].map(lin);
 
 var G = { screen:'home', paused:false, mode:'stage', stage:1, st:STAGES[0], score:0, combo:0, maxCombo:0, comboT:0, smashed:0, grazes:0, crashes:0, time:0, seed:SEED,
-  over:null, newBest:false, stars:0, bot:false, endT:0, slowmo:1, freeze:0, hitStops:0, firstInput:0, checks:0, bootAt:performance.now(), frames:0 };
+  over:null, newBest:false, stars:0, bot:false, endT:0, slowmo:1, freeze:0, hitStops:0, firstInput:0, checks:0, bootAt:performance.now(), frames:0,
+  hyper:false, slamStreak:0, lastSlamEnd:-9, slowT:0, boss:null, bossSpawned:false, bossAt:0, bossHp:0, bossCount:0, bossKills:0, hypers:0, jumps:0, oncAt:0, oncNext:0, oncSpawned:0 };
 var P = {};
-var cars = [], queue = [], pads = [], R = rng(1), frontZ = 0, lastOpen = 1, curveSeed = 1;
+var cars = [], queue = [], pads = [], jramps = [], warns = [], R = rng(1), frontZ = 0, lastOpen = 1, curveSeed = 1;
 var ctl = { steer:0, drag:null, drift:false };
 
 var progress = (function(){ var p = null; try{ p = JSON.parse(lsGet(KEY.progress, 'null')); }catch(e){} p = p && typeof p === 'object' ? p : {};
@@ -644,8 +685,9 @@ function checkZ(i){ return G.mode === 'endless' ? 1000 * (i + 1) : (i === 0 ? Ma
    ========================================================= */
 function resetRun(){
   P = { x:0, vx:0, y:0, vy:0, z:0, v:G.st.v * .9, yaw:0, roll:0, pitch:0, slam:0, slamMax:3.2, charge:0, armor:3, inv:0, driftT:0, drift:0, hold:0, dead:false, tx:0, ty:0, tz:0, pad:0, air:false, airT:0, kick:0, squash:0 };
-  cars.length = 0; queue.length = 0; pads.length = 0; frontZ = 60; lastOpen = 1;
+  cars.length = 0; queue.length = 0; pads.length = 0; jramps.length = 0; warns.length = 0; frontZ = 60; lastOpen = 1;
   G.score = 0; G.combo = 0; G.maxCombo = 0; G.comboT = 0; G.smashed = 0; G.grazes = 0; G.crashes = 0; G.time = 0; G.over = null; G.newBest = false; G.stars = 0; G.endT = 0; G.slowmo = 1; G.freeze = 0; G.checks = 0;
+  G.hyper = false; G.slamStreak = 0; G.lastSlamEnd = -9; G.slowT = 0; G.boss = null; G.bossSpawned = false; G.bossKills = 0; G.hypers = 0; G.jumps = 0; G.oncSpawned = 0; G.oncNext = 0;
   fxReset();
 }
 function beginRun(mode, n, opt){
@@ -662,12 +704,29 @@ function beginRun(mode, n, opt){
     addCar(n > 1 && G.st.mix.tanker ? 'tanker' : 'van', -.6, 146, 0); addCar('sedan', 4.4, 150, 5); addCar('hatch', -4.6, 152, 2);
     frontZ = 262;
   } else frontZ = 90;
-  for(var i = 0; i < 40; i++){ var z = 320 + i * 260 + hash(i, curveSeed + 40) * 120; if(z < Math.min(G.st.len, 11000) - 160) pads.push({ x:LANES[Math.floor(hash(i, curveSeed + 41) * 4)], z:z, hit:0 }); }
+  // jump ramps: stage 3+ gets two (30% / 74%), endless one every ~820 m
+  if(mode === 'stage'){ var jr = [.30, .74]; for(var j = 0; j < jr.length; j++){ if(n < 3 && j === 1) continue; jramps.push({ x:LANES[Math.floor(hash(j + 7, curveSeed + 43) * 4)], z:Math.round(G.st.len * jr[j] / 20) * 20, hit:0 }); } }
+  else for(var jj = 0; jj < 40; jj++) jramps.push({ x:LANES[Math.floor(hash(jj, curveSeed + 43) * 4)], z:900 + jj * 820, hit:0 });
+  // boss schedule: stage 2 mini (1 armour), 3/6 (2), 9/12 (3); Night Run every ~2,200 m
+  G.boss = null; G.bossSpawned = false; G.bossCount = 0;
+  if(mode === 'stage'){ var bs = BOSSES[n - 1]; G.bossAt = bs ? Math.round(G.st.len * bs.pct / 20) * 20 : Infinity; G.bossHp = bs ? bs.hp : 0; }
+  else { G.bossAt = 1600; G.bossHp = 2; }
+  G.bossLane = Math.floor(hash(mode === 'stage' ? n * 3 + 1 : 5, curveSeed + 47) * 4); G.bossGap = (G.bossLane + 2) % 4;
+  jramps.forEach(function(q){ if(Math.abs(q.z - G.bossAt) < 220) q.z += 240; });
+  // boost lanes: clusters of three pads in one lane (total +0.30 gauge), every ~500 m
+  for(var i = 0; i < 22; i++){ var z0 = 300 + i * 500 + hash(i, curveSeed + 40) * 110, lx = LANES[Math.floor(hash(i, curveSeed + 41) * 4)], lim = Math.min(G.st.len, 12000); if(z0 > lim - 200) break;
+    var clash = false; for(var mq = 0; mq < jramps.length; mq++) if(jramps[mq].x === lx && Math.abs(jramps[mq].z - z0) < 40) clash = true; if(clash) continue;
+    for(var k = 0; k < 3; k++){ var zz = z0 + k * 13; if(zz < lim - 180) pads.push({ x:lx, z:zz, hit:0 }); } }
+  // a boost lane in the boss's open lane just before it: topping the gauge up there lets the player slam the boss
+  if(G.bossAt !== Infinity) for(var bq = 0; bq < 3; bq++){ var bz = G.bossAt - 170 + bq * 13; if(bz > 200) pads.push({ x:LANES[G.bossGap], z:bz, hit:0 }); }
+  // oncoming traffic: stage 4+ / Night Run
+  G.oncAt = mode === 'stage' ? (n >= 4 ? 480 : 0) : 700;
+  if(opt.attract){ G.bossAt = Infinity; G.bossHp = 0; G.oncAt = 0; }
   shakeReset(); camIntro = opt.attract ? 1 : 0;
 }
 function addCar(type, x, rel, col){
   var T = TYPES[type], c = { type:type, T:T, x:x, x0:x, y:0, z:P.z + rel, hw:T.hw, hl:T.hl, st:0, vx:0, vy:0, vz:0, rx:0, ry:0, rz:0, ax:0, ay:0, az:0, passed:false, blink:0, to:null, near:0, age:0,
-    col:type === 'taxi' ? lin('#f0a91e') : CARCOL[(col >= 0 ? col : Math.floor(R() * CARCOL.length)) % CARCOL.length], burn:0, side:false, id:++carId };
+    col:type === 'taxi' ? lin('#f0a91e') : CARCOL[(col >= 0 ? col : Math.floor(R() * CARCOL.length)) % CARCOL.length], burn:0, side:false, id:++carId, onc:0, hitCd:0, isBoss:0, hp:0, hpMax:0, warned:0 };
   cars.push(c); return c;
 }
 var carId = 0;
@@ -686,6 +745,29 @@ function spawnRow(rel){                  // returns the length of the row
   // tanker with an escort: poison when dodging, a jackpot in a slam
   l = 1 + Math.floor(R() * 2); addCar('tanker', LANES[l], rel); addCar(small(), jit(l - 1), rel + 11); addCar(small(), jit(l + 1), rel + 9); lastOpen = l === 1 ? 3 : 0; return 13;
 }
+// the armoured boss row: the truck holds one lane, escorts hold two more, one lane stays open
+function spawnBossRow(rel){
+  var l = G.bossLane, g = G.bossGap, c = addCar('boss', LANES[l], rel, -1);
+  c.isBoss = 1; c.hp = c.hpMax = G.bossHp; c.col = lin('#2b3138');
+  for(var i = 0; i < 4; i++) if(i !== l && i !== g) addCar(R() < .45 ? 'van' : small(), LANES[i] + (R() - .5) * .4, rel + R() * 4);
+  lastOpen = g; G.boss = c; G.bossCount++;
+  return 6;
+}
+// an oncoming car: lane warning marks go down first, then it comes at the player head-on
+function spawnOncoming(){
+  var l = Math.floor(R() * 4), x = LANES[l], dist = (P.v + 32) * 2.1, c = addCar(R() < .55 ? 'sedan' : 'hatch', x, dist);
+  c.onc = 1; c.vz = -(G.st.vt + 30); c.ry = Math.PI; c.z = P.z + dist;
+  // traffic between the player and the wrong-way car gets out of its lane first
+  for(var i = 0; i < cars.length; i++){ var o = cars[i]; if(o === c || o.st || o.isBoss || o.onc) continue; if(Math.abs(o.x - x) < 2.6 && o.z > P.z + 8 && o.z < c.z + 20){
+    var alt = -1, room = -1;
+    for(var q = 0; q < 4; q++){ if(q === l) continue; var near = 99; for(var w = 0; w < cars.length; w++){ var oo = cars[w]; if(oo !== o && !oo.st && Math.abs(oo.z - o.z) < 16 && Math.abs(oo.x - LANES[q]) < 2.4) near = Math.min(near, Math.abs(oo.z - o.z)); } if(near > room){ room = near; alt = q; } }
+    if(alt >= 0 && room > 3){ o.x = LANES[alt]; o.to = null; o.blink = 0; }
+  } }
+  for(var zz = P.z + 26; zz < c.z - 20; zz += 26) warns.push({ x:x, z:zz });
+  G.oncSpawned++;
+  if(G.screen === 'play'){ callout(t('p_onc'), 'bad'); snd('oncWarn', { pan:clamp(x / 7, -1, 1) }); setFlash(.10, [1, .32, .18]); addTrauma(.10); }
+  return c;
+}
 
 /* =========================================================
    8. rules
@@ -696,19 +778,24 @@ function bump(n){ if(G.screen !== 'play') return; G.combo += n || 1; G.comboT = 
 function hitStop(ms){ if(REDUCED || G.screen !== 'play') return; G.freeze = Math.max(G.freeze, clamp(ms, 15, 28) / 1000); G.hitStops++; }
 function trySlam(){
   if(P.dead || P.slam > 0 || P.charge < 1 || (G.screen !== 'play' && !G.attract)) return false;
-  P.charge = 0; P.slam = P.slamMax = 3.3; P.kick = 1; fxSlam(); return true;
+  // a slam started within 4.5s of the last one ending builds a streak; the second in a row is a HYPER SLAM
+  G.slamStreak = (G.time - G.lastSlamEnd <= 4.5) ? G.slamStreak + 1 : 1;
+  G.hyper = G.screen === 'play' && G.slamStreak >= 2;
+  if(G.hyper) G.hypers++;
+  P.charge = 0; P.slam = P.slamMax = 3.3 + (G.hyper ? .4 : 0); P.kick = 1; fxSlam(); return true;
 }
 function gain(k){ if(P.slam > 0 || P.dead) return; var was = P.charge; P.charge = Math.min(1, P.charge + k); if(P.charge >= 1 && was < 1) fxReady(); }
 function smash(c, how, dirx){
   if(c.st) return;
+  if(c.isBoss){ if(G.screen === 'play' && c.hitCd <= 0) hitBoss(c, dirx || 0); return; }
   c.st = 1; c.age = 0; c.passed = true;
   var heavy = c.T.heavy ? .55 : 1, v = P.v, s = dirx || (c.x >= P.x ? 1 : -1);
   if(how === 'ram'){ c.vz = v * (1.06 + R() * .20); c.vx = s * (7 + R() * 13) * heavy; c.vy = (7.5 + R() * 6.5) * (heavy < 1 ? .8 : 1); }
   else if(how === 'blast'){ c.vz = G.st.vt + 22 + R() * 40; c.vx = s * (9 + R() * 14) * heavy; c.vy = (10 + R() * 8) * heavy; }
   else { c.vz = lerp(v, G.st.vt, .35); c.vx = s * (5 + R() * 9) * heavy; c.vy = (5 + R() * 6) * heavy; }
   c.ax = (R() - .5) * 11 * heavy; c.ay = (R() - .5) * 9 * heavy; c.az = -s * (2 + R() * 9) * heavy; c.burn = c.type === 'tanker' ? 2 : R() < .7 ? 1.4 : .5;
-  if(G.screen === 'play'){ G.smashed++; bump(1); var chain = how !== 'ram' && how !== 'crash'; addScore((c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult()); if(P.slam > 0) P.slam = Math.min(4.6, P.slam + .20);
-    fxSmash(c, how, chain); }
+  if(G.screen === 'play'){ G.smashed++; bump(1); var chain = how !== 'ram' && how !== 'crash', pts = (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult() * (G.hyper && how === 'ram' ? 2 : 1); addScore(pts); if(P.slam > 0) P.slam = Math.min(G.hyper ? 5 : 4.6, P.slam + .20);
+    fxSmash(c, how, chain, pts); }
   else fxSmash(c, how, false);
   if(c.type === 'tanker') queue.push({ t:.03, z:c.z, x:c.x, r:27, c:c });
 }
@@ -725,6 +812,43 @@ function crash(c){
   fxCrash(c);
   if(P.armor <= 0){ P.dead = true; P.vy = 8.5; P.y = .05; P.ax = 4.2; P.ay = (R() - .5) * 5; P.az = (R() < .5 ? -1 : 1) * 5; G.over = c.T.why; G.endT = 0; G.slowmo = REDUCED ? 1 : .32; fxDeath(); }
 }
+function slowPunch(dur, k){ if(REDUCED) return; G.slowmo = Math.min(G.slowmo, k); G.slowT = Math.max(G.slowT, dur); }
+// one armour plate per slam hit: the truck is knocked ahead by a fixed 0.95s of closure, so the next hit lands at a readable pace
+function hitBoss(c, dx){
+  if(c.hitCd > 0 || P.dead || c.st) return;
+  c.hp--; c.warned = 1;
+  hitStop(28); addTrauma(.55); setFlash(.16, [1, .58, .28]); punch = 1; chroma = 1; vib(45);
+  sparks(44, c.x, 2.4, c.z - 2.4, dx * 6, 4, P.v * .98, 17); debris(9, c, P.v);
+  part(RING, c.x, .10, c.z, 0, 0, P.v, 2.4, .5, C_HOT, .95, 44); light(c.x, 2.6, c.z, 26, [9, 3.6, 1], .30, P.v);
+  addScore(1000); bump(2);
+  if(c.hp > 0){
+    snd('bossHit', { pan:clamp(c.x / 9, -1, 1) });
+    var knock = Math.max(46, (P.v - G.st.vt) * .95);
+    c.hitCd = .35; c.z = P.z + knock;
+    P.slam = Math.min(5, P.slam + .6);
+    if(G.screen === 'play'){ callout(t('p_armor').replace('{n}', String(c.hp)), 'hot'); popAt(t('p_armor').replace('{n}', String(c.hp)), 1000, 'razor', { x:c.x, z:P.z + 2 }); }
+  } else bossDown(c);
+}
+function bossDown(c){
+  c.st = 1; c.age = 0; c.passed = true; c.hitCd = 9;
+  c.vz = G.st.vt + 26 + R() * 22; c.vx = (R() - .5) * 12; c.vy = 9 + R() * 5; c.ax = (R() - .5) * 9; c.ay = (R() - .5) * 7; c.az = (R() - .5) * 9; c.burn = 2;
+  G.boss = null; G.bossKills++;
+  var pts = 2500 * mult();
+  if(G.screen === 'play'){ G.smashed++; bump(3); addScore(pts); }
+  fxBlast(c.x, 2.6, c.z, 2.0); fxBossBurst(c);
+  if(P.armor < 3){ P.armor++; } else addScore(800);
+  P.slam = Math.min(5, P.slam + .5);
+  slowPunch(.55, .36);
+  snd('bossDown', {});
+  if(G.screen === 'play'){ callout(t('p_bossdown'), 'hot'); popAt(t('p_bossdown'), pts, 'chain', c); }
+}
+function fxBossBurst(c){
+  part(RING, c.x, .12, c.z, 0, 0, P.v, 3.4, .7, C_HOT, 1, 80); part(RING, c.x, .14, c.z, 0, 0, P.v, 2.4, 1.0, C_WHITE, .7, 50);
+  for(var i = 0; i < 26 * QL.fx; i++){ var a = fr(0, TAU), r = fr(6, 20); part(FIRE, c.x + Math.cos(a) * 1.6, fr(1, 3.4), c.z + Math.sin(a) * 2.0, Math.cos(a) * r, fr(2, 12), P.v + Math.sin(a) * r, fr(1.5, 3.2), fr(.5, 1.2), C_FIRE, .95, 3.2, 1.5); }
+  debris(16, c, P.v * 1.05); sparks(70, c.x, 2.4, c.z, 0, 10, P.v, 30);
+  light(c.x, 4, c.z, 52, [4, 1.4, .35], .6, P.v); addTrauma(.75); setFlash(.30, [1, .72, .4]); punch = 1; chroma = 1;
+  for(var j = 0; j < 3; j++) queue.push({ t:.07 + j * .08, z:c.z + fr(-4, 4), x:c.x + fr(-3.5, 3.5), r:13 });
+}
 function clip(c, dx){                    // a glancing touch costs the combo, not the armour
   var s = dx >= 0 ? -1 : 1; P.x = c.x + s * (P_HW + c.hw + .04) ; P.vx = s * 5; c.side = true; c.passed = true;
   if(P.inv <= 0){ G.combo = 0; G.comboT = 0; } fxScrape(P.x - s * P_HW, .6, P.z + .4, true);
@@ -735,13 +859,14 @@ function botThink(){
   var i, bestX = P.x, bestC = 1e9, vrel = P.v - G.st.vt, look = 95;
   for(i = -4; i <= 4; i++){
     var x = i * 1.8, cost = Math.abs(x - P.x) * .10 + Math.abs(x) * .04;
-    for(var j = 0; j < cars.length; j++){ var c = cars[j]; if(c.st) continue; var dz = c.z - P.z; if(dz < -5 || dz > look) continue;
-      var cx = c.to !== null && dz < 150 ? c.to : c.x, need = P_HW + c.hw, dx = Math.abs(cx - x), tt = Math.max(.05, (dz - c.hl - P_HL) / vrel);
-      if(P.slam > .25 && tt < P.slam - .1){ if(dx < need) cost -= (c.type === 'tanker' ? 5 : 2) / (1 + tt * 2); }
-      else { if(dx < need + .35) cost += 14 / (.25 + tt); else if(dx < need + 1.1) cost -= .5 / (1 + tt);
+    for(var j = 0; j < cars.length; j++){ var c = cars[j]; if(c.st) continue; var dz = c.z - P.z; if(dz < -5 || dz > (c.onc ? 190 : look)) continue;
+      var rv = c.onc ? (P.v - c.vz) : vrel, cx = c.to !== null && dz < 150 ? c.to : c.x, need = P_HW + c.hw, dx = Math.abs(cx - x), tt = Math.max(.05, (dz - c.hl - P_HL) / rv);
+      if(P.slam > .25 && tt < P.slam - .1){ if(dx < need) cost -= (c.isBoss ? 12 : c.type === 'tanker' ? 5 : 2) / (1 + tt * 2); }
+      else { var mg = c.onc ? .9 : .35; if(dx < need + mg) cost += (c.onc ? 18 : 14) / (.25 + tt); else if(dx < need + 1.1 && !c.onc) cost -= .5 / (1 + tt);
         // do not cut through a car on the way there
         var lo = Math.min(P.x, x) - need, hi = Math.max(P.x, x) + need, tc = Math.abs(cx - P.x) / 15; if(cx > lo && cx < hi && dx >= need && tt < tc + .22) cost += 9; }
     }
+    for(var jq = 0; jq < jramps.length; jq++){ var jq_ = jramps[jq]; if(jq_.hit) continue; var jdz = jq_.z - P.z; if(jdz > 4 && jdz < 90 && Math.abs(jq_.x - x) < 1.6) cost -= 1.5 / (1 + jdz * .02); }
     if(cost < bestC){ bestC = cost; bestX = x; }
   }
   var d = bestX - P.x; ctl.steer = Math.abs(d) < .25 ? 0 : clamp(d * .9, -1, 1);
@@ -758,10 +883,10 @@ function step(dt){
   /* --- speed --- */
   var base = G.mode === 'endless' ? st.v + 40 * (1 - Math.exp(-P.z / 7000)) : st.v * (1 + .08 * clamp(P.z / st.len, 0, 1));
   if(P.pad > 0) P.pad -= dt;
-  var want = P.dead ? 0 : base * (P.slam > 0 ? 1.42 : 1) * (P.pad > 0 ? 1.14 : 1);
+  var want = P.dead ? 0 : base * (P.slam > 0 ? 1.42 : 1) * (P.pad > 0 ? 1.18 : 1);
   P.v = damp(P.v, want, P.dead ? .9 : want > P.v ? (P.slam > 0 ? 5 : 1.5) : 1.8, dt);
   P.z += P.v * dt;
-  if(P.slam > 0){ P.slam -= dt; if(P.slam <= 0){ P.slam = 0; P.inv = Math.max(P.inv, .55); fxSlamEnd(); } }
+  if(P.slam > 0){ P.slam -= dt; if(P.slam <= 0){ P.slam = 0; P.inv = Math.max(P.inv, .55); G.lastSlamEnd = G.time; if(G.hyper){ G.hyper = false; G.slamStreak = 0; } fxSlamEnd(); } }
   if(P.inv > 0) P.inv -= dt;
   P.kick = damp(P.kick, 0, 5, dt); P.squash = damp(P.squash, 0, 9, dt);
   /* --- steering --- */
@@ -791,14 +916,25 @@ function step(dt){
   if(!P.dead && G.screen !== 'clear') while(frontZ - P.z < 500){
     var meet = P.z + (frontZ - P.z) / Math.max(20, base - st.vt) * base, len;
     if(meet > st.len - 40){ frontZ += 200; continue; }
-    len = spawnRow(frontZ - P.z); var tight = G.mode === 'endless' ? 1 - .20 * (1 - Math.exp(-P.z / 7000)) : 1;
+    var tight = G.mode === 'endless' ? 1 - .20 * (1 - Math.exp(-P.z / 7000)) : 1;
+    if(!G.bossSpawned && G.bossAt && meet >= G.bossAt && (P.charge >= 1 || meet >= G.bossAt + 260)){ len = spawnBossRow(frontZ - P.z); G.bossSpawned = true; }
+    else len = spawnRow(frontZ - P.z);
     frontZ += len + st.gap * tight * (.88 + R() * .3) * (G.mode === 'stage' && P.z < 200 ? 1.15 : 1);
   }
+  // endless: the next armoured truck comes ~2,200 m later (about 35 s at Night Run speed)
+  if(G.mode === 'endless' && G.bossSpawned && !G.boss){ G.bossSpawned = false; G.bossAt = P.z + 2200; G.bossHp = 2 + (G.bossCount % 2); G.bossLane = Math.floor(R() * 4); G.bossGap = (G.bossLane + 2) % 4; }
+  // oncoming traffic (stage 4+ / Night Run): never at the same moment as a boss
+  if(G.oncAt && live && P.z >= G.oncAt){
+    if(G.boss || G.time < G.oncNext) G.oncAt += 240;
+    else { spawnOncoming(); G.oncAt = (G.mode === 'stage' && G.oncAt + 820 > st.len - 300) ? 0 : G.oncAt + (G.mode === 'stage' ? 820 : 860); G.oncNext = G.time + 6; }
+  }
+  for(i = warns.length - 1; i >= 0; i--) if(warns[i].z < P.z - 24) warns.splice(i, 1);
   for(i = 0; i < queue.length; i++){ queue[i].t -= dt; if(queue[i].t <= 0){ explode(queue[i]); queue.splice(i--, 1); } }
   for(i = 0; i < cars.length; i++){
     c = cars[i];
     if(!c.st){
-      var pdz = c.z - P.z + (P.v - st.vt) * dt; c.z += st.vt * dt;
+      if(c.hitCd > 0) c.hitCd -= dt;
+      var pdz = c.z - P.z + (c.onc ? (P.v - c.vz) : (P.v - st.vt)) * dt; c.z += (c.onc ? c.vz : st.vt) * dt;
       if(c.vx){ c.x += c.vx * dt; c.vx = damp(c.vx, 0, 5, dt); }
       var dz = c.z - P.z;
       if(c.to !== null && dz < 170){ c.blink += dt; if(c.blink > .55){ var m = clamp(c.to - c.x, -4.2 * dt, 4.2 * dt); c.x += m; c.ry = damp(c.ry, Math.abs(c.to - c.x) > .1 ? Math.sign(c.to - c.x) * .10 : 0, 6, dt); if(Math.abs(c.to - c.x) < .02 && c.blink > 2) c.to = null; } }
@@ -809,14 +945,14 @@ function step(dt){
           if(P.air === false || P.vy < 3){ var u = clamp((P.z - (c.z - 5.6)) / 8, 0, 1), dy = .1 + u * 2.0; if(Math.abs(dx) < 1.75){ if(P.y < dy){ P.y = dy; } if(u > .5 || rt){ launch(c); } P.air = true; P.vy = Math.max(P.vy, 4); P.pitch = -.2; } else if(!c.side) clip(c, dx); }
         }
         else if(P.y > c.T.h - .25){ /* flying over it */ }
-        else if(P.slam > 0){ smash(c, 'ram', Math.abs(dx) < .35 ? (R() < .5 ? -1 : 1) : dx > 0 ? 1 : -1); hitStop(c.T.heavy ? 28 : 18); }
+        else if(P.slam > 0){ if(c.isBoss) hitBoss(c, dx); else smash(c, 'ram', Math.abs(dx) < .35 ? (R() < .5 ? -1 : 1) : dx > 0 ? 1 : -1); hitStop(c.T.heavy ? 28 : 18); }
         else if(P.inv > 0){ if(c.T.heavy) clip(c, dx); else { smash(c, 'bump', dx > 0 ? 1 : -1); } }
         else if(!G.attract){ if(ow < .40 || (P_HL + c.hl - Math.abs(pdz)) > .9) clip(c, dx); else crash(c); }
         else clip(c, dx);
       }
       if(!c.st && !c.passed && dz < -(c.hl * .4)){
-        c.passed = true; var gap = Math.abs(dx) - P_HW - c.hw;
-        if(!P.dead && P.y < 1.4 && P.slam <= 0 && gap < 1.25 && gap > -.05){ var per = gap < .45; G.grazes++; bump(1); addScore((per ? 120 : 60) * mult()); gain(per ? .25 : .17); fxGraze(c, per, gap); }
+        c.passed = true; var gap = Math.abs(dx) - P_HW - c.hw, onm = c.onc ? 2 : 1;
+        if(!P.dead && P.y < 1.4 && P.slam <= 0 && gap < 1.25 && gap > -.05){ var per = gap < .45; G.grazes++; bump(1); addScore((per ? 120 : 60) * onm * mult()); gain((per ? .25 : .17) * onm); fxGraze(c, per, gap); }
         else if(!P.dead) fxPass(c, gap);
       }
     } else {
@@ -828,10 +964,11 @@ function step(dt){
       if(c.burn > 0){ c.burn -= dt; fxBurn(c, dt); }
       if(c.age < 1.6) for(var j = 0; j < cars.length; j++){ var o = cars[j]; if(!o.st && c.y < 2.4 && Math.abs(o.z - c.z) < (o.hl + c.hl) * .86 && Math.abs(o.x - c.x) < o.hw + c.hw){ smash(o, 'chain', o.x >= c.x ? 1 : -1); c.vz *= .86; c.vy = Math.max(c.vy, 5); break; } }
     }
-    if(c.z - P.z < -26 || (c.st && (c.age > 6 || c.z - P.z > 460))) cars.splice(i--, 1);
+    if(c.z - P.z < -26 || (c.st && (c.age > 6 || c.z - P.z > 460))){ if(c.isBoss && G.boss === c) G.boss = null; cars.splice(i--, 1); }
   }
-  /* --- pads, checkpoints --- */
-  for(i = 0; i < pads.length; i++){ var pd = pads[i]; if(pd.hit === 0 && Math.abs(pd.z - P.z) < 3 && Math.abs(pd.x - P.x) < 2.1 && P.y < .6 && !P.dead){ pd.hit = 1; P.pad = 1.1; P.kick = .6; gain(.22); addScore(50 * mult()); fxPad(); } }
+  /* --- pads, jump ramps, checkpoints --- */
+  for(i = 0; i < pads.length; i++){ var pd = pads[i]; if(pd.hit === 0 && Math.abs(pd.z - P.z) < 3 && Math.abs(pd.x - P.x) < 2.1 && P.y < .6 && !P.dead){ pd.hit = 1; P.pad = 1.0; P.kick = .6; gain(.10); addScore(40 * mult()); fxPad(); } }
+  for(i = 0; i < jramps.length; i++){ var jr = jramps[i]; if(jr.hit === 0 && Math.abs(jr.z - P.z) < 3.4 && Math.abs(jr.x - P.x) < 1.95 && P.y < .9 && !P.dead){ jr.hit = 1; launchRamp(); } }
   if(live && P.z >= checkZ(G.checks)){ G.checks++; if(P.armor < 3){ P.armor++; fxRepair(); } else { addScore(500); fxCheck(); } }
   /* --- score, combo, end --- */
   if(live){ addScoreDist(P.v * dt); if(G.comboT > 0){ G.comboT -= dt * (P.air ? .3 : 1); if(G.comboT <= 0){ G.combo = 0; fxComboEnd(); } }
@@ -841,12 +978,19 @@ function step(dt){
 var distAcc = 0;
 function addScoreDist(m){ distAcc += m * (P.slam > 0 ? 2 : 1); if(distAcc >= 1){ var n = Math.floor(distAcc); distAcc -= n; G.score += n; } }
 function launch(c){ if(P.airT < .25 && P.air) { } P.air = true; P.airT = 0; P.vy = Math.max(P.vy, 10.5); c.passed = true; if(!c.jumped){ c.jumped = true; bump(1); addScore(150 * mult()); gain(.2); fxLaunch(); } }
+function launchRamp(){
+  if(P.dead) return;
+  G.jumps++; P.air = true; P.airT = 0; P.vy = Math.max(P.vy, 12.8); P.y = Math.max(P.y, 1.7); P.pitch = -.24;
+  P.inv = Math.max(P.inv, 1.25); bump(1); addScore(200 * mult()); gain(.12); P.kick = .8;
+  snd('jump', {}); addTrauma(.22); punch = .8; part(RING, P.x, .10, P.z, 0, 0, P.v, 2.2, .4, C_MINT, .9, 36);
+  if(G.screen === 'play') callout(t('p_ramp'), 'mint');
+}
 function land(){
   var n = 0; if(P.airT > .35) cars.forEach(function(c){ if(!c.st && c.type !== 'ramp' && Math.abs(c.z - P.z) < 15 && Math.abs(c.x - P.x) < 7.5){ smash(c, 'blast', c.x >= P.x ? 1 : -1); n++; } });
   fxLand(n);
 }
 function finish(){
-  var s = 1 + (G.crashes === 0 ? 1 : 0) + (G.smashed >= G.st.smash ? 1 : 0); G.stars = s;
+  var s = 1 + (G.crashes === 0 ? 1 : 0) + (G.smashed >= G.st.smash ? 1 : 0); G.stars = s; G.slowT = 0; G.slowmo = 1; G.hyper = false;
   addScoreEnd(1000 + P.armor * 500);
   progress.stars[G.stage] = Math.max(progress.stars[G.stage] | 0, s); if(G.stage >= progress.unlocked) progress.unlocked = Math.min(TOTAL, G.stage + 1); saveProgress(); commitBest();
   fxFinish(); notify('stage', { stage:G.stage, stars:s, cleared:true, progress:progress }); setTimeout(function(){ if(G.screen === 'clear') showClear(); }, REDUCED ? 200 : 900);
@@ -880,7 +1024,7 @@ function debris(n, c, vz){
   for(var i = 0; i < n; i++){ if(shards.length >= MAXS) shards.shift(); var g = fxr() < .3;
     shards.push({ x:c.x + fr(-.9,.9), y:c.y + fr(.4,1.6), z:c.z + fr(-1.8,1.2), vx:c.vx * .5 + fr(-12,12), vy:fr(3,14), vz:vz + fr(-22,16), rx:fr(0,6), ry:fr(0,6), rz:fr(0,6), ax:fr(-16,16), ay:fr(-14,14), az:fr(-16,16), s:g ? fr(.10,.22) : fr(.22,.72), c:g ? [.5,.75,.85] : c.col, e:g ? 1 : 0, l:fr(1,2) }); }
 }
-function fxSmash(c, how, chain){
+function fxSmash(c, how, chain, pts){
   var near = clamp(1.2 - (c.z - P.z) / 130, .25, 1), vz = how === 'ram' ? P.v * 1.05 : c.vz, zc = c.z - c.hl * .6;
   sparks(how === 'ram' ? 44 : 20, c.x, .9, zc, c.vx * .3, 3, vz * .97, how === 'ram' ? 15 : 11);
   debris(how === 'ram' ? 11 : 7, c, vz * .98);
@@ -888,7 +1032,7 @@ function fxSmash(c, how, chain){
   for(var i = 0; i < 4 * QL.fx; i++) part(SMOKE, c.x + fr(-1,1), fr(.5,1.5), c.z + fr(-1.5,1.5), fr(-3,3), fr(1,4), vz * .75 + fr(-6,6), fr(.9,1.5), fr(.5,.9), [.10,.11,.13], .5, 4, 1);
   light(c.x, 1.6, c.z, 14, [5,2.3,.8], .20, vz);
   if(how === 'ram'){ addTrauma(c.T.heavy ? .42 : .26); punch = Math.min(1, punch + .35); chroma = 1; } else if(how !== 'crash') addTrauma(.12 * near);
-  if(G.screen === 'play'){ snd('smash', { chain:chain, n:G.combo, heavy:!!c.T.heavy, pan:c.x / 9, near:near }); popAt(chain ? t('p_chain') : '', (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult(), chain ? 'chain' : 'smash', c); }
+  if(G.screen === 'play'){ snd('smash', { chain:chain, n:G.combo, heavy:!!c.T.heavy, pan:c.x / 9, near:near }); popAt(chain ? t('p_chain') : '', pts || (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult(), chain ? 'chain' : 'smash', c); }
 }
 function fxBlast(x, y, z, k){
   var vz = G.st.vt + 22, i;
@@ -902,11 +1046,14 @@ function fxBlast(x, y, z, k){
 function fxCrash(c){ sparks(46, c.x, .9, c.z - c.hl, 0, 4, P.v, 18); debris(10, c, P.v); fxSmashLight(c); addTrauma(.75); setFlash(.5, [1,.22,.16]); punch = 1; chroma = 1; hitStop(28); snd('crash', {}); if(P.armor > 0) callout(t('p_hit'), 'bad'); vib(60); }
 function fxSmashLight(c){ part(GLOW, lerp(c.x,P.x,.5), 1, P.z + 2.4, 0, 0, P.v, 3, .12, C_HOT, .8, 12); light(c.x, 1.6, c.z, 18, [3,1.1,.5], .25, P.v); }
 function fxDeath(){ fxBlast(P.x, 1, P.z + .5, 1.1); setFlash(.22, [1,.8,.6]); snd('death', {}); vib([90, 40, 140]); }
-function fxSlam(){ setFlash(.18, [1,.62,.3]); addTrauma(.3); warp = 1; punch = 1; for(var i = 0; i < 26 * QL.fx; i++) part(FIRE, P.x + (i % 2 ? .3 : -.3), .5, P.z - 2.4, fr(-3,3), fr(-.5,3), P.v - fr(10,40), fr(.5,1.1), fr(.18,.4), C_FIRE, .9, 2); part(RING, P.x, .06, P.z, 0, 0, P.v, 2, .4, C_HOT, 1, 40); light(P.x, 1, P.z - 3, 16, [12,5,1.4], .35, P.v); snd('slam', {}); if(G.screen === 'play') callout(t('slam') + '!', 'hot'); vib(30); }
+function fxSlam(){ setFlash(.18, [1,.62,.3]); addTrauma(.3); warp = 1; punch = 1; for(var i = 0; i < 26 * QL.fx; i++) part(FIRE, P.x + (i % 2 ? .3 : -.3), .5, P.z - 2.4, fr(-3,3), fr(-.5,3), P.v - fr(10,40), fr(.5,1.1), fr(.18,.4), C_FIRE, .9, 2); part(RING, P.x, .06, P.z, 0, 0, P.v, 2, .4, C_HOT, 1, 40); light(P.x, 1, P.z - 3, 16, [12,5,1.4], .35, P.v); snd('slam', {});
+  if(G.screen === 'play' && !G.hyper) callout(t('slam') + '!', 'hot');
+  if(G.hyper){ addTrauma(.3); setFlash(.28, [1,.5,.2]); warp = 1.35; snd('hyper', {}); part(RING, P.x, .07, P.z, 0, 0, P.v, 3.0, .55, C_HOT, 1, 70); part(RING, P.x, .08, P.z, 0, 0, P.v, 2.0, .8, C_WHITE, .7, 44); if(G.screen === 'play') callout(t('p_hyper'), 'hot'); }
+  vib(30); }
 function fxSlamEnd(){ snd('slamEnd', {}); part(RING, P.x, .06, P.z, 0, 0, P.v, 1, .3, C_MINT, .6, 20); }
 function fxReady(){ snd('ready', {}); if(G.screen === 'play'){ part(RING, P.x, .06, P.z, 0, 0, P.v, 1, .4, C_HOT, .8, 22); hudReady(); } }
 function fxGraze(c, per, gap){ var s = c.x > P.x ? 1 : -1; sparks(per ? 18 : 8, P.x + s * 1.02, .6, P.z + .4, s * 2, 2, P.v * .86, 7, per ? C_HOT : C_WHITE); addTrauma(per ? .13 : .06); chroma = Math.max(chroma, per ? .7 : .35);
-  if(G.screen === 'play'){ snd('graze', { n:G.combo, per:per, pan:s * .7 }); popAt(per ? t('p_perfect') : t('p_graze'), (per ? 120 : 60) * mult(), per ? 'razor' : 'graze', { x:P.x + s * 2.4, y:1.2, z:P.z + 2 }); } }
+  if(G.screen === 'play'){ snd('graze', { n:G.combo, per:per, pan:s * .7 }); popAt(per ? t('p_perfect') : t('p_graze'), (per ? 120 : 60) * (c.onc ? 2 : 1) * mult(), per ? 'razor' : 'graze', { x:P.x + s * 2.4, y:1.2, z:P.z + 2 }); } }
 function fxPass(c, gap){ if(gap < 5) snd('pass', { pan:clamp((c.x - P.x) / 6, -1, 1), v:clamp(1 - gap / 5, .15, 1) }); }
 var scrapeCd = 0;
 function fxScrape(x, y, z, hard){ sparks(hard ? 16 : 3, x, y, z, x > P.x ? -5 : 5, 2, P.v * .85, hard ? 9 : 5); if(hard) addTrauma(.16); if(scrapeCd <= 0 || hard){ snd('scrape', { hard:hard }); scrapeCd = .09; } }
@@ -916,7 +1063,7 @@ function fxBounce(c, hard){ sparks(Math.min(14, hard * 1.2), c.x, .15, c.z, c.vx
 function fxBurn(c, dt){ if(fxr() < dt * 48 * QL.fx) part(FIRE, c.x + fr(-.6,.6), c.y + fr(.4,1.1), c.z + fr(-1.2,1.2), fr(-1,1), fr(1,3), c.vz * .82, fr(.7,1.3), fr(.2,.42), C_FIRE, .75, 1.5); if(fxr() < dt * 26 * QL.fx) part(SMOKE, c.x, c.y + 1, c.z - 1, fr(-1,1), fr(2,4), c.vz * .7, fr(.8,1.3), fr(.5,.9), [.05,.05,.06], .5, 4, 1); }
 function fxLaunch(){ snd('jump', {}); punch = .6; callout(t('p_air'), 'mint'); }
 function fxLand(n){ if(P.airT < .3) return; sparks(24, P.x, .1, P.z, 0, 3, P.v * .95, 13); part(RING, P.x, .06, P.z + 1, 0, 0, P.v, 2, .45, C_MINT, 1, 46); addTrauma(n ? .5 : .28); punch = .7; hitStop(n ? 28 : 15); snd('land', { n:n }); if(n) callout(t('p_land'), 'mint'); for(var i = 0; i < 10 * QL.fx; i++) part(SMOKE, P.x + fr(-1.5,1.5), .2, P.z, fr(-9,9), fr(.5,2), P.v * .9 + fr(-6,6), fr(.8,1.3), fr(.4,.7), [.16,.18,.2], .4, 5, 1); }
-function fxPad(){ snd('pad', {}); warp = Math.max(warp, .6); part(RING, P.x, .06, P.z, 0, 0, P.v, 1.5, .3, C_MINT, .9, 26); if(G.screen === 'play') popAt(t('p_pad'), 50 * mult(), 'razor', { x:P.x, y:1.5, z:P.z }); }
+function fxPad(){ snd('pad', {}); warp = Math.max(warp, .6); part(RING, P.x, .06, P.z, 0, 0, P.v, 1.5, .3, C_MINT, .9, 26); if(G.screen === 'play') popAt(t('p_pad'), 40 * mult(), 'razor', { x:P.x, y:1.5, z:P.z }); }
 function fxRepair(){ snd('check', {}); if(G.screen === 'play') callout(t('p_repair'), 'mint'); }
 function fxCheck(){ snd('check', {}); if(G.screen === 'play') callout('+500', 'mint'); }
 function fxComboEnd(){}
@@ -943,6 +1090,7 @@ function buildBatches(){
   B.hero = new Batch(heroMesh(), 1, { name:'hero' });
   B.sedan = new Batch(sedanMesh({}), 40, { name:'sedan' }); B.hatch = new Batch(sedanMesh({ hatch:1, h:.10, l:-.12 }), 40, { name:'hatch' }); B.taxi = new Batch(sedanMesh({ taxi:1 }), 24, { name:'taxi' });
   B.van = new Batch(vanMesh(), 24, { name:'van' }); B.truck = new Batch(truckMesh(), 16, { name:'truck' }); B.tanker = new Batch(tankerMesh(), 10, { name:'tanker' }); B.ramp = new Batch(rampMesh(), 8, { name:'rampTruck' });
+  B.boss = new Batch(bossMesh(), 2, { name:'boss' }); B.jramp = new Batch(jumpRampMesh(), 10, { name:'jumpRamp' });
   B.facade = new Batch(boxMesh(M('#ffffff', { t:1, k:K_FACADE, g:.6, r:.35 }), true), 340, { name:'facade' });
   B.block = new Batch(boxMesh(M('#ffffff', { t:1, g:.3, r:.05 })), 1200, { name:'block' });
   B.glow = new Batch(boxMesh(M('#ffffff', { t:1, e:1 })), 420, { name:'glow' });
@@ -1024,14 +1172,17 @@ function gather(rem){                    // rem: seconds since the last fixed st
   }
   /* --- traffic --- */
   for(i = 0; i < cars.length; i++){
-    c = cars[i]; z = c.z + (c.st ? c.vz : G.st.vt) * rem - pz; if(z < -14 || z > VIEW) continue;
+    c = cars[i]; z = c.z + (c.st ? c.vz : (c.onc ? c.vz : G.st.vt)) * rem - pz; if(z < -14 || z > VIEW) continue;
     var fl = 0; if(c.to !== null && c.blink > 0 && (c.blink * 3.2) % 1 < .55) fl = c.to > c.x ? 1 : -1;
     var burnt = c.st ? clamp(1 - c.age * .5, .35, 1) : 1, cy = c.st ? c.y : 0, piv = c.T.h * .45;
     if(c.st) pivotPut(B[c.type], c, z, piv, burnt); else B[c.type].putR(c.x, 0, z, c.ry, 0, 0, 1,1,1, c.col[0], c.col[1], c.col[2], fl);
     if(cy < 5 && QL.fx > .3) B.decal.put(c.x, .025, z, c.hw * 2.7, 1, c.hl * 2.35, 0,0,0, .82 * (1 - cy / 5));
     if(!c.st && z < 260) B.decal.put(c.x, .03, z - c.hl - 2.4, 3.4, 1, 6.4, .55,.03,.02, 0);
+    if(c.isBoss && !c.st && z < 360) for(var pi = 0; pi < c.hpMax; pi++){ var pa = pi < c.hp; B.glow.put(c.x + (pi - (c.hpMax - 1) / 2) * .86, c.T.h + 1.15, z, .72, .20, .05, pa ? 3.6 : .10, pa ? 1.9 : .12, pa ? .36 : .14, 1); }
   }
-  for(i = 0; i < pads.length; i++){ z = pads[i].z - pz; if(z > -8 && z < 300) B.decal.put(pads[i].x, .035, z, 3.2, 1, 7.5, pads[i].hit ? .3 : 1, 0, 0, 2); }
+  for(i = 0; i < pads.length; i++){ z = pads[i].z - pz; if(z > -8 && z < 300){ var pk = pads[i].hit ? .25 : 1, pth = themeAt(pads[i].z); B.decal.put(pads[i].x, .035, z, 3.5, 1, 8.2, pk, 0, 0, 2); B.glow.put(pads[i].x, .06, z, 2.6, .035, 6.2, pth.accB[0] * 3.2 * pk, pth.accB[1] * 3.2 * pk, pth.accB[2] * 3.2 * pk, 1); } }
+  for(i = 0; i < jramps.length; i++){ z = jramps[i].z - pz; if(z > -14 && z < 300 && !jramps[i].hit) B.jramp.put(jramps[i].x, 0, z, 1, 1, 1, 1, 1, 1, 0); }
+  for(i = 0; i < warns.length; i++){ z = warns[i].z - pz; if(z > -10 && z < 300) B.decal.put(warns[i].x, .038, z, 3.4, 1, 8.5, 1, 0, 0, 3); }
   /* --- hero --- */
   var hx = P.x + P.vx * rem;
   heroPut(hx, P.y); B.decal.put(hx, .026, 0, 2.7, 1, 5.3, 0,0,0, .88 * clamp(1 - P.y / 5, .15, 1));
@@ -1242,7 +1393,8 @@ var VS_SIGN = `in vec3 aPos; in vec4 iA; in vec4 iB; in vec4 iC; in vec4 iT; uni
 var FS_SIGN = `in vec2 vU; in vec3 vP; flat in float vI; uniform sampler2D uTex; uniform float uMir; out vec4 o; void main(){ vec3 c=texture(uTex,vU).rgb; c=c*c; float id=floor((vP.z+Z0)/3.)+floor(vP.x); float fl=vI<11.5&&h1(id*7.7)>.86?step(.18,h1(floor(TIME*11.)+id)):1.; float isD=clamp(kd.w-1.,0.,1.); c*=(vI>11.5?1.1:3.4*(1.-.62*isD))*fl; c+=vec3(.006)*lamp.rgb; o=vec4(fogm(c,vP),1.); }`;
 var VS_DECAL = `in vec3 aPos; in vec4 iA; in vec4 iB; in vec4 iC; in vec4 iT; out vec2 vU; flat out vec4 vT; out vec3 vP; void main(){ vec3 w=vec3(iA.w+aPos.x*iA.x,iB.w,iC.w+aPos.y*iC.z); vU=aPos.xy*2.; vT=iT; vP=w; w.xy+=bend(w.z); gl_Position=VP*vec4(w,1.); gl_Position.z-=.0006*gl_Position.w; }`;
 var FS_DECAL = `in vec2 vU; flat in vec4 vT; in vec3 vP; out vec4 o; void main(){ float fg=exp(-pow(length(vP-cam.xyz)*lamp.w,2.));
-  if(vT.w>1.5){ float y=vU.y*.5+.5; float ch=fract(y*3.+abs(vU.x)*.55-TIME*2.6); float m=smoothstep(.0,.08,ch)*smoothstep(.52,.44,ch)*smoothstep(1.,.93,abs(vU.x)); float e=smoothstep(.93,.96,max(abs(vU.x),0.))*step(max(abs(vU.x),abs(vU.y)),1.); vec3 c=aB.rgb*(m*3.2+e*2.4+.10)*vT.x; o=vec4(c*fg,(.55*vT.x+.2)*fg); }
+  if(vT.w>2.5){ float y=vU.y*.5+.5; float ch=fract(y*2.4-abs(vU.x)*.45+TIME*7.5); float m=smoothstep(.0,.10,ch)*smoothstep(.58,.46,ch)*smoothstep(1.,.9,abs(vU.x)); float bl=.25+.75*step(.4,fract(TIME*5.)); vec3 c=aA.rgb*(m*4.4+.10)*bl; o=vec4(c*fg,(.85*bl+.10)*fg); }
+  else if(vT.w>1.5){ float y=vU.y*.5+.5; float ch=fract(y*3.+abs(vU.x)*.55-TIME*2.6); float m=smoothstep(.0,.08,ch)*smoothstep(.52,.44,ch)*smoothstep(1.,.93,abs(vU.x)); float e=smoothstep(.93,.96,max(abs(vU.x),0.))*step(max(abs(vU.x),abs(vU.y)),1.); vec3 c=aB.rgb*(m*5.0+e*3.2+.12)*vT.x; o=vec4(c*fg,(.68*vT.x+.20)*fg); }
   else if(vT.w>0.){ vec2 q=max(abs(vU)-vec2(.42,.62),0.)/vec2(.58,.38); float k=1.-smoothstep(0.,1.,length(q)); o=vec4(0.,0.,0.,vT.w*k*k*fg); }
   else { float k=max(1.-dot(vU,vU),0.); o=vec4(vT.rgb*k*k*.40*fg,0.); } }`;
 var VS_PART = `in vec3 aPos; in vec4 iA; in vec4 iB; in vec4 iC; in vec4 iT; uniform float uMir; out vec2 vU; out vec4 vC; flat out float vK; out float vY; flat out vec2 vQ; out vec3 vP;
@@ -1275,13 +1427,16 @@ void main(){ vec2 d=vU-uCen; float asp=res.x/res.y; float r=length(d*vec2(asp,1.
    12. renderer: mirror pass -> HDR scene -> bloom -> composite
    ========================================================= */
 // px: pixel ratio cap, sc: resolution scale, refl: mirror scale (0 = off), far: metres of scenery, fx: particle amount
+// level 0 'soft' is for software GL only (no GPU, e.g. headless QC). Every GPU tier (1-6) renders at sc 1.0 and px >= 1.25:
+// frame defence lowers reflection, MSAA, bloom, draw distance and particles only — never the resolution
 var LEVELS = [
-  { name:'potato', px:1,   sc:.42, msaa:0, refl:0,   bloom:3, far:260, fx:.45, blur:0 },
-  { name:'low',    px:1,   sc:.60, msaa:0, refl:0,   bloom:4, far:320, fx:.6,  blur:0 },
-  { name:'mid',    px:1,   sc:.82, msaa:0, refl:.30, bloom:4, far:400, fx:.8,  blur:1 },
-  { name:'good',   px:1.25,sc:1,   msaa:2, refl:.40, bloom:5, far:480, fx:1,   blur:1 },
-  { name:'high',   px:1.5, sc:1,   msaa:4, refl:.50, bloom:5, far:500, fx:1,   blur:1 },
-  { name:'ultra',  px:2,   sc:1,   msaa:4, refl:.60, bloom:5, far:500, fx:1,   blur:1 }
+  { name:'soft',  px:1,    sc:.42, msaa:0, refl:0,   bloom:3, far:260, fx:.45, blur:0 },
+  { name:'lite',  px:1.25, sc:1, msaa:0, refl:0,   bloom:2, far:320, fx:.6,  blur:0 },
+  { name:'low',   px:1.25, sc:1, msaa:0, refl:0,   bloom:3, far:380, fx:.75, blur:0 },
+  { name:'mid',   px:1.25, sc:1, msaa:0, refl:.25, bloom:4, far:430, fx:.9,  blur:1 },
+  { name:'good',  px:1.25, sc:1, msaa:2, refl:.40, bloom:4, far:480, fx:1,   blur:1 },
+  { name:'high',  px:1.5,  sc:1, msaa:4, refl:.50, bloom:5, far:500, fx:1,   blur:1 },
+  { name:'ultra', px:2,    sc:1, msaa:4, refl:.60, bloom:5, far:500, fx:1,   blur:1 }
 ];
 var LV = 4, QL = LEVELS[LV], W = 1, H = 1, RW = 1, RH = 1, DPR = 1;
 var F = new Float32Array(92 * 4), ubo, PR = {}, road, fsVao, atlas, T = { scene:null, refl:null, bloom:[] };
@@ -1325,12 +1480,12 @@ function mixPal(a, b, k){ var o = {}, f = function(q){ return [lerp(a[q][0], b[q
   ['keyK','lampK','fog','wet','rain','cloud','sun'].forEach(function(q){ o[q] = lerp(a[q], b[q], k); }); return o; }
 THEMES.forEach(function(th){ ['top','hor','key','ambU','ambD','lamp','accA','accB'].forEach(function(q){ th[q] = lin(th[q]); }); var d = th.dir, l = Math.hypot(d[0], d[1], d[2]); th.dir = d.map(function(v){ return v / l; }); });
 function camera(rem, dt, now){
-  var port = H > W * 1.05, hx = P.x + P.vx * rem, sp = clamp((P.v - 40) / 90, 0, 1), sl = P.slam > 0 ? 1 : 0;
+  var port = H > W * 1.05, hx = P.x + P.vx * rem, sp = clamp((P.v - 40) / 90, 0, 1), sl = P.slam > 0 ? 1 : 0, hy = G.hyper && P.slam > 0 ? 1 : 0;
   camIntro = Math.min(1, camIntro + dt / .75); var ci = camIntro * camIntro * (3 - 2 * camIntro);
   camS.x = damp(camS.x, hx * .80, 9, dt); camS.roll = damp(camS.roll, REDUCED ? 0 : clamp(-P.vx * .0042 - curvAt(P.z + 20) * 14, -.09, .09), 5, dt);
-  camS.back = damp(camS.back, (port ? 9.4 : 7.0) + sl * .9 - (P.dead ? 1.5 : 0) + P.kick * 1.2, 5, dt);
+  camS.back = damp(camS.back, (port ? 9.4 : 7.0) + sl * .9 - hy * 1.6 - (P.dead ? 1.5 : 0) + P.kick * 1.2, 5, dt);
   camS.h = damp(camS.h, (port ? 4.6 : 2.95) + P.y * .55, 6, dt);
-  var fov = 58 + sp * 17 + sl * 7 + punch * (REDUCED ? 0 : -3) ; camS.fov = damp(camS.fov, fov, 6, dt);
+  var fov = 58 + sp * 17 + sl * 7 - hy * 7 + punch * (REDUCED ? 0 : -3) ; camS.fov = damp(camS.fov, fov, 6, dt);
   var asp = W / H, vf = Math.max(camS.fov, Math.atan(Math.tan((23 + sp * 4) * Math.PI / 180) / asp) * 360 / Math.PI); vf = Math.min(vf, 84);
   var back = lerp(4.6, camS.back, ci), hgt = lerp(1.15, camS.h, ci), side = lerp(2.4, 0, ci);
   if(G.screen === 'home'){ side = port ? 0 : -2.2; back = port ? 9 : 6.4; hgt = port ? 4 : 2.1; }
@@ -1394,7 +1549,7 @@ function render(rem, dt, now){
     gl.disable(gl.BLEND);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,RW,RH); gl.useProgram(PR.post.p); useTex(PR.post.u.uTex, T.scene.tex, 0); useTex(PR.post.u.uBloom, T.bloom.length ? T.bloom[0].tex : T.scene.tex, 1);
-  var sp = clamp((P.v - 55) / 70, 0, 1), blur = REDUCED || !QL.blur || G.screen === 'home' ? 0 : (sp * .016 + (P.slam > 0 ? .024 : 0) + warp * .035); gl.uniform4f(PR.post.u.uFx, blur, REDUCED ? 0 : chroma, flash, P.slam > 0 ? clamp(P.slam * 2, 0, 1) : 0); gl.uniform3fv(PR.post.u.uFlash, flashCol);
+  var sp = clamp((P.v - 55) / 70, 0, 1), hy = G.hyper && P.slam > 0 ? 1 : 0, blur = REDUCED || !QL.blur || G.screen === 'home' ? 0 : (sp * .016 + (P.slam > 0 ? .024 : 0) + hy * .012 + warp * .035); gl.uniform4f(PR.post.u.uFx, blur, REDUCED ? 0 : Math.max(chroma, hy * .55), flash, clamp((P.slam > 0 ? clamp(P.slam * 2, 0, 1) : 0) + hy * .5, 0, 1)); gl.uniform3fv(PR.post.u.uFlash, flashCol);
   var vb = project(P.x * .5, 1.2, 60) || [W/2, H/2]; gl.uniform2f(PR.post.u.uCen, clamp(vb[0] / W, .2, .8), clamp(1 - vb[1] / H, .3, .75)); tri3();
 }
 
@@ -1444,6 +1599,10 @@ function makeAudio(ac, dest){            // takes any context, so tools can rend
     else if(name === 'star'){ g = out(0, .5); tone(g, 'triangle', 660 * Math.pow(2, (o.n || 0) * 4 / 12), 0, t0, .003, .4, .34); tone(g, 'sine', 1320 * Math.pow(2, (o.n || 0) * 4 / 12), 0, t0, .003, .2, .5); }
     else if(name === 'ui'){ g = out(0, .1); tone(g, 'triangle', 620, 880, t0, .002, .22, .07); }
     else if(name === 'count'){ g = out(0, .3); tone(g, 'square', 440, 0, t0, .002, .1, .1); }
+    else if(name === 'hyper'){ g = out(0, .7); noise(g, 'highpass', 3800, 700, .5, t0, .012, .55, .40); tone(g, 'sawtooth', 140, 720, t0, .02, .30, .42); tone(g, 'sine', 110, 36, t0 + .04, .003, 1.0, .55); [0,7,12,19,24].forEach(function(s, k){ tone(g, 'square', 330 * Math.pow(2, s / 12), 0, t0 + k * .04, .003, .14, .26); tone(g, 'triangle', 660 * Math.pow(2, s / 12), 0, t0 + k * .04, .003, .20, .30); }); duckIt(t0, .4, .3); }
+    else if(name === 'bossHit'){ g = out(o.pan, .6); noise(g, 'highpass', 2800, 800, .6, t0, .001, .7, .06); noise(g, 'bandpass', 700, 220, .9, t0, .002, 1.15, .34); tone(g, 'square', 92, 38, t0, .002, 1.05, .40); tone(g, 'sine', 140, 30, t0, .003, 1.15, .50); [523, 811, 1287].forEach(function(f, k){ tone(g, 'square', f, f * .9, t0 + k * .005, .001, .07, .16); }); duckIt(t0, .45, .18); }
+    else if(name === 'bossDown'){ g = out(0, .95); tone(g, 'sine', 86, 22, t0, .004, 1.4, 1.15); tone(g, 'triangle', 58, 20, t0, .01, .9, .9); noise(g, 'lowpass', 3400, 80, .6, t0, .003, 1.35, 1.25); noise(g, 'highpass', 3600, 1200, .4, t0, .001, .55, .10); [0,4,7,12,16,19,24].forEach(function(s, k){ tone(g, 'triangle', 330 * Math.pow(2, s / 12), 0, t0 + .12 + k * .05, .003, .30, .36); }); for(i = 0; i < 6; i++) noise(g, 'bandpass', 600 + nr() * 2400, 0, 4, t0 + .18 + nr() * .5, .002, .22, .08); duckIt(t0, .2, .5); }
+    else if(name === 'oncWarn'){ g = out(o.pan || 0, .4); [0, .22, .44].forEach(function(d){ tone(g, 'square', 660, 620, t0 + d, .008, .20, .13); tone(g, 'sawtooth', 440, 430, t0 + d, .008, .12, .13); }); }
   };
   /* engine: two detuned saws, a sub and wind */
   var o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator(), elp = ac.createBiquadFilter(), eg = ac.createGain(), wn = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain();
@@ -1502,6 +1661,7 @@ function hudFrame(dt){
   var m = mult(); put('hMult', '\u00d7' + m); cls('hCombo', 'on', G.combo > 1); put('hCount', String(G.combo)); css('hTime', 'transform', 'scaleX(' + clamp(G.comboT / 3.4, 0, 1).toFixed(2) + ')'); cls('hCombo', 'max', m >= 8);
   for(var i = 0; i < 3; i++) cls('ar' + i, 'off', P.armor <= i);
   var f = P.slam > 0 ? P.slam / P.slamMax : P.charge; css('hFill', 'transform', 'scaleX(' + clamp(f, 0, 1).toFixed(3) + ')'); cls('hGauge', 'burn', P.slam > 0); cls('hGauge', 'ready', P.slam <= 0 && P.charge >= 1); cls('btnSlam', 'on', P.slam <= 0 && P.charge >= 1);
+  cls('hGauge', 'hyper', G.hyper && P.slam > 0); cls('hCombo', 'hyper', G.hyper && P.slam > 0);
   if(G.mode === 'stage'){ css('hProg', 'transform', 'scaleX(' + clamp(P.z / G.st.len, 0, 1).toFixed(3) + ')'); put('hGoal', G.smashed + ' / ' + G.st.smash); cls('hGoal', 'ok', G.smashed >= G.st.smash); }
   else { css('hProg', 'transform', 'scaleX(' + ((P.z % 1000) / 1000).toFixed(3) + ')'); put('hGoal', (P.z / 1000).toFixed(1) + ' km'); }
   // one hint at a time, only while it is still useful
@@ -1596,15 +1756,34 @@ window.addEventListener('resize', function(){ hudC = {}; });
 /* =========================================================
    15. main loop, adaptive quality, hooks
    ========================================================= */
-var lastT = 0, acc = 0, fps = { n:0, sum:0, avg:0, good:0, cap:LEVELS.length - 1, lock:false, hist:[] }, manual = false;
+var lastT = 0, acc = 0, fps = { n:0, sum:0, avg:0, good:0, hold:0, settle:0, min:1e9, max:0, fails:{}, start:4, lock:false }, manual = false;
 function tickSim(real){                  // real seconds -> fixed 120 Hz steps, so 60, 120 and 144 Hz screens play the same
+  if(G.slowT > 0){ G.slowT -= real; if(G.slowT <= 0){ G.slowT = 0; if(!P.dead) G.slowmo = 1; } }
   var d = real; if(G.freeze > 0){ var f = Math.min(G.freeze, d); G.freeze -= f; d -= f; }
   d *= G.slowmo; acc += d; var n = 0; while(acc >= STEP && n < 12){ step(STEP); acc -= STEP; n++; if(G.freeze > 0){ acc = Math.min(acc, STEP * .99); break; } } if(n >= 12) acc = 0; stepFx(d);
   trauma = Math.max(0, trauma - real * 1.9); flash = Math.max(0, flash - real * 2.6); punch = Math.max(0, punch - real * 3.6); warp = Math.max(0, warp - real * 1.8); chroma = Math.max(0, chroma - real * 3.4);
 }
+// frame guard: NEVER trades resolution. One window = 45 frames (~0.75s at 60fps).
+// Slow → drop one tier of reflection / MSAA / bloom / draw distance / particles, never below sc 1.0.
 function adapt(raw){
-  if(fps.lock || document.hidden) return; fps.n++; fps.sum += raw; if(fps.n < 45) return; var a = fps.sum / fps.n; fps.avg = a; fps.n = 0; fps.sum = 0;
-  if(a > 1 / 52 && LV > 0){ fps.cap = LV - 1; setLevel(LV - (a > 1 / 30 ? 2 : 1)); fps.good = 0; fps.n = -12; } else if(a < 1 / 57){ if(++fps.good >= 8 && LV < fps.cap){ setLevel(LV + 1); fps.good = 0; fps.n = -12; } } else fps.good = 0;
+  if(fps.lock || document.hidden) return;
+  if(G.frames < 12){ fps.n = 0; fps.sum = 0; return; }          // shader compile + first uploads are not a measurement
+  fps.n++; fps.sum += raw; if(raw < fps.min) fps.min = raw; if(raw > fps.max) fps.max = raw;
+  if(fps.n < 45) return;
+  var a = fps.sum / fps.n, mx = fps.max, mn = fps.min; fps.avg = a; fps.n = 0; fps.sum = 0; fps.min = 1e9; fps.max = 0;
+  if(fps.settle > 0){ fps.settle--; return; }                   // rebuilt targets hitch for a moment
+  // a steady ~30 Hz refresh (iOS Low Power Mode, battery saver) is the display's cap, not our load
+  if(a > .0275 && a < .037 && mx < .048 && mn > .024){ fps.good = 0; return; }
+  if(a > 1 / 50){
+    if(LV > 1){
+      var from = LV; fps.fails[from] = (fps.fails[from] || 0) + 1;
+      setLevel(Math.max(1, LV - (a > 1 / 28 ? 2 : 1)));
+      fps.good = 0; fps.hold = fps.fails[from] >= 2 ? 40 : 16; fps.settle = 2;
+    } else fps.good = 0;
+  } else if(a < 1 / 57){
+    if(fps.hold > 0){ fps.hold--; fps.good = 0; return; }
+    if(++fps.good >= 10 && LV < fps.start){ setLevel(LV + 1); fps.good = 0; fps.settle = 2; }   // 10 windows ≈ 7.5s stable → recover one tier
+  } else { fps.good = 0; if(fps.hold > 0) fps.hold--; }
 }
 function frame(now){
   requestAnimationFrame(frame); if(manual) return;
@@ -1618,7 +1797,8 @@ function boot(){
   $('logo').innerHTML = lettering('SLAMLANE', 1.55); $('logo').setAttribute('aria-label', 'Slamlane');
   if(!gl){ $('nogl').textContent = t('nogl'); $('nogl').style.display = 'grid'; paint(); return; }
   var info = gl.getExtension('WEBGL_debug_renderer_info'), rn = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''; G.gpu = rn;
-  var lv = /swiftshader|llvmpipe|software|basic render/i.test(rn) ? 0 : TOUCH ? 3 : 4; if(Q.level !== undefined){ lv = clamp(parseInt(Q.level, 10) || 0, 0, LEVELS.length - 1); fps.lock = true; }
+  var lv = /swiftshader|llvmpipe|software|basic render/i.test(rn) ? 0 : TOUCH ? 4 : 5; if(Q.level !== undefined){ lv = clamp(parseInt(Q.level, 10) || 0, 0, LEVELS.length - 1); fps.lock = true; }
+  fps.start = lv;
   LV = lv; QL = LEVELS[lv]; initRender(); resize(true); if(Q.fps) $('dbg').style.display = 'block';
   cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); manual = true; }); cv.addEventListener('webglcontextrestored', function(){ location.reload(); });
   var fresh = runs === 0 && best === 0 && progress.unlocked === 1 && !progress.stars[1];
@@ -1626,11 +1806,16 @@ function boot(){
   paint(); G.readyAt = performance.now(); requestAnimationFrame(frame);
 }
 window.__SL = window.__game = {
-  version:1, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z) }; },
-  get perf(){ return { level:LEVELS[LV].name, w:RW, h:RH, draws:STAT.draws, tris:Math.round(STAT.tris), frames:G.frames, gpu:G.gpu, hdr:HDR, refl:!!T.refl }; },
-  get progress(){ return JSON.parse(JSON.stringify(progress)); }, stages:STAGES.map(function(s, i){ return { n:i + 1, theme:THEMES[s.th].id, len:s.len, speed:s.v, smash:s.smash }; }), get traffic(){ return cars.map(function(c){ return { type:c.type, x:+c.x.toFixed(2), dz:+(c.z - P.z).toFixed(1), wreck:!!c.st }; }); },
+  version:2, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z),
+    hyper:!!G.hyper, slamStreak:G.slamStreak, hypers:G.hypers, jumps:G.jumps, bossHp:G.boss ? G.boss.hp : 0, bossMax:G.boss ? G.boss.hpMax : 0, bossDz:G.boss ? +(G.boss.z - P.z).toFixed(1) : 0, bossKills:G.bossKills, bossCount:G.bossCount, onc:cars.filter(function(c){ return c.onc && !c.st; }).length, oncSpawned:G.oncSpawned, ramps:jramps.filter(function(j){ return !j.hit; }).length, pads:pads.filter(function(p){ return !p.hit; }).length, slow:+G.slowmo.toFixed(2) }; },
+  get perf(){ return { level:LEVELS[LV].name, w:RW, h:RH, draws:STAT.draws, tris:Math.round(STAT.tris), frames:G.frames, gpu:G.gpu, hdr:HDR, refl:!!T.refl, sc:QL.sc, px:QL.px, msaa:QL.msaa, bloom:QL.bloom, far:QL.far, dpr:+DPR.toFixed(2) }; },
+  get quality(){ return { level:LEVELS[LV].name, lv:LV, start:fps.start, sc:QL.sc, px:QL.px, msaa:QL.msaa, refl:QL.refl, bloom:QL.bloom, far:QL.far, fx:QL.fx, w:RW, h:RH, dpr:+DPR.toFixed(2), good:fps.good, hold:fps.hold, avg:+(fps.avg * 1000).toFixed(1), lock:fps.lock }; },
+  get progress(){ return JSON.parse(JSON.stringify(progress)); }, stages:STAGES.map(function(s, i){ return { n:i + 1, theme:THEMES[s.th].id, len:s.len, speed:s.v, smash:s.smash, boss:BOSSES[i] ? BOSSES[i].hp : 0 }; }), get traffic(){ return cars.map(function(c){ return { type:c.type, x:+c.x.toFixed(2), dz:+(c.z - P.z).toFixed(1), wreck:!!c.st, onc:!!c.onc, isBoss:!!c.isBoss, hp:c.hp || 0 }; }); },
   start:function(n, seed){ start('stage', clamp(n || progress.unlocked, 1, TOTAL), { seed:seed }); }, endless:function(seed){ start('endless', 0, { seed:seed }); }, home:function(){ goHome(); }, pause:pause, slam:trySlam, autoPlay:function(on){ G.bot = on !== false; ctl.drag = null; if(!G.bot) ctl.steer = 0; }, charge:function(){ P.charge = 1; },
   forceClear:function(){ if(G.screen === 'play') P.z = G.st.len; }, forceOver:function(){ if(G.screen === 'play'){ P.armor = 1; P.inv = 0; P.slam = 0; crash(addCar('sedan', P.x, 4)); } }, steer:function(v){ ctl.steer = clamp(v, -1, 1); }, level:function(n){ fps.lock = true; setLevel(n); }, unlock:function(n){ progress.unlocked = clamp(n, 1, TOTAL); paint(); },
+  // QC hooks: feed synthetic frame times to the frame guard; read scheduled road objects
+  adapt:function(raw){ adapt(raw); return this.quality; }, resetAdapt:function(){ fps.n = 0; fps.sum = 0; fps.good = 0; fps.hold = 0; fps.settle = 0; fps.fails = {}; fps.min = 1e9; fps.max = 0; fps.lock = false; fps.start = LV; },
+  get objects(){ return { jramps:jramps.map(function(j){ return { x:j.x, z:j.z, hit:!!j.hit }; }), warns:warns.map(function(w){ return { x:w.x, z:w.z }; }), pads:pads.slice(0, 9).map(function(p){ return { x:p.x, z:p.z, hit:!!p.hit }; }), bossAt:G.bossAt === Infinity ? -1 : G.bossAt, bossLane:G.bossLane, bossGap:G.bossGap, oncAt:G.oncAt }; },
   // deterministic clock for tools: runs the same code path as the live loop
   manual:function(on){ manual = on !== false; lastT = 0; }, advance:function(ms, draw){ for(var i = 0, n = Math.round(ms / (1000 / 60)); i < n; i++){ G.clock = (G.clock || 0) + 1000 / 60; if(!G.paused) tickSim(1 / 60); if(draw === 'all' || (draw !== false && draw !== 'none' && i === n - 1)){ render(acc, 1 / 60, G.clock); hudFrame(1 / 60); } else { computeBend(P.z); camera(acc, 1 / 60, G.clock); } } return this.state; }, makeAudio:makeAudio
 };
