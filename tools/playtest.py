@@ -2040,6 +2040,29 @@ def play_slamlane(page, tag):
             q4.get("level"), q4.get("sc"), q4.get("px"), q4.get("msaa"), q4.get("refl"), q4.get("bloom")))
     else:
         note("major", "Slamlane", "v2 quality", "a GPU quality tier is not rendering at full resolution", str(q4)[:160])
+    # v3: player quality choice (auto / high / lite) is stored, locked per tier and never lets DPR pass 2
+    v3 = js(page, "({v:w.__SL.version, ext:'slamExt' in w.__SL.state, lead:'oncLead' in w.__SL.state, set:typeof w.__SL.setQuality, modes:w.__SL.qualityModes, mode:w.__SL.quality.mode})")
+    out["v3_hooks"] = v3
+    if v3 and v3.get("v", 0) >= 3 and v3.get("ext") and v3.get("lead") and v3.get("set") == "function" \
+            and v3.get("modes") == ["auto", "high", "lite"] and v3.get("mode") == "auto":
+        note("ok", "Slamlane", "v3 hooks", "version %s, quality modes %s (mode %s), slamExt/oncLead exposed" % (
+            v3.get("v"), ",".join(v3.get("modes") or []), v3.get("mode")))
+    else:
+        note("major", "Slamlane", "v3 hooks", "v3 state hooks are missing", str(v3))
+    qs = {}
+    for qn in ("high", "lite", "auto"):
+        qs[qn] = js(page, "(w.__SL.setQuality('%s'), w.__SL.quality)" % qn)
+    out["v3_quality"] = qs
+    hi, li, au = qs["high"], qs["lite"], qs["auto"]
+    if hi.get("level") == "high" and hi.get("px", 0) >= 1.25 and hi.get("sc") == 1 and hi.get("dpr", 9) <= 2 \
+            and hi.get("lock") and hi.get("mode") == "high" \
+            and li.get("level") == "lite" and li.get("lv") == 1 and li.get("lock") and li.get("mode") == "lite" \
+            and au.get("mode") == "auto" and au.get("lock") is False and au.get("lv") == au.get("start"):
+        note("ok", "Slamlane", "v3 quality", "High -> tier %s (px %s, dpr %s, locked); Lite -> tier %s; Auto -> frame guard on (start %s)" % (
+            hi.get("level"), hi.get("px"), hi.get("dpr"), li.get("level"), au.get("lv")))
+    else:
+        note("major", "Slamlane", "v3 quality", "the quality choice does not behave as asked", str(qs)[:240])
+    out["quality_choice_key"] = page.evaluate("localStorage.getItem('sl.quality')")
     js(page, "(w.__SL.resetAdapt(), w.__SL.level(0), 1)")
     close_game(page)
     return out

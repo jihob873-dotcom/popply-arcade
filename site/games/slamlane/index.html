@@ -70,6 +70,10 @@
   .acts{ display:flex; gap:10px; margin-top:24px; } .go{ flex:1.5; min-height:68px; background:var(--sun); color:#14100a; text-align:left; padding:10px 22px; clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%); transition:filter .15s; } .go b{ display:block; font-size:23px; font-weight:900; line-height:1.15; } .go span{ font-size:13px; font-weight:700; } .go.alt{ flex:1; background:rgba(255,255,255,.16); color:var(--ink); } .go:hover{ filter:brightness(1.1); } .go:active{ filter:brightness(.92); }
   #levels{ display:grid; grid-template-columns:repeat(6,1fr); gap:7px; margin-top:22px; } .lv{ height:54px; background:rgba(255,255,255,.09); font-weight:800; font-size:17px; border-bottom:3px solid var(--c); } .lv.th0{ --c:#2ee6c0; } .lv.th1{ --c:#58b7ff; } .lv.th2{ --c:#ff9a4a; } .lv.th3{ --c:#ff7f6b; } .lv:hover:not(.lock){ background:rgba(255,255,255,.2); } .lv.cur{ background:var(--ink); color:#10151b; } .lv.lock{ color:#7f8b94; border-bottom-color:rgba(255,255,255,.12); cursor:default; } .lv span{ display:flex; gap:3px; justify-content:center; height:6px; margin-top:4px; } .lv u{ width:8px; height:5px; background:rgba(140,150,160,.45); transform:skewX(-14deg); } .lv u.on{ background:var(--sun); } .lv.cur u.on{ background:#e08a00; }
   .how{ display:flex; gap:22px; margin-top:22px; } .how div{ font-size:13px; color:var(--ink2); line-height:1.4; } .how b{ display:block; color:var(--ink); font-size:14px; } .rec{ display:flex; gap:20px; margin-top:18px; font-size:14px; color:var(--ink2); } .rec b{ color:var(--ink); font-variant-numeric:tabular-nums; margin-left:5px; }
+  .qrow{ display:flex; align-items:center; gap:10px; margin-top:14px; font-size:13px; color:var(--ink2); } .qrow .qlbl{ font-weight:700; letter-spacing:.02em; }
+  .qsel{ display:inline-flex; gap:2px; padding:2px; background:rgba(5,9,15,.62); border:1px solid rgba(255,255,255,.18); }
+  .qsel button{ min-height:36px; padding:0 12px; font-size:13px; font-weight:800; color:var(--ink2); letter-spacing:.01em; } .qsel button:hover{ color:var(--ink); background:rgba(255,255,255,.10); } .qsel button.on{ background:var(--sun); color:#14100a; }
+  #pause .qrow{ justify-content:center; margin-top:16px; } #pause .qsel button{ min-height:40px; padding:0 14px; }
   .corner{ position:absolute; right:calc(env(safe-area-inset-right) + 14px); top:calc(env(safe-area-inset-top) + 12px); } .txt{ min-height:44px; padding:0 14px; font-weight:700; font-size:14px; background:rgba(5,9,15,.6); }
   #over,#clear,#pause{ align-items:center; justify-content:center; cursor:pointer; background:rgba(5,8,13,.52); } #pause{ cursor:default; }
   .pan{ width:min(460px,calc(100vw - 32px)); background:var(--panel); padding:28px 30px 22px; } .pan h2{ color:var(--ink); } .pan h2 svg{ display:block; height:44px; max-width:100%; margin-left:-6px; } .pan h2 .ko{ font-size:42px; font-weight:900; font-style:italic; letter-spacing:-.04em; line-height:1.05; } #over h2{ color:#ff6a55; } #clear h2{ color:var(--mint); }
@@ -85,6 +89,7 @@
     .pan{ padding:24px 22px 18px; } .pan h2 svg{ height:36px; } }
   @media(max-height:560px) and (min-width:641px){ #home{ padding-left:36px; } #home .in{ width:min(400px,52vw); } #logo svg{ width:78%; } .tag{ font-size:14px; margin-top:6px; } .acts{ margin-top:12px; } .go{ min-height:54px; padding:6px 20px; } .go b{ font-size:19px; } #levels{ margin-top:12px; gap:5px; } .lv{ height:42px; font-size:14px; } .how{ margin-top:10px; } .rec{ margin-top:9px; } .pan{ padding:18px 24px 14px; } .pan h2 svg{ height:32px; } .score b{ font-size:38px; } .score,dl,#clStars,.tap{ margin-top:10px; } .st{ width:38px; height:38px; } .hb{ bottom:14px; } #hint{ top:64px; font-size:15px; padding:6px 12px; } #hCombo{ top:78px; } }
   @media(max-width:360px){ .how div{ font-size:12px; } .go b{ font-size:20px; } }
+  @media(max-width:640px){ .qrow{ margin-top:12px; } .qsel button{ min-height:34px; padding:0 10px; font-size:12px; } }
   @media(prefers-reduced-motion:reduce){ *{ transition:none !important; } }
 </style>
 <!-- POPPLY_ANALYTICS -->
@@ -124,11 +129,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="mid"><div class="acts"><button class="go" data-act="play"><b data-t="play"></b><span id="playSub"></span></button><button class="go alt" data-act="night"><b data-t="endless"></b><span id="nightSub"></span></button></div>
     <div id="levels"></div>
     <div class="how"><div><b data-t="how1"></b><span id="how1"></span></div><div><b data-t="how2"></b><span data-t="how2d"></span></div><div><b data-t="how3"></b><span id="how3"></span></div></div>
-    <div class="rec"><span><span data-t="best"></span><b id="homeBest"></b></span><span><span data-t="stars"></span><b id="homeStars"></b></span></div></div>
+    <div class="rec"><span><span data-t="best"></span><b id="homeBest"></b></span><span><span data-t="stars"></span><b id="homeStars"></b></span></div>
+    <div class="qrow"><span class="qlbl" data-t="quality"></span><div class="qsel" role="group" id="homeQuality"><button type="button" data-act="quality" data-q="auto" data-t="qAuto" aria-pressed="false"></button><button type="button" data-act="quality" data-q="high" data-t="qHigh" aria-pressed="false"></button><button type="button" data-act="quality" data-q="lite" data-t="qLite" aria-pressed="false"></button></div></div></div>
   </div><div class="corner"><button class="txt" data-act="lang" data-t="lang"></button></div></section>
   <section class="scr" id="over"><div class="pan"><h2 id="ovTitle"></h2><p class="why" id="ovWhy"></p><div class="track"><i id="ovBar"></i></div><div class="score"><b id="ovScore"></b><span id="ovNew"></span></div><dl id="ovRows"></dl><p class="tap" data-t="retry"></p><div class="row"><button class="sm" data-act="home" data-t="home"></button></div></div></section>
   <section class="scr" id="clear"><div class="pan"><h2 id="clTitle"></h2><p class="why" id="clName"></p><ul id="clStars"></ul><div class="score"><b id="clScore"></b><span id="clNew"></span></div><p class="tap" id="clTap"></p><div class="row"><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button></div></div></section>
-  <section class="scr" id="pause"><div class="pan"><h2 class="why" data-t="paused" style="font-size:30px;font-weight:900"></h2><div class="row"><button class="sm pri" data-act="resume" data-t="resume"></button><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button></div></div></section>
+  <section class="scr" id="pause"><div class="pan"><h2 class="why" data-t="paused" style="font-size:30px;font-weight:900"></h2><div class="row"><button class="sm pri" data-act="resume" data-t="resume"></button><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button></div><div class="qrow"><span class="qlbl" data-t="quality"></span><div class="qsel" role="group" id="pauseQuality"><button type="button" data-act="quality" data-q="auto" data-t="qAuto" aria-pressed="false"></button><button type="button" data-act="quality" data-q="high" data-t="qHigh" aria-pressed="false"></button><button type="button" data-act="quality" data-q="lite" data-t="qLite" aria-pressed="false"></button></div></div></div></section>
   <div id="nogl" role="alert"></div><div id="dbg"></div>
 </div>
 <script>
@@ -146,7 +152,8 @@ var TAU = Math.PI * 2;
 var Q = {};
 location.search.replace(/^\?/, '').split('&').forEach(function(p){ if(p){ var a = p.split('='); Q[a[0]] = a[1] === undefined ? '1' : decodeURIComponent(a[1]); } });
 
-var KEY = { best:'sl.best', mute:'sl.mute', lang:'sl.lang', progress:'sl.progress', runs:'sl.runs' };
+var KEY = { best:'sl.best', mute:'sl.mute', lang:'sl.lang', progress:'sl.progress', runs:'sl.runs', quality:'sl.quality' };
+var QMODES = ['auto', 'high', 'lite'], QUALITY = lsGet(KEY.quality, 'auto'); if(QMODES.indexOf(QUALITY) < 0) QUALITY = 'auto';
 function lsGet(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
 
@@ -186,7 +193,7 @@ var STR = {
     clear:'Stage clear', all:'Every road is yours', s1:'Finish', s2:'No crash', s3:'Smash {n}', newBest:'New best', slam:'SLAM', ready:'READY',
     p_graze:'CLOSE', p_perfect:'RAZOR', p_chain:'CHAIN', p_tanker:'KABOOM', p_drift:'DRIFT', p_land:'TOUCHDOWN', p_air:'AIRBORNE', p_hit:'HIT', p_repair:'ARMOR +1', p_pad:'BOOST',
     p_boss:'ARMORED TRUCK!', p_bossdown:'BOSS DOWN!', p_hyper:'HYPER SLAM!', p_onc:'ONCOMING!', p_armor:'ARMOR {n}', p_ramp:'BIG AIR!',
-    armor:'Armor', mute:'Mute sound', unmute:'Turn sound on', pause:'Pause', lang:'\ud55c\uad6d\uc5b4', nogl:'This game needs WebGL 2. Please update your browser or try another device.', locked:'Locked', section:'District' },
+    armor:'Armor', quality:'Graphics', qAuto:'Auto', qHigh:'High', qLite:'Lite', mute:'Mute sound', unmute:'Turn sound on', pause:'Pause', lang:'\ud55c\uad6d\uc5b4', nogl:'This game needs WebGL 2. Please update your browser or try another device.', locked:'Locked', section:'District' },
   ko:{ tag:'\uc544\uc2ac\uc544\uc2ac\ud558\uac8c \uc2a4\uccd0 \uac8c\uc774\uc9c0\ub97c \ucc44\uc6b0\uace0, \uadf8\ub300\ub85c \ub4e4\uc774\ubc1b\uc544 \ub6ab\uc73c\uc138\uc694.', play:'\uc2dc\uc791', stage:'\uc2a4\ud14c\uc774\uc9c0', endless:'\ub098\uc774\ud2b8 \ub7f0', endlessSub:'\ubb34\ud55c \ubaa8\ub4dc',
     best:'\ucd5c\uace0', stars:'\ubcc4', steerK:'<b>&larr; &rarr;</b> \ubc29\ud5a5', steerT:'<b>\uc88c\uc6b0\ub85c \ub04c\uc5b4</b> \uc870\uc885', graze:'\uac00\uae4c\uc774 \uc2a4\uce58\uba74 \ucda9\uc804', slamK:'<b>SPACE</b> \uc2ac\ub7a8', slamT:'<b>\ud0ed</b>\ud558\uba74 \uc2ac\ub7a8',
     how1:'\uc870\uc885', how1k:'\u2190 \u2192 \ub610\ub294 A D', how1t:'\uc88c\uc6b0\ub85c \ub04c\uae30', how2:'\uc2a4\uce58\uae30', how2d:'\uac00\uae4c\uc774 \uc9c0\ub098\uac00\uba74 \ucda9\uc804', how3:'\uc2ac\ub7a8', how3k:'Space \ub610\ub294 \u2191', how3t:'\uc544\ubb34 \uacf3\uc774\ub098 \ud0ed',
@@ -195,7 +202,7 @@ var STR = {
     clear:'\uc2a4\ud14c\uc774\uc9c0 \ud074\ub9ac\uc5b4', all:'\ubaa8\ub4e0 \ub3c4\ub85c\ub97c \ub2ec\ub838\uc2b5\ub2c8\ub2e4', s1:'\uc644\uc8fc', s2:'\ubb34\ucda9\ub3cc', s3:'{n}\ub300 \ud30c\uad34', newBest:'\ucd5c\uace0 \uae30\ub85d', slam:'\uc2ac\ub7a8', ready:'\uc900\ube44',
     p_graze:'\uc2a4\uce68', p_perfect:'\ucd08\uadfc\uc811', p_chain:'\uc5f0\uc1c4', p_tanker:'\ub300\ud3ed\ubc1c', p_drift:'\ub4dc\ub9ac\ud504\ud2b8', p_land:'\ucc29\uc9c0 \ucda9\uaca9', p_air:'\uc810\ud504', p_hit:'\ucda9\ub3cc', p_repair:'\uc7a5\uac11 +1', p_pad:'\uac00\uc18d',
     p_boss:'\uc7a5\uac11 \ud2b8\ub7ed!', p_bossdown:'\ubcf4\uc2a4 \uaca9\ud30c!', p_hyper:'\ud558\uc774\ud37c \uc2ac\ub7a8!', p_onc:'\uc5ed\uc8fc\ud589!', p_armor:'\uc7a5\uac11 {n}', p_ramp:'\ub300\uc810\ud504!',
-    armor:'\uc7a5\uac11', mute:'\uc18c\ub9ac \ub044\uae30', unmute:'\uc18c\ub9ac \ucf1c\uae30', pause:'\uc77c\uc2dc\uc815\uc9c0', lang:'English', nogl:'WebGL 2\uac00 \ud544\uc694\ud55c \uac8c\uc784\uc785\ub2c8\ub2e4. \ube0c\ub77c\uc6b0\uc800\ub97c \uc5c5\ub370\uc774\ud2b8\ud558\uac70\ub098 \ub2e4\ub978 \uae30\uae30\uc5d0\uc11c \uc5f4\uc5b4 \uc8fc\uc138\uc694.', locked:'\uc7a0\uae40', section:'\uad6c\uc5ed' }
+    armor:'\uc7a5\uac11', quality:'\uadf8\ub798\ud53d', qAuto:'\uc790\ub3d9', qHigh:'\uace0\ud654\uc9c8', qLite:'\ub77c\uc774\ud2b8', mute:'\uc18c\ub9ac \ub044\uae30', unmute:'\uc18c\ub9ac \ucf1c\uae30', pause:'\uc77c\uc2dc\uc815\uc9c0', lang:'English', nogl:'WebGL 2\uac00 \ud544\uc694\ud55c \uac8c\uc784\uc785\ub2c8\ub2e4. \ube0c\ub77c\uc6b0\uc800\ub97c \uc5c5\ub370\uc774\ud2b8\ud558\uac70\ub098 \ub2e4\ub978 \uae30\uae30\uc5d0\uc11c \uc5f4\uc5b4 \uc8fc\uc138\uc694.', locked:'\uc7a0\uae40', section:'\uad6c\uc5ed' }
 };
 var LANG = lsGet(KEY.lang, '');
 if(!STR[LANG]) LANG = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';
@@ -658,7 +665,7 @@ var CARCOL = ['#c9d1d6','#8d979e','#2c3640','#14532d','#9c2f2a','#1f4f7a','#d8d2
 
 var G = { screen:'home', paused:false, mode:'stage', stage:1, st:STAGES[0], score:0, combo:0, maxCombo:0, comboT:0, smashed:0, grazes:0, crashes:0, time:0, seed:SEED,
   over:null, newBest:false, stars:0, bot:false, endT:0, slowmo:1, freeze:0, hitStops:0, firstInput:0, checks:0, bootAt:performance.now(), frames:0,
-  hyper:false, slamStreak:0, lastSlamEnd:-9, slowT:0, boss:null, bossSpawned:false, bossAt:0, bossHp:0, bossCount:0, bossKills:0, hypers:0, jumps:0, oncAt:0, oncNext:0, oncSpawned:0 };
+  hyper:false, slamStreak:0, lastSlamEnd:-9, slowT:0, boss:null, bossSpawned:false, bossAt:0, bossHp:0, bossCount:0, bossKills:0, hypers:0, jumps:0, oncAt:0, oncNext:0, oncSpawned:0, slamExt:0, hyperLock:0 };
 var P = {};
 var cars = [], queue = [], pads = [], jramps = [], warns = [], R = rng(1), frontZ = 0, lastOpen = 1, curveSeed = 1;
 var ctl = { steer:0, drag:null, drift:false };
@@ -687,7 +694,7 @@ function resetRun(){
   P = { x:0, vx:0, y:0, vy:0, z:0, v:G.st.v * .9, yaw:0, roll:0, pitch:0, slam:0, slamMax:3.2, charge:0, armor:3, inv:0, driftT:0, drift:0, hold:0, dead:false, tx:0, ty:0, tz:0, pad:0, air:false, airT:0, kick:0, squash:0 };
   cars.length = 0; queue.length = 0; pads.length = 0; jramps.length = 0; warns.length = 0; frontZ = 60; lastOpen = 1;
   G.score = 0; G.combo = 0; G.maxCombo = 0; G.comboT = 0; G.smashed = 0; G.grazes = 0; G.crashes = 0; G.time = 0; G.over = null; G.newBest = false; G.stars = 0; G.endT = 0; G.slowmo = 1; G.freeze = 0; G.checks = 0;
-  G.hyper = false; G.slamStreak = 0; G.lastSlamEnd = -9; G.slowT = 0; G.boss = null; G.bossSpawned = false; G.bossKills = 0; G.hypers = 0; G.jumps = 0; G.oncSpawned = 0; G.oncNext = 0;
+  G.hyper = false; G.slamStreak = 0; G.lastSlamEnd = -9; G.slamExt = 0; G.hyperLock = 0; G.slowT = 0; G.boss = null; G.bossSpawned = false; G.bossKills = 0; G.hypers = 0; G.jumps = 0; G.oncSpawned = 0; G.oncNext = 0;
   fxReset();
 }
 function beginRun(mode, n, opt){
@@ -755,7 +762,7 @@ function spawnBossRow(rel){
 }
 // an oncoming car: lane warning marks go down first, then it comes at the player head-on
 function spawnOncoming(){
-  var l = Math.floor(R() * 4), x = LANES[l], dist = (P.v + 32) * 2.1, c = addCar(R() < .55 ? 'sedan' : 'hatch', x, dist);
+  var l = Math.floor(R() * 4), x = LANES[l], vrel = P.v + G.st.vt + 30, dist = Math.max((P.v + 32) * 2.1, vrel * 1.55), c = addCar(R() < .55 ? 'sedan' : 'hatch', x, dist);
   c.onc = 1; c.vz = -(G.st.vt + 30); c.ry = Math.PI; c.z = P.z + dist;
   // traffic between the player and the wrong-way car gets out of its lane first
   for(var i = 0; i < cars.length; i++){ var o = cars[i]; if(o === c || o.st || o.isBoss || o.onc) continue; if(Math.abs(o.x - x) < 2.6 && o.z > P.z + 8 && o.z < c.z + 20){
@@ -768,6 +775,7 @@ function spawnOncoming(){
   if(G.screen === 'play'){ callout(t('p_onc'), 'bad'); snd('oncWarn', { pan:clamp(x / 7, -1, 1) }); setFlash(.10, [1, .32, .18]); addTrauma(.10); }
   return c;
 }
+function oncLead(){ var m = 1e9; for(var i = 0; i < cars.length; i++){ var c = cars[i]; if(c.onc && !c.st && c.z > P.z){ var t = (c.z - P.z) / Math.max(1, P.v - c.vz); if(t < m) m = t; } } return m === 1e9 ? 0 : +m.toFixed(2); }
 
 /* =========================================================
    8. rules
@@ -780,11 +788,20 @@ function trySlam(){
   if(P.dead || P.slam > 0 || P.charge < 1 || (G.screen !== 'play' && !G.attract)) return false;
   // a slam started within 4.5s of the last one ending builds a streak; the second in a row is a HYPER SLAM
   G.slamStreak = (G.time - G.lastSlamEnd <= 4.5) ? G.slamStreak + 1 : 1;
-  G.hyper = G.screen === 'play' && G.slamStreak >= 2;
+  G.hyper = G.screen === 'play' && G.slamStreak >= 2 && G.time >= G.hyperLock;
   if(G.hyper) G.hypers++;
-  P.charge = 0; P.slam = P.slamMax = 3.3 + (G.hyper ? .4 : 0); P.kick = 1; fxSlam(); return true;
+  P.charge = 0; G.slamExt = 0; P.slam = P.slamMax = 3.3 + (G.hyper ? .4 : 0); P.kick = 1; fxSlam(); return true;
 }
 function gain(k){ if(P.slam > 0 || P.dead) return; var was = P.charge; P.charge = Math.min(1, P.charge + k); if(P.charge >= 1 && was < 1) fxReady(); }
+var SLAM_EXT = .20, SLAM_CAP = 4.6, HYPER_CAP = 5.0, HYPER_EXT = 1.3;
+// a regular slam still extends by 0.20 s per smash (cap 4.6 s). A HYPER SLAM has one fixed extension budget (1.3 s):
+// its total length can never pass the strict 5.0 s cap, so chained hits cannot hold a fever topped up forever
+function extSlam(add){
+  if(P.slam <= 0 || P.dead) return 0;
+  if(!G.hyper){ var b = P.slam; P.slam = Math.min(SLAM_CAP, P.slam + add); return P.slam - b; }
+  var room = HYPER_EXT - G.slamExt; if(room <= 0 || P.slam >= HYPER_CAP) return 0;
+  var a = Math.min(add, room, HYPER_CAP - P.slam); G.slamExt += a; P.slam += a; return a;
+}
 function smash(c, how, dirx){
   if(c.st) return;
   if(c.isBoss){ if(G.screen === 'play' && c.hitCd <= 0) hitBoss(c, dirx || 0); return; }
@@ -794,7 +811,7 @@ function smash(c, how, dirx){
   else if(how === 'blast'){ c.vz = G.st.vt + 22 + R() * 40; c.vx = s * (9 + R() * 14) * heavy; c.vy = (10 + R() * 8) * heavy; }
   else { c.vz = lerp(v, G.st.vt, .35); c.vx = s * (5 + R() * 9) * heavy; c.vy = (5 + R() * 6) * heavy; }
   c.ax = (R() - .5) * 11 * heavy; c.ay = (R() - .5) * 9 * heavy; c.az = -s * (2 + R() * 9) * heavy; c.burn = c.type === 'tanker' ? 2 : R() < .7 ? 1.4 : .5;
-  if(G.screen === 'play'){ G.smashed++; bump(1); var chain = how !== 'ram' && how !== 'crash', pts = (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult() * (G.hyper && how === 'ram' ? 2 : 1); addScore(pts); if(P.slam > 0) P.slam = Math.min(G.hyper ? 5 : 4.6, P.slam + .20);
+  if(G.screen === 'play'){ G.smashed++; bump(1); var chain = how !== 'ram' && how !== 'crash', pts = (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult() * (G.hyper && how === 'ram' ? 2 : 1); addScore(pts); if(P.slam > 0) extSlam(SLAM_EXT);
     fxSmash(c, how, chain, pts); }
   else fxSmash(c, how, false);
   if(c.type === 'tanker') queue.push({ t:.03, z:c.z, x:c.x, r:27, c:c });
@@ -816,17 +833,19 @@ function slowPunch(dur, k){ if(REDUCED) return; G.slowmo = Math.min(G.slowmo, k)
 // one armour plate per slam hit: the truck is knocked ahead by a fixed 0.95s of closure, so the next hit lands at a readable pace
 function hitBoss(c, dx){
   if(c.hitCd > 0 || P.dead || c.st) return;
-  c.hp--; c.warned = 1;
-  hitStop(28); addTrauma(.55); setFlash(.16, [1, .58, .28]); punch = 1; chroma = 1; vib(45);
-  sparks(44, c.x, 2.4, c.z - 2.4, dx * 6, 4, P.v * .98, 17); debris(9, c, P.v);
-  part(RING, c.x, .10, c.z, 0, 0, P.v, 2.4, .5, C_HOT, .95, 44); light(c.x, 2.6, c.z, 26, [9, 3.6, 1], .30, P.v);
+  var first = !c.warned; c.hp--; c.warned = 1;
+  hitStop(28); addTrauma(.55); setFlash(.14, [1, .70, .42]); punch = 1; chroma = 1; vib(45);
+  // short plate-break beat: white sparks + a tight ring, so every armour hit reads without washing the scene
+  sparks(44, c.x, 2.4, c.z - 2.4, dx * 6, 4, P.v * .98, 17); sparks(20, c.x, 2.2, c.z - 2.0, dx * 5, 5, P.v * 1.02, 14, C_WHITE); debris(9, c, P.v);
+  part(RING, c.x, .10, c.z, 0, 0, P.v, 2.4, .5, C_HOT, .95, 44); part(RING, c.x, .12, c.z, 0, 0, P.v, 1.3, .30, C_WHITE, .85, 30); light(c.x, 2.6, c.z, 26, [9, 3.6, 1], .30, P.v);
   addScore(1000); bump(2);
   if(c.hp > 0){
     snd('bossHit', { pan:clamp(c.x / 9, -1, 1) });
-    var knock = Math.max(46, (P.v - G.st.vt) * .95);
+    // the truck stays in reach: knock 26-34 m (was ~68 m) with the same 0.35 s re-hit cooldown, so the next plate lands in the same slam
+    var knock = clamp(24 + (P.v - G.st.vt) * .16, 26, 34);
     c.hitCd = .35; c.z = P.z + knock;
-    P.slam = Math.min(5, P.slam + .6);
-    if(G.screen === 'play'){ callout(t('p_armor').replace('{n}', String(c.hp)), 'hot'); popAt(t('p_armor').replace('{n}', String(c.hp)), 1000, 'razor', { x:c.x, z:P.z + 2 }); }
+    extSlam(.6);
+    if(G.screen === 'play'){ if(first) callout(t('p_armor').replace('{n}', String(c.hp)), 'hot'); popAt(t('p_armor').replace('{n}', String(c.hp)), 1000, 'razor', { x:c.x, z:P.z + 2 }); }
   } else bossDown(c);
 }
 function bossDown(c){
@@ -837,17 +856,18 @@ function bossDown(c){
   if(G.screen === 'play'){ G.smashed++; bump(3); addScore(pts); }
   fxBlast(c.x, 2.6, c.z, 2.0); fxBossBurst(c);
   if(P.armor < 3){ P.armor++; } else addScore(800);
-  P.slam = Math.min(5, P.slam + .5);
+  extSlam(.5);
   slowPunch(.55, .36);
   snd('bossDown', {});
   if(G.screen === 'play'){ callout(t('p_bossdown'), 'hot'); popAt(t('p_bossdown'), pts, 'chain', c); }
 }
 function fxBossBurst(c){
-  part(RING, c.x, .12, c.z, 0, 0, P.v, 3.4, .7, C_HOT, 1, 80); part(RING, c.x, .14, c.z, 0, 0, P.v, 2.4, 1.0, C_WHITE, .7, 50);
-  for(var i = 0; i < 26 * QL.fx; i++){ var a = fr(0, TAU), r = fr(6, 20); part(FIRE, c.x + Math.cos(a) * 1.6, fr(1, 3.4), c.z + Math.sin(a) * 2.0, Math.cos(a) * r, fr(2, 12), P.v + Math.sin(a) * r, fr(1.5, 3.2), fr(.5, 1.2), C_FIRE, .95, 3.2, 1.5); }
-  debris(16, c, P.v * 1.05); sparks(70, c.x, 2.4, c.z, 0, 10, P.v, 30);
-  light(c.x, 4, c.z, 52, [4, 1.4, .35], .6, P.v); addTrauma(.75); setFlash(.30, [1, .72, .4]); punch = 1; chroma = 1;
-  for(var j = 0; j < 3; j++) queue.push({ t:.07 + j * .08, z:c.z + fr(-4, 4), x:c.x + fr(-3.5, 3.5), r:13 });
+  part(RING, c.x, .12, c.z, 0, 0, P.v, 3.4, .7, C_HOT, .9, 80); part(RING, c.x, .14, c.z, 0, 0, P.v, 2.4, 1.0, C_WHITE, .8, 50); part(RING, c.x, .13, c.z, 0, 0, P.v, 1.6, .45, C_WHITE, .95, 30);
+  for(var i = 0; i < 18 * QL.fx; i++){ var a = fr(0, TAU), r = fr(6, 18); part(FIRE, c.x + Math.cos(a) * 1.6, fr(1, 3.2), c.z + Math.sin(a) * 2.0, Math.cos(a) * r, fr(2, 11), P.v + Math.sin(a) * r, fr(1.2, 2.4), fr(.45, .95), C_FIRE, .68, 2.8, 1.5); }
+  part(GLOW, c.x, 2.4, c.z, 0, 0, P.v, 3.2, .10, C_HOT, .32, 14);
+  debris(18, c, P.v * 1.05); sparks(44, c.x, 2.4, c.z, 0, 10, P.v, 30, C_HOT); sparks(30, c.x, 2.4, c.z, 0, 9, P.v, 33, C_WHITE);
+  light(c.x, 4, c.z, 34, [2.2, .85, .26], .44, P.v); addTrauma(.7); setFlash(.26, [1, .84, .58]); punch = 1; chroma = 1;
+  for(var j = 0; j < 3; j++) queue.push({ t:.09 + j * .09, z:c.z + fr(-4, 4), x:c.x + fr(-3.5, 3.5), r:12 });
 }
 function clip(c, dx){                    // a glancing touch costs the combo, not the armour
   var s = dx >= 0 ? -1 : 1; P.x = c.x + s * (P_HW + c.hw + .04) ; P.vx = s * 5; c.side = true; c.passed = true;
@@ -886,7 +906,7 @@ function step(dt){
   var want = P.dead ? 0 : base * (P.slam > 0 ? 1.42 : 1) * (P.pad > 0 ? 1.18 : 1);
   P.v = damp(P.v, want, P.dead ? .9 : want > P.v ? (P.slam > 0 ? 5 : 1.5) : 1.8, dt);
   P.z += P.v * dt;
-  if(P.slam > 0){ P.slam -= dt; if(P.slam <= 0){ P.slam = 0; P.inv = Math.max(P.inv, .55); G.lastSlamEnd = G.time; if(G.hyper){ G.hyper = false; G.slamStreak = 0; } fxSlamEnd(); } }
+  if(P.slam > 0){ P.slam -= dt; if(P.slam <= 0){ P.slam = 0; P.inv = Math.max(P.inv, .55); G.lastSlamEnd = G.time; if(G.hyper){ G.hyper = false; G.slamStreak = 0; G.hyperLock = G.time + 6; } fxSlamEnd(); } }
   if(P.inv > 0) P.inv -= dt;
   P.kick = damp(P.kick, 0, 5, dt); P.squash = damp(P.squash, 0, 9, dt);
   /* --- steering --- */
@@ -917,7 +937,7 @@ function step(dt){
     var meet = P.z + (frontZ - P.z) / Math.max(20, base - st.vt) * base, len;
     if(meet > st.len - 40){ frontZ += 200; continue; }
     var tight = G.mode === 'endless' ? 1 - .20 * (1 - Math.exp(-P.z / 7000)) : 1;
-    if(!G.bossSpawned && G.bossAt && meet >= G.bossAt && (P.charge >= 1 || meet >= G.bossAt + 260)){ len = spawnBossRow(frontZ - P.z); G.bossSpawned = true; }
+    if(!G.bossSpawned && G.bossAt && meet >= G.bossAt && (P.charge >= 1 || meet >= G.bossAt + 260) && !cars.some(function(q){ return q.onc && !q.st; })){ len = spawnBossRow(frontZ - P.z); G.bossSpawned = true; }
     else len = spawnRow(frontZ - P.z);
     frontZ += len + st.gap * tight * (.88 + R() * .3) * (G.mode === 'stage' && P.z < 200 ? 1.15 : 1);
   }
@@ -925,7 +945,8 @@ function step(dt){
   if(G.mode === 'endless' && G.bossSpawned && !G.boss){ G.bossSpawned = false; G.bossAt = P.z + 2200; G.bossHp = 2 + (G.bossCount % 2); G.bossLane = Math.floor(R() * 4); G.bossGap = (G.bossLane + 2) % 4; }
   // oncoming traffic (stage 4+ / Night Run): never at the same moment as a boss
   if(G.oncAt && live && P.z >= G.oncAt){
-    if(G.boss || G.time < G.oncNext) G.oncAt += 240;
+    var oncBusy = cars.some(function(q){ return q.onc && !q.st; }), bossNear = G.boss || (G.bossAt !== Infinity && !G.bossSpawned && G.bossAt - P.z < 520);
+    if(oncBusy || bossNear || G.time < G.oncNext) G.oncAt += 240;
     else { spawnOncoming(); G.oncAt = (G.mode === 'stage' && G.oncAt + 820 > st.len - 300) ? 0 : G.oncAt + (G.mode === 'stage' ? 820 : 860); G.oncNext = G.time + 6; }
   }
   for(i = warns.length - 1; i >= 0; i--) if(warns[i].z < P.z - 24) warns.splice(i, 1);
@@ -1008,7 +1029,8 @@ var SPARK = 0, GLOW = 1, SMOKE = 2, RING = 3, LINE = 4, FIRE = 5;
 function fxReset(){ parts.length = 0; shards.length = 0; lights.length = 0; trauma = 0; flash = 0; punch = 0; warp = 0; chroma = 0; distAcc = 0; }
 function shakeReset(){ trauma = 0; }
 function addTrauma(a){ if(!REDUCED) trauma = Math.min(1, trauma + a); }
-function setFlash(a, c){ if(REDUCED) a *= .25; if(a >= flash){ flash = a; flashCol = c; } }
+var FLASH_CAP = .34;                   // strict alpha ceiling: a flash tints the frame for a beat, it never paints the screen flat
+function setFlash(a, c){ if(REDUCED) a *= .25; a = Math.min(a, FLASH_CAP); if(a >= flash){ flash = a; flashCol = c; } }
 function part(k, x, y, z, vx, vy, vz, size, life, col, a, grow, drag){
   if(parts.length >= MAXP) parts.splice(0, 40);
   parts.push({ k:k, x:x, y:y, z:z, vx:vx, vy:vy, vz:vz, s:size, l:life, L:life, c:col, a:a === undefined ? 1 : a, g:grow || 0, d:drag || 0, q:fxr() });
@@ -1035,20 +1057,24 @@ function fxSmash(c, how, chain, pts){
   if(G.screen === 'play'){ snd('smash', { chain:chain, n:G.combo, heavy:!!c.T.heavy, pan:c.x / 9, near:near }); popAt(chain ? t('p_chain') : '', pts || (c.T.heavy ? 250 : 100) * (chain ? 1.5 : 1) * mult(), chain ? 'chain' : 'smash', c); }
 }
 function fxBlast(x, y, z, k){
+  // v3: crisp shockwave rings + high-contrast white sparks and shards, a small short glow, and a capped rim flash — the frame stays readable
   var vz = G.st.vt + 22, i;
-  part(GLOW, x, y + 1, z, 0, 2, vz, 5 * k, .09, C_HOT, .5, 24); part(RING, x, .07, z, 0, 0, vz, 3, .55, C_HOT, 1, 62 * k); part(RING, x, .08, z, 0, 0, vz, 2, .85, C_FIRE, .6, 40 * k);
-  for(i = 0; i < 20 * QL.fx; i++){ var a = fr(0, TAU), r = fr(4, 15) * k; part(FIRE, x + Math.cos(a) * 1.2, y + fr(-.6, 1.6), z + Math.sin(a) * 1.6, Math.cos(a) * r, fr(2, 13), vz + Math.sin(a) * r * 1.4, fr(1.3, 3.0) * k, fr(.40, .95), C_FIRE, .95, 3.0, 1.6); }
-  for(i = 0; i < 16 * QL.fx; i++) part(SMOKE, x + fr(-3,3), y + fr(.5,4), z + fr(-3,3), fr(-5,5), fr(4,10), vz + fr(-9,9), fr(2,3.4), fr(.9,1.6), [.03,.03,.035], .85, 5, 1);
-  sparks(56, x, y, z, 0, 8, vz, 28); light(x, 4, z, 46, [3.0,1.0,.28], .5, vz);
-  addTrauma(.6 * clamp(1.3 - (z - P.z) / 160, .2, 1)); setFlash(.10, [1,.72,.42]); punch = 1; chroma = 1;
+  part(GLOW, x, y + .6, z, 0, 2, vz, 3.0 * k, .06, C_HOT, .22, 16);
+  part(RING, x, .07, z, 0, 0, vz, 2.6, .42, C_WHITE, .95, 74 * k); part(RING, x, .08, z, 0, 0, vz, 3.0, .60, C_HOT, .85, 58 * k); part(RING, x, .09, z, 0, 0, vz, 1.7, .85, C_FIRE, .5, 34 * k);
+  for(i = 0; i < 12 * QL.fx; i++){ var a = fr(0, TAU), r = fr(4, 13) * k; part(FIRE, x + Math.cos(a) * 1.2, y + fr(-.4, 1.4), z + Math.sin(a) * 1.6, Math.cos(a) * r, fr(2, 11), vz + Math.sin(a) * r * 1.4, fr(1.0, 2.1) * k, fr(.32, .72), C_FIRE, .66, 2.4, 1.6); }
+  for(i = 0; i < 12 * QL.fx; i++) part(SMOKE, x + fr(-3,3), y + fr(.5,4), z + fr(-3,3), fr(-5,5), fr(4,10), vz + fr(-9,9), fr(2,3.2), fr(.9,1.5), [.03,.03,.035], .75, 5, 1);
+  sparks(40, x, y, z, 0, 8, vz, 30, C_HOT); sparks(26, x, y, z, 0, 7, vz, 34, C_WHITE);
+  debris(12, { x:x, y:y, z:z, vx:0, col:lin('#b8742c'), hl:1.6 }, vz * 1.02);
+  light(x, 4, z, 28, [1.8,.7,.22], .36, vz);
+  addTrauma(.55 * clamp(1.3 - (z - P.z) / 160, .2, 1)); setFlash(.20, [1,.84,.58]); punch = 1; chroma = 1;
   snd('blast', { near:clamp(1.3 - (z - P.z) / 160, .3, 1) }); if(G.screen === 'play' && !P.dead) callout(t('p_tanker'), 'hot');
 }
-function fxCrash(c){ sparks(46, c.x, .9, c.z - c.hl, 0, 4, P.v, 18); debris(10, c, P.v); fxSmashLight(c); addTrauma(.75); setFlash(.5, [1,.22,.16]); punch = 1; chroma = 1; hitStop(28); snd('crash', {}); if(P.armor > 0) callout(t('p_hit'), 'bad'); vib(60); }
+function fxCrash(c){ sparks(46, c.x, .9, c.z - c.hl, 0, 4, P.v, 18); debris(10, c, P.v); fxSmashLight(c); addTrauma(.75); setFlash(.32, [1,.34,.24]); punch = 1; chroma = 1; hitStop(28); snd('crash', {}); if(P.armor > 0) callout(t('p_hit'), 'bad'); vib(60); }
 function fxSmashLight(c){ part(GLOW, lerp(c.x,P.x,.5), 1, P.z + 2.4, 0, 0, P.v, 3, .12, C_HOT, .8, 12); light(c.x, 1.6, c.z, 18, [3,1.1,.5], .25, P.v); }
-function fxDeath(){ fxBlast(P.x, 1, P.z + .5, 1.1); setFlash(.22, [1,.8,.6]); snd('death', {}); vib([90, 40, 140]); }
-function fxSlam(){ setFlash(.18, [1,.62,.3]); addTrauma(.3); warp = 1; punch = 1; for(var i = 0; i < 26 * QL.fx; i++) part(FIRE, P.x + (i % 2 ? .3 : -.3), .5, P.z - 2.4, fr(-3,3), fr(-.5,3), P.v - fr(10,40), fr(.5,1.1), fr(.18,.4), C_FIRE, .9, 2); part(RING, P.x, .06, P.z, 0, 0, P.v, 2, .4, C_HOT, 1, 40); light(P.x, 1, P.z - 3, 16, [12,5,1.4], .35, P.v); snd('slam', {});
+function fxDeath(){ fxBlast(P.x, 1, P.z + .5, 1.1); setFlash(.18, [1,.8,.6]); snd('death', {}); vib([90, 40, 140]); }
+function fxSlam(){ setFlash(.15, [1,.72,.45]); addTrauma(.3); warp = 1; punch = 1; for(var i = 0; i < 26 * QL.fx; i++) part(FIRE, P.x + (i % 2 ? .3 : -.3), .5, P.z - 2.4, fr(-3,3), fr(-.5,3), P.v - fr(10,40), fr(.5,1.1), fr(.18,.4), C_FIRE, .9, 2); part(RING, P.x, .06, P.z, 0, 0, P.v, 2, .4, C_HOT, 1, 40); light(P.x, 1, P.z - 3, 16, [12,5,1.4], .35, P.v); snd('slam', {});
   if(G.screen === 'play' && !G.hyper) callout(t('slam') + '!', 'hot');
-  if(G.hyper){ addTrauma(.3); setFlash(.28, [1,.5,.2]); warp = 1.35; snd('hyper', {}); part(RING, P.x, .07, P.z, 0, 0, P.v, 3.0, .55, C_HOT, 1, 70); part(RING, P.x, .08, P.z, 0, 0, P.v, 2.0, .8, C_WHITE, .7, 44); if(G.screen === 'play') callout(t('p_hyper'), 'hot'); }
+  if(G.hyper){ addTrauma(.3); setFlash(.24, [1,.62,.36]); warp = 1.35; snd('hyper', {}); part(RING, P.x, .07, P.z, 0, 0, P.v, 3.0, .55, C_HOT, 1, 70); part(RING, P.x, .08, P.z, 0, 0, P.v, 2.0, .8, C_WHITE, .7, 44); if(G.screen === 'play') callout(t('p_hyper'), 'hot'); }
   vib(30); }
 function fxSlamEnd(){ snd('slamEnd', {}); part(RING, P.x, .06, P.z, 0, 0, P.v, 1, .3, C_MINT, .6, 20); }
 function fxReady(){ snd('ready', {}); if(G.screen === 'play'){ part(RING, P.x, .06, P.z, 0, 0, P.v, 1, .4, C_HOT, .8, 22); hudReady(); } }
@@ -1067,7 +1093,7 @@ function fxPad(){ snd('pad', {}); warp = Math.max(warp, .6); part(RING, P.x, .06
 function fxRepair(){ snd('check', {}); if(G.screen === 'play') callout(t('p_repair'), 'mint'); }
 function fxCheck(){ snd('check', {}); if(G.screen === 'play') callout('+500', 'mint'); }
 function fxComboEnd(){}
-function fxFinish(){ setFlash(.35, [.75,1,.95]); warp = .8; snd('clear', { s:G.stars }); for(var i = 0; i < 60 * QL.fx; i++) part(SPARK, fr(-9,9), fr(5,11), P.z + fr(2,14), fr(-5,5), fr(-4,5), P.v * fr(.9,1.06), fr(.04,.08), fr(.6,1.3), [C_HOT,C_MINT,C_WHITE][i % 3], 1, 0, 1); light(0, 7, P.z + 8, 34, [5,11,9], .8, P.v); }
+function fxFinish(){ setFlash(.26, [.75,1,.95]); warp = .8; snd('clear', { s:G.stars }); for(var i = 0; i < 60 * QL.fx; i++) part(SPARK, fr(-9,9), fr(5,11), P.z + fr(2,14), fr(-5,5), fr(-4,5), P.v * fr(.9,1.06), fr(.04,.08), fr(.6,1.3), [C_HOT,C_MINT,C_WHITE][i % 3], 1, 0, 1); light(0, 7, P.z + 8, 34, [5,11,9], .8, P.v); }
 function vib(p){ if(!muted && !REDUCED && navigator.vibrate && G.firstInput) try{ navigator.vibrate(p); }catch(e){} }
 
 function stepFx(dt){
@@ -1421,7 +1447,7 @@ void main(){ vec2 d=vU-uCen; float asp=res.x/res.y; float r=length(d*vec2(asp,1.
   if(uFx.x>.001){ c=vec3(0.); float j=h2(gl_FragCoord.xy+fract(TIME)*61.); for(int i=0;i<10;i++){ float t=(float(i)+j)/10.; vec2 q=vU-d*t*uFx.x*m*1.7; vec3 k=texture(uTex,q).rgb; if(ca>.0003){ k.r=texture(uTex,q+d*ca).r; k.b=texture(uTex,q-d*ca).b; } c+=min(k,vec3(12.)); } c*=.1; } else c=texture(uTex,vU).rgb;
   c+=texture(uBloom,vU).rgb*.42;
   c*=mix(1.,.55,smoothstep(.55,1.25,r)); c=mix(c,c*vec3(1.10,.96,.86)+vec3(.035,.009,.0)*smoothstep(.4,1.2,r),uFx.w);
-  c=aces(c*1.12); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.10); c=mix(c,uFlash,uFx.z*.62); c+=(h2(gl_FragCoord.xy+fract(TIME*7.)*97.)-.5)*.022; o=vec4(c,1.); }`;
+  c=aces(c*1.12); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.10); c=mix(c,uFlash,uFx.z*mix(.26,.96,m)); c+=(h2(gl_FragCoord.xy+fract(TIME*7.)*97.)-.5)*.022; o=vec4(c,1.); }`;
 
 /* =========================================================
    12. renderer: mirror pass -> HDR scene -> bloom -> composite
@@ -1439,10 +1465,21 @@ var LEVELS = [
   { name:'ultra', px:2,    sc:1, msaa:4, refl:.60, bloom:5, far:500, fx:1,   blur:1 }
 ];
 var LV = 4, QL = LEVELS[LV], W = 1, H = 1, RW = 1, RH = 1, DPR = 1;
+var MAX_DPR = 2, Q_TIER = { high:5, lite:1 };   // player quality choice: auto = frame guard decides, high = fixed tier 5, lite = fixed tier 1
+function autoTier(){ return /swiftshader|llvmpipe|software|basic render/i.test(G.gpu || '') ? 0 : TOUCH ? 4 : 5; }
 var F = new Float32Array(92 * 4), ubo, PR = {}, road, fsVao, atlas, T = { scene:null, refl:null, bloom:[] };
 function setLevel(n){ n = clamp(n, 0, LEVELS.length - 1); if(n === LV && T.scene) return; LV = n; QL = LEVELS[n]; resize(true); }
+function setQuality(q){
+  if(QMODES.indexOf(q) < 0) q = 'auto';
+  QUALITY = q; lsSet(KEY.quality, QUALITY);
+  fps.n = 0; fps.sum = 0; fps.good = 0; fps.hold = 0; fps.settle = 0; fps.fails = {}; fps.min = 1e9; fps.max = 0;
+  var lv = q === 'auto' ? autoTier() : Q_TIER[q];
+  fps.lock = q !== 'auto'; fps.start = lv;
+  setLevel(lv); paintQuality();
+  return { mode:QUALITY, level:LEVELS[LV].name, lv:LV };
+}
 function resize(force){
-  var w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, d = Math.min(QL.px, window.devicePixelRatio || 1, 2) * QL.sc;
+  var w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, d = Math.min(QL.px, window.devicePixelRatio || 1, MAX_DPR) * QL.sc; if(d > MAX_DPR) d = MAX_DPR;   // hard DPR <= 2 backing-size ceiling
   var rw = Math.max(2, Math.round(w * d)), rh = Math.max(2, Math.round(h * d));
   W = w; H = h; if(!force && rw === RW && rh === RH && T.scene) return;
   RW = rw; RH = rh; DPR = d; cv.width = rw; cv.height = rh;
@@ -1681,6 +1718,7 @@ function popAt(label, n, kind, c){
 }
 function callout(s, kind){ var el = $('call'); el.className = 'call ' + kind; el.innerHTML = big(s, true); if(el.animate) el.animate(REDUCED ? [{ opacity:1 }, { opacity:0 }] : [{ transform:'translateX(-50%) scale(2.1)', opacity:0 }, { transform:'translateX(-50%) scale(1)', opacity:1, offset:.13 }, { transform:'translateX(-50%) scale(1.03)', opacity:1, offset:.7 }, { transform:'translateX(-46%) scale(1.03)', opacity:0 }], { duration:820, easing:'cubic-bezier(.2,.8,.3,1)', fill:'both' }); }
 
+function paintQuality(){ var on = QUALITY; document.querySelectorAll('.qsel [data-q]').forEach(function(b){ var a = b.getAttribute('data-q') === on; b.classList.toggle('on', a); b.setAttribute('aria-pressed', String(a)); }); }
 function paintMute(){ var b = $('btnMute'); b.classList.toggle('off', muted); b.setAttribute('aria-label', muted ? t('unmute') : t('mute')); b.setAttribute('aria-pressed', String(muted)); }
 function stageName(n){ var th = THEMES[STAGES[n-1].th].id; return TNAME[th][LANG === 'ko' ? 1 : 0]; }
 function paint(){
@@ -1691,11 +1729,11 @@ function paint(){
   $('playSub').textContent = t('stage') + ' ' + progress.unlocked + ' \u00b7 ' + stageName(progress.unlocked);
   $('nightSub').textContent = progress.endless ? t('best') + ' ' + (progress.endless / 1000).toFixed(1) + ' km' : t('endlessSub'); $('homeBest').textContent = fmt(best); $('homeStars').textContent = starSum() + ' / ' + TOTAL * 3;
   var h = ''; for(var i = 1; i <= TOTAL; i++){ var un = i <= progress.unlocked, s = progress.stars[i] | 0; h += '<button class="lv' + (un ? '' : ' lock') + (i === progress.unlocked ? ' cur' : '') + ' th' + STAGES[i-1].th + '" data-stage="' + i + '"' + (un ? '' : ' disabled') + ' aria-label="' + t('stage') + ' ' + i + (un ? '' : ' ' + t('locked')) + '"><b>' + i + '</b><span>' + (un ? [1,2,3].map(function(k){ return '<u' + (s >= k ? ' class="on"' : '') + '></u>'; }).join('') : '') + '</span></button>'; }
-  $('levels').innerHTML = h; paintMute(); if(G.screen === 'over') fillOver(); if(G.screen === 'clear') fillClear(); hudC = {};
+  $('levels').innerHTML = h; paintMute(); paintQuality(); if(G.screen === 'over') fillOver(); if(G.screen === 'clear') fillClear(); hudC = {};
   $('hName').textContent = G.mode === 'endless' ? t('endless') : t('stage') + ' ' + G.stage; }
 function goHome(tell){ beginRun('stage', progress.unlocked, { attract:true }); show('home'); paint(); if(tell) notify('home', {}); }
 function start(mode, n, opt){ opt = opt || {}; runs++; lsSet(KEY.runs, runs); G.onboard = !!opt.onboard; if(runs <= 1 || opt.onboard) G.steered = false; else G.steered = true; shown = 0; ctl.steer = 0; ctl.drag = null; beginRun(mode, n, opt); show(''); hudC = {}; $('hName').textContent = mode === 'endless' ? t('endless') : t('stage') + ' ' + n; $('hName2').textContent = mode === 'endless' ? '' : stageName(n);
-  snd('slam', {}); callout(mode === 'endless' ? t('endless') : t('slam') + '!', 'hot'); setFlash(.22, [1,.7,.4]); warp = .9; }
+  snd('slam', {}); callout(mode === 'endless' ? t('endless') : t('slam') + '!', 'hot'); setFlash(.16, [1,.74,.46]); warp = .9; }
 function row(k, v){ return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
 function fillOver(){ $('ovTitle').innerHTML = big(t('wreck')); $('ovWhy').textContent = t(G.over || 'r_car') + ' ' + (G.mode === 'stage' ? t('stage') + ' ' + G.stage + ', ' + t('done').replace('{p}', Math.min(99, Math.floor(P.z / G.st.len * 100))) + '.' : ''); $('ovScore').textContent = fmt(G.score); $('ovNew').textContent = G.newBest ? t('newBest') : t('best') + ' ' + fmt(best); $('ovNew').classList.toggle('new', G.newBest);
   $('ovRows').innerHTML = row(t('dist'), (P.z / 1000).toFixed(2) + ' km') + row(t('smash'), G.smashed) + row(t('combo'), G.maxCombo); $('ovBar').style.transform = 'scaleX(' + (G.mode === 'stage' ? clamp(P.z / G.st.len, 0, 1) : 1) + ')'; }
@@ -1745,6 +1783,7 @@ app.addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return; audioOn(); snd('ui', {}); var a = b.getAttribute('data-act'), s = +b.getAttribute('data-stage');
   if(s) return start('stage', s);
   if(a === 'play') start('stage', progress.unlocked); if(a === 'night') start('endless', 0); if(a === 'home') goHome(); if(a === 'pause') pause(true); if(a === 'resume') pause(false); if(a === 'restart') start(G.mode, G.stage); if(a === 'mute') setMute(!muted); if(a === 'slam') trySlam();
+  if(a === 'quality') setQuality(b.getAttribute('data-q'));
   if(a === 'lang'){ LANG = LANG === 'ko' ? 'en' : 'ko'; lsSet(KEY.lang, LANG); paint(); notify('lang', { lang:LANG }); }
   if(b.blur) b.blur();
 });
@@ -1761,7 +1800,7 @@ function tickSim(real){                  // real seconds -> fixed 120 Hz steps, 
   if(G.slowT > 0){ G.slowT -= real; if(G.slowT <= 0){ G.slowT = 0; if(!P.dead) G.slowmo = 1; } }
   var d = real; if(G.freeze > 0){ var f = Math.min(G.freeze, d); G.freeze -= f; d -= f; }
   d *= G.slowmo; acc += d; var n = 0; while(acc >= STEP && n < 12){ step(STEP); acc -= STEP; n++; if(G.freeze > 0){ acc = Math.min(acc, STEP * .99); break; } } if(n >= 12) acc = 0; stepFx(d);
-  trauma = Math.max(0, trauma - real * 1.9); flash = Math.max(0, flash - real * 2.6); punch = Math.max(0, punch - real * 3.6); warp = Math.max(0, warp - real * 1.8); chroma = Math.max(0, chroma - real * 3.4);
+  trauma = Math.max(0, trauma - real * 1.9); flash = Math.max(0, flash - real * 3.6); punch = Math.max(0, punch - real * 3.6); warp = Math.max(0, warp - real * 1.8); chroma = Math.max(0, chroma - real * 3.4);
 }
 // frame guard: NEVER trades resolution. One window = 45 frames (~0.75s at 60fps).
 // Slow → drop one tier of reflection / MSAA / bloom / draw distance / particles, never below sc 1.0.
@@ -1797,7 +1836,8 @@ function boot(){
   $('logo').innerHTML = lettering('SLAMLANE', 1.55); $('logo').setAttribute('aria-label', 'Slamlane');
   if(!gl){ $('nogl').textContent = t('nogl'); $('nogl').style.display = 'grid'; paint(); return; }
   var info = gl.getExtension('WEBGL_debug_renderer_info'), rn = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''; G.gpu = rn;
-  var lv = /swiftshader|llvmpipe|software|basic render/i.test(rn) ? 0 : TOUCH ? 4 : 5; if(Q.level !== undefined){ lv = clamp(parseInt(Q.level, 10) || 0, 0, LEVELS.length - 1); fps.lock = true; }
+  var lv = autoTier(); if(Q.level !== undefined){ lv = clamp(parseInt(Q.level, 10) || 0, 0, LEVELS.length - 1); fps.lock = true; }
+  else if(QUALITY !== 'auto'){ lv = Q_TIER[QUALITY]; fps.lock = true; }   // stored High / Lite choice is fixed until the player changes it
   fps.start = lv;
   LV = lv; QL = LEVELS[lv]; initRender(); resize(true); if(Q.fps) $('dbg').style.display = 'block';
   cv.addEventListener('webglcontextlost', function(e){ e.preventDefault(); manual = true; }); cv.addEventListener('webglcontextrestored', function(){ location.reload(); });
@@ -1806,15 +1846,15 @@ function boot(){
   paint(); G.readyAt = performance.now(); requestAnimationFrame(frame);
 }
 window.__SL = window.__game = {
-  version:2, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z),
-    hyper:!!G.hyper, slamStreak:G.slamStreak, hypers:G.hypers, jumps:G.jumps, bossHp:G.boss ? G.boss.hp : 0, bossMax:G.boss ? G.boss.hpMax : 0, bossDz:G.boss ? +(G.boss.z - P.z).toFixed(1) : 0, bossKills:G.bossKills, bossCount:G.bossCount, onc:cars.filter(function(c){ return c.onc && !c.st; }).length, oncSpawned:G.oncSpawned, ramps:jramps.filter(function(j){ return !j.hit; }).length, pads:pads.filter(function(p){ return !p.hit; }).length, slow:+G.slowmo.toFixed(2) }; },
+  version:3, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z),
+    hyper:!!G.hyper, slamStreak:G.slamStreak, hypers:G.hypers, jumps:G.jumps, bossHp:G.boss ? G.boss.hp : 0, bossMax:G.boss ? G.boss.hpMax : 0, bossDz:G.boss ? +(G.boss.z - P.z).toFixed(1) : 0, bossKills:G.bossKills, bossCount:G.bossCount, onc:cars.filter(function(c){ return c.onc && !c.st; }).length, oncSpawned:G.oncSpawned, ramps:jramps.filter(function(j){ return !j.hit; }).length, pads:pads.filter(function(p){ return !p.hit; }).length, slow:+G.slowmo.toFixed(2), slamExt:+G.slamExt.toFixed(2), oncLead:oncLead(), hyperLock:Math.max(0, +(G.hyperLock - G.time).toFixed(1)) }; },
   get perf(){ return { level:LEVELS[LV].name, w:RW, h:RH, draws:STAT.draws, tris:Math.round(STAT.tris), frames:G.frames, gpu:G.gpu, hdr:HDR, refl:!!T.refl, sc:QL.sc, px:QL.px, msaa:QL.msaa, bloom:QL.bloom, far:QL.far, dpr:+DPR.toFixed(2) }; },
-  get quality(){ return { level:LEVELS[LV].name, lv:LV, start:fps.start, sc:QL.sc, px:QL.px, msaa:QL.msaa, refl:QL.refl, bloom:QL.bloom, far:QL.far, fx:QL.fx, w:RW, h:RH, dpr:+DPR.toFixed(2), good:fps.good, hold:fps.hold, avg:+(fps.avg * 1000).toFixed(1), lock:fps.lock }; },
+  get quality(){ return { level:LEVELS[LV].name, lv:LV, mode:QUALITY, start:fps.start, sc:QL.sc, px:QL.px, msaa:QL.msaa, refl:QL.refl, bloom:QL.bloom, far:QL.far, fx:QL.fx, w:RW, h:RH, dpr:+DPR.toFixed(2), good:fps.good, hold:fps.hold, avg:+(fps.avg * 1000).toFixed(1), lock:fps.lock }; },
   get progress(){ return JSON.parse(JSON.stringify(progress)); }, stages:STAGES.map(function(s, i){ return { n:i + 1, theme:THEMES[s.th].id, len:s.len, speed:s.v, smash:s.smash, boss:BOSSES[i] ? BOSSES[i].hp : 0 }; }), get traffic(){ return cars.map(function(c){ return { type:c.type, x:+c.x.toFixed(2), dz:+(c.z - P.z).toFixed(1), wreck:!!c.st, onc:!!c.onc, isBoss:!!c.isBoss, hp:c.hp || 0 }; }); },
   start:function(n, seed){ start('stage', clamp(n || progress.unlocked, 1, TOTAL), { seed:seed }); }, endless:function(seed){ start('endless', 0, { seed:seed }); }, home:function(){ goHome(); }, pause:pause, slam:trySlam, autoPlay:function(on){ G.bot = on !== false; ctl.drag = null; if(!G.bot) ctl.steer = 0; }, charge:function(){ P.charge = 1; },
   forceClear:function(){ if(G.screen === 'play') P.z = G.st.len; }, forceOver:function(){ if(G.screen === 'play'){ P.armor = 1; P.inv = 0; P.slam = 0; crash(addCar('sedan', P.x, 4)); } }, steer:function(v){ ctl.steer = clamp(v, -1, 1); }, level:function(n){ fps.lock = true; setLevel(n); }, unlock:function(n){ progress.unlocked = clamp(n, 1, TOTAL); paint(); },
   // QC hooks: feed synthetic frame times to the frame guard; read scheduled road objects
-  adapt:function(raw){ adapt(raw); return this.quality; }, resetAdapt:function(){ fps.n = 0; fps.sum = 0; fps.good = 0; fps.hold = 0; fps.settle = 0; fps.fails = {}; fps.min = 1e9; fps.max = 0; fps.lock = false; fps.start = LV; },
+  setQuality:setQuality, qualityModes:QMODES, adapt:function(raw){ adapt(raw); return this.quality; }, resetAdapt:function(){ fps.n = 0; fps.sum = 0; fps.good = 0; fps.hold = 0; fps.settle = 0; fps.fails = {}; fps.min = 1e9; fps.max = 0; fps.lock = false; fps.start = LV; },
   get objects(){ return { jramps:jramps.map(function(j){ return { x:j.x, z:j.z, hit:!!j.hit }; }), warns:warns.map(function(w){ return { x:w.x, z:w.z }; }), pads:pads.slice(0, 9).map(function(p){ return { x:p.x, z:p.z, hit:!!p.hit }; }), bossAt:G.bossAt === Infinity ? -1 : G.bossAt, bossLane:G.bossLane, bossGap:G.bossGap, oncAt:G.oncAt }; },
   // deterministic clock for tools: runs the same code path as the live loop
   manual:function(on){ manual = on !== false; lastT = 0; }, advance:function(ms, draw){ for(var i = 0, n = Math.round(ms / (1000 / 60)); i < n; i++){ G.clock = (G.clock || 0) + 1000 / 60; if(!G.paused) tickSim(1 / 60); if(draw === 'all' || (draw !== false && draw !== 'none' && i === n - 1)){ render(acc, 1 / 60, G.clock); hudFrame(1 / 60); } else { computeBend(P.z); camera(acc, 1 / 60, G.clock); } } return this.state; }, makeAudio:makeAudio
