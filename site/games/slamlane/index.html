@@ -82,6 +82,8 @@
   dl{ display:flex; gap:26px; margin-top:16px; } dt{ font-size:13px; color:var(--ink2); } dd{ font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; }
   #clStars{ list-style:none; display:flex; gap:8px; margin-top:18px; } #clStars li{ flex:1; text-align:center; font-size:13px; font-weight:700; color:var(--ink3); } #clStars li.on{ color:var(--ink); } .st{ display:block; width:52px; height:52px; margin:0 auto 4px; fill:rgba(255,255,255,.13); } .st.on{ fill:var(--sun); }
   .tap{ margin-top:20px; font-size:16px; font-weight:800; color:var(--sun); } .row{ display:flex; gap:8px; margin-top:14px; } .sm{ flex:1; min-height:46px; background:rgba(255,255,255,.12); font-weight:700; font-size:15px; } .sm:hover{ background:rgba(255,255,255,.2); } .sm.pri{ background:var(--sun); color:#14100a; font-weight:800; }
+  .row .sm{ padding:0 8px; white-space:nowrap; } .row.three .sm{ font-size:13.5px; } .sm.copied{ background:rgba(62,232,176,.22); color:var(--mint); }
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
   #nogl{ position:absolute; inset:0; display:none; place-items:center; text-align:center; padding:40px; background:var(--bg); font-size:18px; z-index:9; } #dbg{ display:none; position:absolute; left:8px; bottom:6px; font:12px/1.4 ui-monospace,Menlo,monospace; color:#9f9; pointer-events:none; }
   @media(max-width:640px){
     .hc{ left:auto; right:calc(env(safe-area-inset-right) + 18px); transform:none; top:calc(env(safe-area-inset-top) + 64px); width:46vw; font-size:14px; } #hName2{ display:none; } .hb{ width:calc(100vw - 150px); left:20px; transform:none; } #hint{ top:calc(env(safe-area-inset-top) + 128px); } .call{ top:23%; }
@@ -132,8 +134,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="rec"><span><span data-t="best"></span><b id="homeBest"></b></span><span><span data-t="stars"></span><b id="homeStars"></b></span></div>
     <div class="qrow"><span class="qlbl" data-t="quality"></span><div class="qsel" role="group" id="homeQuality"><button type="button" data-act="quality" data-q="auto" data-t="qAuto" aria-pressed="false"></button><button type="button" data-act="quality" data-q="high" data-t="qHigh" aria-pressed="false"></button><button type="button" data-act="quality" data-q="lite" data-t="qLite" aria-pressed="false"></button></div></div></div>
   </div><div class="corner"><button class="txt" data-act="lang" data-t="lang"></button></div></section>
-  <section class="scr" id="over"><div class="pan"><h2 id="ovTitle"></h2><p class="why" id="ovWhy"></p><div class="track"><i id="ovBar"></i></div><div class="score"><b id="ovScore"></b><span id="ovNew"></span></div><dl id="ovRows"></dl><p class="tap" data-t="retry"></p><div class="row"><button class="sm" data-act="home" data-t="home"></button></div></div></section>
-  <section class="scr" id="clear"><div class="pan"><h2 id="clTitle"></h2><p class="why" id="clName"></p><ul id="clStars"></ul><div class="score"><b id="clScore"></b><span id="clNew"></span></div><p class="tap" id="clTap"></p><div class="row"><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button></div></div></section>
+  <section class="scr" id="over"><div class="pan"><h2 id="ovTitle"></h2><p class="why" id="ovWhy"></p><div class="track"><i id="ovBar"></i></div><div class="score"><b id="ovScore"></b><span id="ovNew"></span></div><dl id="ovRows"></dl><p class="tap" data-t="retry"></p><div class="row"><button class="sm" data-act="home" data-t="home"></button><button class="sm" data-act="share" data-t="share"></button></div></div></section>
+  <section class="scr" id="clear"><div class="pan"><h2 id="clTitle"></h2><p class="why" id="clName"></p><ul id="clStars"></ul><div class="score"><b id="clScore"></b><span id="clNew"></span></div><p class="tap" id="clTap"></p><div class="row three"><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button><button class="sm" data-act="share" data-t="share"></button></div></div></section>
   <section class="scr" id="pause"><div class="pan"><h2 class="why" data-t="paused" style="font-size:30px;font-weight:900"></h2><div class="row"><button class="sm pri" data-act="resume" data-t="resume"></button><button class="sm" data-act="restart" data-t="restart"></button><button class="sm" data-act="home" data-t="home"></button></div><div class="qrow"><span class="qlbl" data-t="quality"></span><div class="qsel" role="group" id="pauseQuality"><button type="button" data-act="quality" data-q="auto" data-t="qAuto" aria-pressed="false"></button><button type="button" data-act="quality" data-q="high" data-t="qHigh" aria-pressed="false"></button><button type="button" data-act="quality" data-q="lite" data-t="qLite" aria-pressed="false"></button></div></div></div></section>
   <div id="nogl" role="alert"></div><div id="dbg"></div>
 </div>
@@ -185,7 +187,7 @@ function mul3(c, k){ return [c[0]*k, c[1]*k, c[2]*k]; }
    2. words
    ========================================================= */
 var STR = {
-  en:{ tag:'Skim the traffic to charge. Then drive straight through it.', play:'Play', stage:'Stage', endless:'Night Run', endlessSub:'Endless',
+  en:{ share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'SLAMLANE — Popply', shareTxt:'SLAMLANE · Stage {n} · {score} pts — beat me: {url}', shareTxtEndless:'SLAMLANE · Night Run · {score} pts — beat me: {url}', tag:'Skim the traffic to charge. Then drive straight through it.', play:'Play', stage:'Stage', endless:'Night Run', endlessSub:'Endless',
     best:'Best', stars:'Stars', steerK:'<b>&larr; &rarr;</b> steer', steerT:'<b>Drag</b> to steer', graze:'Pass close to charge', slamK:'<b>SPACE</b> to slam', slamT:'<b>TAP</b> to slam',
     how1:'Steer', how1k:'\u2190 \u2192 or A D', how1t:'Drag left or right', how2:'Skim', how2d:'Close passes fill the gauge', how3:'Slam', how3k:'Space or \u2191', how3t:'Tap anywhere',
     paused:'Paused', resume:'Resume', restart:'Restart', home:'Home', score:'Score', retry:'Tap anywhere to retry', nextTap:'Tap anywhere for the next stage', againTap:'Tap anywhere to drive again',
@@ -194,7 +196,7 @@ var STR = {
     p_graze:'CLOSE', p_perfect:'RAZOR', p_chain:'CHAIN', p_tanker:'KABOOM', p_drift:'DRIFT', p_land:'TOUCHDOWN', p_air:'AIRBORNE', p_hit:'HIT', p_repair:'ARMOR +1', p_pad:'BOOST',
     p_boss:'ARMORED TRUCK!', p_bossdown:'BOSS DOWN!', p_hyper:'HYPER SLAM!', p_onc:'ONCOMING!', p_armor:'ARMOR {n}', p_ramp:'BIG AIR!',
     armor:'Armor', quality:'Graphics', qAuto:'Auto', qHigh:'High', qLite:'Lite', mute:'Mute sound', unmute:'Turn sound on', pause:'Pause', lang:'\ud55c\uad6d\uc5b4', nogl:'This game needs WebGL 2. Please update your browser or try another device.', locked:'Locked', section:'District' },
-  ko:{ tag:'\uc544\uc2ac\uc544\uc2ac\ud558\uac8c \uc2a4\uccd0 \uac8c\uc774\uc9c0\ub97c \ucc44\uc6b0\uace0, \uadf8\ub300\ub85c \ub4e4\uc774\ubc1b\uc544 \ub6ab\uc73c\uc138\uc694.', play:'\uc2dc\uc791', stage:'\uc2a4\ud14c\uc774\uc9c0', endless:'\ub098\uc774\ud2b8 \ub7f0', endlessSub:'\ubb34\ud55c \ubaa8\ub4dc',
+  ko:{ share:'점수 공유', copied:'복사됨', copyHint:'길게 눌러 점수를 복사하세요', shareTitle:'슬램레인 — Popply', shareTxt:'슬램레인 · {n}스테이지 · {score}점 — 이길 수 있어? {url}', shareTxtEndless:'슬램레인 · 나이트 런 · {score}점 — 이길 수 있어? {url}', tag:'\uc544\uc2ac\uc544\uc2ac\ud558\uac8c \uc2a4\uccd0 \uac8c\uc774\uc9c0\ub97c \ucc44\uc6b0\uace0, \uadf8\ub300\ub85c \ub4e4\uc774\ubc1b\uc544 \ub6ab\uc73c\uc138\uc694.', play:'\uc2dc\uc791', stage:'\uc2a4\ud14c\uc774\uc9c0', endless:'\ub098\uc774\ud2b8 \ub7f0', endlessSub:'\ubb34\ud55c \ubaa8\ub4dc',
     best:'\ucd5c\uace0', stars:'\ubcc4', steerK:'<b>&larr; &rarr;</b> \ubc29\ud5a5', steerT:'<b>\uc88c\uc6b0\ub85c \ub04c\uc5b4</b> \uc870\uc885', graze:'\uac00\uae4c\uc774 \uc2a4\uce58\uba74 \ucda9\uc804', slamK:'<b>SPACE</b> \uc2ac\ub7a8', slamT:'<b>\ud0ed</b>\ud558\uba74 \uc2ac\ub7a8',
     how1:'\uc870\uc885', how1k:'\u2190 \u2192 \ub610\ub294 A D', how1t:'\uc88c\uc6b0\ub85c \ub04c\uae30', how2:'\uc2a4\uce58\uae30', how2d:'\uac00\uae4c\uc774 \uc9c0\ub098\uac00\uba74 \ucda9\uc804', how3:'\uc2ac\ub7a8', how3k:'Space \ub610\ub294 \u2191', how3t:'\uc544\ubb34 \uacf3\uc774\ub098 \ud0ed',
     paused:'\uc77c\uc2dc\uc815\uc9c0', resume:'\uacc4\uc18d', restart:'\ub2e4\uc2dc', home:'\ud648', score:'\uc810\uc218', retry:'\uc544\ubb34 \uacf3\uc774\ub098 \ud0ed\ud558\uba74 \ub2e4\uc2dc \uc2dc\uc791', nextTap:'\uc544\ubb34 \uacf3\uc774\ub098 \ud0ed\ud558\uba74 \ub2e4\uc74c \uc2a4\ud14c\uc774\uc9c0', againTap:'\uc544\ubb34 \uacf3\uc774\ub098 \ud0ed\ud558\uba74 \ub2e4\uc2dc \ub2ec\ub9ac\uae30',
@@ -1684,7 +1686,7 @@ function lettering(s, w, sk){            // the sign lettering as inline SVG, so
 function big(s, o){ return /^[A-Z0-9 !+%>-]+$/i.test(s) ? lettering(s, o ? -1 : 1.5) : '<span class="ko">' + s + '</span>'; }
 function fmt(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function starSvg(on){ return '<svg class="st' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.9l-6.5 3.6L7 14.300 1.600 9.300l7.300-.8z"/></svg>'; }
-function show(id){ ['home','over','clear','pause'].forEach(function(s){ $(s).classList.toggle('on', s === id); }); app.dataset.screen = id || 'play'; }
+function show(id){ if(id === 'over') adOpportunity('gameover'); if(id === 'clear') adOpportunity('clear'); ['home','over','clear','pause'].forEach(function(s){ $(s).classList.toggle('on', s === id); }); app.dataset.screen = id || 'play'; }
 
 var hudC = {};
 function put(id, v){ if(hudC[id] === v) return; hudC[id] = v; $(id).textContent = v; }
@@ -1747,6 +1749,108 @@ function pause(on){ if(G.screen !== 'play' || P.dead) return; G.paused = on === 
 
 /* ---------- messages: same contract as the other nine games ---------- */
 function notify(type, data){ try{ if(window.parent && window.parent !== window){ var m = { source:'popply-game', type:type, game:'slamlane' }; Object.keys(data || {}).forEach(function(k){ m[k] = data[k]; }); window.parent.postMessage(m, '*'); } }catch(e){} }
+
+/* ---------- v19: game-over ad opportunity hook + score share ---------- */
+var SHARE_URL = 'https://popply-arcade.vercel.app';
+var AD = { cooldownMs:60000, last:-1e9, count:0 };
+var SH = { count:0, text:'', timer:0 };
+
+  // No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+  function showShareBox(text){
+    try{
+      var box = $('shareBox');
+      if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+      box.innerHTML = '<b></b><span></span>';
+      box.firstChild.textContent = t('copyHint');
+      box.lastChild.textContent = text;
+      box.classList.add('on');
+      clearTimeout(SH.boxTimer);
+      SH.boxTimer = setTimeout(function(){ box.classList.remove('on'); }, 9000);
+    }catch(e){}
+  }
+// Called once when a result screen (wrecked / stage clear) opens.
+// One opportunity per 60 s per session so retries and chained clears never spam the host.
+// CrazyGames SDK first (only on the CrazyGames build); otherwise the Popply portal message.
+function adOpportunity(when){
+  try{
+    var now = performance.now();
+    if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+    AD.last = now; AD.count++;
+    var CG = window.CrazyGames && window.CrazyGames.SDK;
+    if(CG){
+      try{
+        if(CG.environment === 'crazygames' || CG.environment === 'local'){
+          var adMod = CG.ad;
+          if(adMod && typeof adMod.requestAd === 'function'){
+            adMod.requestAd('midgame', {
+              adStarted: function(){ adDuck(true); },
+              adFinished: function(){ adDuck(false); },
+              adError: function(){ adDuck(false); }
+            });
+            return 'sdk';
+          }
+        }
+      }catch(e){}
+    }
+    notify('ad_opportunity', { when:when || 'gameover', score:G.score, stage:G.stage, mode:G.mode });
+    return 'portal';
+  }catch(e){ return false; }
+}
+function adDuck(on){
+  try{
+    if(muted || !A) return;
+    if(on) A.ac.suspend().catch(function(){});
+    else if(!document.hidden) A.ac.resume().catch(function(){});
+  }catch(e){}
+}
+function copyShareText(text, done){
+  function legacy(){
+    var ok = false;
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+      document.body.removeChild(ta);
+    }catch(e){ ok = false; }
+    return ok;
+  }
+  function clip(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacy()); }); return; }catch(e){}
+    }
+    done(legacy());
+  }
+  if(typeof navigator.share === 'function'){
+    try{
+      navigator.share({ title: t('shareTitle'), text: text }).then(function(){ done(true); }, function(err){
+        if(err && err.name === 'AbortError'){ done(false); return; }
+        clip();
+      });
+      return;
+    }catch(e){}
+  }
+  clip();
+}
+function shareScore(btn){
+  var pts = Math.max(0, Math.round(G.score));
+  var url = SHARE_URL + '/#play=slamlane&c=' + pts;
+  // t() in this game takes no variables: fill the template by hand
+  var text = G.mode === 'endless' ? t('shareTxtEndless').split('{score}').join(fmt(pts)).split('{url}').join(url)
+    : t('shareTxt').split('{n}').join(String(G.stage)).split('{score}').join(fmt(pts)).split('{url}').join(url);
+  SH.text = text;
+  copyShareText(text, function(ok){
+    if(!ok){ showShareBox(text); return; }
+    if(!btn) return;
+    SH.count++;
+    btn.textContent = t('copied');
+    btn.classList.add('copied');
+    clearTimeout(SH.timer);
+    SH.timer = setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+  });
+}
 window.addEventListener('message', function(e){
   var d = e.data; if(!d || d.source !== 'popply') return;
   if(!inPortal){ inPortal = true; $('btnMute').style.display = 'none'; }   // the portal bar owns the sound button
@@ -1782,7 +1886,7 @@ app.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 app.addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return; audioOn(); snd('ui', {}); var a = b.getAttribute('data-act'), s = +b.getAttribute('data-stage');
   if(s) return start('stage', s);
-  if(a === 'play') start('stage', progress.unlocked); if(a === 'night') start('endless', 0); if(a === 'home') goHome(); if(a === 'pause') pause(true); if(a === 'resume') pause(false); if(a === 'restart') start(G.mode, G.stage); if(a === 'mute') setMute(!muted); if(a === 'slam') trySlam();
+  if(a === 'play') start('stage', progress.unlocked); if(a === 'night') start('endless', 0); if(a === 'home') goHome(); if(a === 'pause') pause(true); if(a === 'resume') pause(false); if(a === 'restart') start(G.mode, G.stage); if(a === 'mute') setMute(!muted); if(a === 'slam') trySlam(); if(a === 'share') shareScore(b);
   if(a === 'quality') setQuality(b.getAttribute('data-q'));
   if(a === 'lang'){ LANG = LANG === 'ko' ? 'en' : 'ko'; lsSet(KEY.lang, LANG); paint(); notify('lang', { lang:LANG }); }
   if(b.blur) b.blur();
@@ -1846,7 +1950,7 @@ function boot(){
   paint(); G.readyAt = performance.now(); requestAnimationFrame(frame);
 }
 window.__SL = window.__game = {
-  version:3, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z),
+  version:3, get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; }, get shareInfo(){ return { count:SH.count, text:SH.text }; }, get state(){ return { screen:G.screen, paused:G.paused, mode:G.mode, stage:G.stage, score:G.score, best:best, combo:G.combo, maxCombo:G.maxCombo, mult:mult(), smashed:G.smashed, grazes:G.grazes, crashes:G.crashes, armor:P.armor, charge:+P.charge.toFixed(3), slam:+P.slam.toFixed(2), z:+P.z.toFixed(1), len:G.st.len, x:+P.x.toFixed(2), y:+P.y.toFixed(2), speed:+P.v.toFixed(1), drift:!!P.drift, air:!!P.air, dead:P.dead, time:+G.time.toFixed(2), stars:G.stars, over:G.over, cars:cars.length, muted:muted, lang:LANG, seed:G.seed, reduced:REDUCED, hitStops:G.hitStops, firstInput:G.firstInput, readyAt:G.readyAt, audio:A ? A.ac.state : 'none', theme:themeAt(P.z).id, tunnel:inTunnel(P.z),
     hyper:!!G.hyper, slamStreak:G.slamStreak, hypers:G.hypers, jumps:G.jumps, bossHp:G.boss ? G.boss.hp : 0, bossMax:G.boss ? G.boss.hpMax : 0, bossDz:G.boss ? +(G.boss.z - P.z).toFixed(1) : 0, bossKills:G.bossKills, bossCount:G.bossCount, onc:cars.filter(function(c){ return c.onc && !c.st; }).length, oncSpawned:G.oncSpawned, ramps:jramps.filter(function(j){ return !j.hit; }).length, pads:pads.filter(function(p){ return !p.hit; }).length, slow:+G.slowmo.toFixed(2), slamExt:+G.slamExt.toFixed(2), oncLead:oncLead(), hyperLock:Math.max(0, +(G.hyperLock - G.time).toFixed(1)) }; },
   get perf(){ return { level:LEVELS[LV].name, w:RW, h:RH, draws:STAT.draws, tris:Math.round(STAT.tris), frames:G.frames, gpu:G.gpu, hdr:HDR, refl:!!T.refl, sc:QL.sc, px:QL.px, msaa:QL.msaa, bloom:QL.bloom, far:QL.far, dpr:+DPR.toFixed(2) }; },
   get quality(){ return { level:LEVELS[LV].name, lv:LV, mode:QUALITY, start:fps.start, sc:QL.sc, px:QL.px, msaa:QL.msaa, refl:QL.refl, bloom:QL.bloom, far:QL.far, fx:QL.fx, w:RW, h:RH, dpr:+DPR.toFixed(2), good:fps.good, hold:fps.hold, avg:+(fps.avg * 1000).toFixed(1), lock:fps.lock }; },

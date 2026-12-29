@@ -28,7 +28,7 @@ report = []
 
 def sub_once(pattern, repl, label, flags=0):
     global html
-    new, n = re.subn(pattern, repl, html, count=1, flags=flags)
+    new, n = re.subn(pattern, lambda m: repl, html, count=1, flags=flags)
     report.append((label, n))
     html = new
 
@@ -108,6 +108,29 @@ FIX = """
   }
 """
 sub_once(r"\n  @media \(prefers-reduced-motion:reduce\)\{", FIX + "\n  @media (prefers-reduced-motion:reduce){", "short_viewport_css")
+
+# 7. v19: score-share text points at CrazyGames, not at the Popply portal
+sub_once(r"var SHARE_URL = 'https://popply-arcade\.vercel\.app';",
+         "var SHARE_URL = 'https://www.crazygames.com/game/core-breaker';", "share_url_crazygames")
+
+# 8. v19: CrazyGames SDK v3 (video ads). Loaded only when hosted on crazygames.com (or ?useLocalSdk=true),
+# so local verification and other hosts make no external request and the game code stays SDK-free there.
+CG_SDK = """<script>
+/* CrazyGames SDK v3 — video ads bridge. Hosted on crazygames.com only; off CrazyGames nothing is loaded. */
+(function(){
+  try{
+    var host = location.hostname || '';
+    if(!(/(^|\\.)crazygames\\.com$/i.test(host) || location.search.indexOf('useLocalSdk=true') !== -1)) return;
+    var s = document.createElement('script');
+    s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+    s.onload = function(){ try{ if(window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.init){ var p = window.CrazyGames.SDK.init(); if(p && p.catch) p.catch(function(){}); } }catch(e){} };
+    s.onerror = function(){};
+    (document.head || document.documentElement).appendChild(s);
+  }catch(e){}
+})();
+</script>
+"""
+sub_once(r"</head>", CG_SDK + "</head>", "crazygames_sdk_loader", flags=re.I)
 
 # sanity: no popply / vercel references left (case-insensitive)
 leftover = sorted(set(re.findall(r"(?i)popply|_vercel|vercel\.app", html)))

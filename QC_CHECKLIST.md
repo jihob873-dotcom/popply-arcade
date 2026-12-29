@@ -88,6 +88,9 @@
 | P-08 | 언어 전환 | EN/KO 토글이 로비·카드·플레이어·게임까지 전파, `html[lang]` 갱신 | 수동 | Major |
 | P-09 | 공유 | 최고점 챌린지 딥링크(`#play=<id>&c=<n>`) 동작, 문구 표시 | `deep_link` | Minor |
 | P-10 | 개인정보 | 계정·쿠키·추적 스크립트 0, 저장은 localStorage만 | 코드 | Blocker |
+| P-11 | 게임오버 광고 기회 훅 | 대표작(Core Breaker·SLAMLANE·Orbit Snap)이 **게임오버/클리어 결과 화면 진입 시 광고 기회 1회**를 보낸다 — 포털 `postMessage({source:'popply-game', type:'ad_opportunity', when:'gameover'|'clear'})` 또는 CrazyGames 빌드의 `window.CrazyGames.SDK.ad.requestAd('midgame', {adStarted, adFinished, adError})`. **세션당 60초 쿨다운**으로 연속 요청 0. SDK 없는 로컬·라이브에서 콘솔 오류 0. 포털은 광고를 띄우지 않고 `popply.adOpps`에 횟수만 기록 | `game_<id>_ad_opportunity`, `tools/share_ad_check.py` | Major |
+| P-12 | 결과 화면 점수 공유 | 대표작 결과 화면(게임오버·클리어)에 `Share score`/`점수 공유` 버튼 **1줄**(nowrap) — 점수·스테이지·`https://popply-arcade.vercel.app/#play=<id>&c=<score>` 텍스트를 `navigator.share` 또는 `navigator.clipboard.writeText`(폴백 `execCommand('copy')`)로 복사하고 `Copied!`/`복사됨` 피드백 1.6초. 클립보드가 막힌 미니앱 웹뷰에서는 같은 문구를 길게 눌러 복사할 수 있는 선택 상자를 보여준다. 390px·1280px에서 줄바꿈·겹침 0, 가로 스크롤 0 | `game_<id>_share_button`, `tools/share_ad_check.py` | Major |
+| P-13 | 목표 세션 3분+ | **Poki Player Fit 기준: 500명 중 125명(25%)이 3분 이상 플레이**. 한 판은 30초~2분(J-12)이되 결과 화면의 `다음 스테이지`/`다시 도전`/`점수 공유`로 세션이 이어져 **평균 세션 3분+**를 목표로 한다. 측정: 세션 시간 7일 창(Vercel Analytics 로그인 필요 — 현재 미확인) | 세션 시간(지표) · 표본 4(kuyimobile 2026-02-03) | Major |
 
 ## E. 반응형 / 접근성 (R)
 
@@ -160,6 +163,17 @@
 | S-09 | 재실행 유지 | 새로고침 후 해금·별 유지 | `localStorage` 재로드 | Major |
 | S-10 | 클리어 가능성 | 모든 스테이지의 파괴 가능 블록이 강철에 완전히 가려지지 않음(정적 검사) | `tools/playtest.py --static` | Blocker |
 
+## K. 목표 세션 3분 기준 (v19 · 2026-12-30)
+
+> 근거: **Poki Player Fit Test — 500명 중 125명(25%)이 3분 이상 플레이하면 통과**(kuyimobile 2026-02-03). Playgama 실측은 런치→플레이 20%·평균 2:39에서 $0(표본 3, 2026-12-29).
+
+- **목표**: 대표작(Core Breaker·SLAMLANE·Orbit Snap) 세션은 **3분+**다. 한 판(30초~2분, J-12)이 여러 판으로 이어져 3분을 넘기도록 결과 화면의 `다음 스테이지`/`다시 도전`/`점수 공유` 한 줄 동선을 유지한다.
+- **유지 항목(매 회차 회귀 검수)**: ① 게임오버·클리어 결과 화면의 **광고 기회 훅(P-11)** ② **점수 공유 버튼(P-12)** — `python3 tools/share_ad_check.py --url https://popply-arcade.vercel.app --tag <회차>` → **0 failed**, `qc_audit.py`의 `game_<id>_ad_opportunity`·`game_<id>_share_button` 6검사 PASS.
+- **측정**: 세션 시간(7일 창). Vercel Analytics 로그인 전까지 지표는 '미확인'으로 기록하고, 확인 후 25% 기준선을 분기별로 본다.
+- **금지**: 플레이를 늘리려는 과금·강제 대기 없음. 광고는 결과 화면에서만, 60초 쿨다운 안에서만 요청한다(P-11). 포털 화면에는 광고를 표시하지 않는다(P-03 유지).
+
+---
+
 ## H. 출시 절차 (릴리스 게이트)
 
 1. `python3 tools/qc_audit.py` (로컬) → FAIL 0
@@ -195,6 +209,9 @@
 | V3-01 | `progress_band`, `achievements_grid` |
 | V3-02 | `detail_sheet`, `player_mission_hud` |
 | V3-03 | `stage_map_view` |
+| P-11 | `game_<id>_ad_opportunity` (qc_audit) · `share_ad_check.py`의 `ad_opportunity(gameover)`·`ad cooldown` |
+| P-12 | `game_<id>_share_button` (qc_audit) · `share_ad_check.py`의 `share button`·`share click feedback`·`share text`·`fallback share text box` |
+| P-13 | 세션 시간 지표(자동 아님 — Vercel Analytics 확인 후 7일 창으로 본다) |
 
 ---
 
@@ -310,3 +327,16 @@
 | 검증 (라이브) | `qc_audit.py --url --tag night12-after` **90/90 PASS** · `verify.py --live` **81/81 PASS (problems 0)** · `playtest.py --url --games slamlane --tag night12-after` **0/0/0** |
 | 배포 (v18) | `dpl_HHtgY4G7PHnXMSZHr1tbyCNEvteT` READY · https://popply-arcade.vercel.app · 라이브 `games/slamlane/` sha256 로컬과 동일(`9d1f1473…f47f4b`) · `index.html` 동일(`c65a6032…4f1ba`) |
 | 육안 확인 스크린샷 | `shots/night12-after-desktop-lobby.png`·`night12-after-mobile-lobby.png`·`night12-after-mobile-ko.png`(히어로 EN/KO 5줄·4줄, 겹침·잘림 0) · `shots/playtest-night12-after-slam-home.png`(Graphics Auto/High/Lite 행) · `shots/playtest-night12-after-slam-pause.png` · `…-slam-play.png` · `…-mobile-slamlane.png` · 폭발 전후 비교 `shots/v3-before-v17-blast-1-b.png` vs `shots/v3-after2-blast-1-b.png`/`-c.png` |
+
+## v19 델타 (2026-12-30 · 게임오버 광고 기회 훅 + 결과 화면 '점수 공유' + 목표 세션 3분 기준)
+
+| 항목 | 현재 기준 |
+|---|---|
+| 광고 기회 훅 (P-11) | 대표작 3종에 `adOpportunity(when)` — Core Breaker·Orbit Snap은 `showScreen('over'|'clear')`, SLAMLANE은 `show(id)`에서 **결과 화면 진입 시 1회** 호출. 브리지: `window.CrazyGames.SDK.ad`가 있으면 `requestAd('midgame', {adStarted, adFinished, adError})`(+광고 동안 오디오 duck `adDuck`), 없으면 `notify('ad_opportunity', {when, score, stage})` → `{source:'popply-game', type:'ad_opportunity', game, when:'gameover'|'clear', score, stage}`. **세션당 60초 쿨다운**(`AD.cooldownMs=60000`) — 같은 세션의 다음 결과 화면은 요청하지 않음. 훅: `__CB/__SL/__OS.adInfo` → `{count,last,cooldownMs}`. 포털은 광고를 띄우지 않고 `localStorage['popply.adOpps']`에 횟수만 기록(`__PORTAL.adOpps()`), P-03 유지 |
+| CrazyGames 빌드 | `crazygames/tools/build_crazygames.py`: `SHARE_URL` → `https://www.crazygames.com/game/core-breaker`, `notify` 비활성 유지, **호스트가 crazygames.com(또는 `?useLocalSdk=true`)일 때만** SDK v3 스크립트를 불러 `SDK.init()` — 로컬·다른 호스트는 외부 요청 0·콘솔 0. `leftover_portal_refs: 0`, 빌드 138.6KB·zip 39.7KB |
+| 점수 공유 (P-12) | 결과 화면 버튼 `Share score`/`점수 공유` — CB `#btnShareClear`(Replay·Share·Map 3열 `.btn-row.three`)·`#btnShareOver`(Map·Share 2열 `.btn-row`), SL `[data-act="share"]`(over 2열·clear 3열 `.row.three`), OS `#btnShareClear`·`#btnShareOver`(2열 `.btn-row`). 클릭 → `navigator.share`(있으면) → 실패/부재 시 `navigator.clipboard.writeText` → `execCommand('copy')` 폴백 → 버튼 라벨 `Copied!`/`복사됨` 1.6초 + `.copied` 강조. 클립보드·공유 모두 막힌 미니앱 웹뷰에서는 `#shareBox`(선택 가능한 공유 문구, 9초) 표시. 문구 `… · Stage {n} · {score} pts — beat me: https://popply-arcade.vercel.app/#play=<id>&c=<score>`(KO 동일, SL 엔들리스 `Night Run`·OS 엔들리스 `Surge`). `__CB/__SL/__OS.shareInfo` → `{count,text}`. 포털 iframe `allow`에 `clipboard-write; web-share` 추가. 480px 이하 3열은 11.5px·padding 3px, CB `.clear-wrap{width:100%}`로 340px 폭 확보 |
+| 툴 | `tools/qc_audit.py`: `AD_REC`(ad_opportunity 메시지 수집) + 대표작 3종 `game_<id>_ad_opportunity`·`game_<id>_share_button` 6검사 추가(**90→96**). `tools/share_ad_check.py` 신규: 1280×800·390×844(터치) × 3종 × 게임오버/클리어/쿨다운/복사 피드백/문구/오버플로/KO 라벨/클립보드 차단 폴백 **75검사** + 스크린샷 `shots/v19-<tag>-<vp>-<game>-{over,over-copied,clear}.png` |
+| 검증 (v19) | 로컬 `qc_audit.py --tag v19-local` **96/96 PASS (0 problems)** · `share_ad_check.py --tag local` **75/75 PASS** · `verify.py --live` **86 passed / 0 failed / problems 0** · `verify_crazygames.py` 12해상도 **PROBLEMS 0**(external 0·console 0) · 단일 파일 **763.0KB(781,353B)** — v15 M-06 예외(1MB 이내) |
+| 배포 (v19) | `dpl_6P1iVChJ6Smhaebn8uquxYwx423D` READY · https://popply-arcade.vercel.app · 라이브 `games/core-breaker/index.html` 142,307B·`index.html` 158,522B 로컬과 sha256 동일 · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신(763.0KB) |
+| 라이브 검증 (v19) | `qc_audit.py --url --tag v19-live` **96/96 PASS** · `verify.py --live https://popply-arcade.vercel.app` **86 passed / 0 failed / problems 0** · `playtest.py --url --games slamlane,core-breaker,orbit-snap --tag v19-live` **0 blocker / 0 major / 0 minor** · `share_ad_check.py --url https://popply-arcade.vercel.app --tag live` **75/75 PASS** |
+| 육안 확인 스크린샷 (라이브) | `shots/v19-live-desktop1280-core-breaker-over.png` · `v19-live-desktop1280-core-breaker-clear.png` · `v19-live-mobile390-core-breaker-over-copied.png`(Copied!) · `v19-live-mobile390-core-breaker-clear.png` · `v19-live-desktop1280-slamlane-over.png` · `v19-live-desktop1280-slamlane-clear.png`(Restart·Home·Share score 3열) · `v19-live-mobile390-orbit-snap-over-copied.png` · `v19-live-fallback-noclipboard.png`(클립보드 차단 시 선택 상자) — 겹침·줄바꿈 깨짐·가로 스크롤 0 |

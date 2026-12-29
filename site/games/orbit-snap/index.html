@@ -125,6 +125,10 @@
   .btn:active{transform:scale(.975);}
   .btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--ink);}
   .btn.mini{height:46px;font-size:13px;}
+  .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .btn-row .btn{margin-top:0;padding:0 6px;min-width:0;white-space:nowrap;}
+  .btn.mini.copied{background:rgba(76,201,240,.16);border-color:rgba(76,201,240,.6);color:var(--cyan);}
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
   .actions{max-width:340px;margin:16px auto 0;}
   .howto{margin-top:14px;font-size:11px;line-height:1.6;color:var(--ink3);font-weight:700;}
   .howto b{color:var(--ink2);}
@@ -271,7 +275,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="allclear" id="allClear" style="display:none">All 12 orbits cleared</div>
     <div class="actions">
       <button class="btn" id="btnNext">Next stage</button>
-      <button class="btn ghost mini" id="btnClearList">Stages</button>
+      <div class="btn-row">
+        <button class="btn ghost mini" id="btnClearList">Stages</button>
+        <button class="btn ghost mini" id="btnShareClear" type="button">Share score</button>
+      </div>
     </div>
     <p class="sub" id="clrSub" style="font-size:12px;margin-top:10px"></p>
   </div>
@@ -293,7 +300,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <p class="sub" id="ovSub" style="font-size:12px;margin-top:12px">Tap anywhere to play again</p>
     <div class="actions">
       <button class="btn" id="btnRetry">Play again</button>
-      <button class="btn ghost mini" id="btnOverList">Stages</button>
+      <div class="btn-row">
+        <button class="btn ghost mini" id="btnOverList">Stages</button>
+        <button class="btn ghost mini" id="btnShareOver" type="button">Share score</button>
+      </div>
     </div>
   </div>
 </div>
@@ -347,7 +357,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       paused:'PAUSED', pauseTitle:'Paused', pauseSub:'The core holds its breath.',
       resume:'Resume', restart:'Restart',
       noCharge:'No charge!', snapTxt:'SNAP +{n}',
-      soundOn:'Sound on', soundOff:'Sound off', langBtn:'KO'
+      soundOn:'Sound on', soundOff:'Sound off', langBtn:'KO',
+      share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'Orbit Snap — Popply',
+      shareTxt:'Orbit Snap · Stage {n} · {score} pts — beat me: {url}', shareTxtEndless:'Orbit Snap · Surge · {score} pts — beat me: {url}'
     },
     ko:{
       kicker:'중력 스냅 아케이드',
@@ -372,7 +384,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       paused:'일시정지', pauseTitle:'일시정지', pauseSub:'코어가 숨을 고르고 있습니다.',
       resume:'계속하기', restart:'재시작',
       noCharge:'충전 없음!', snapTxt:'스냅 +{n}',
-      soundOn:'소리 켜짐', soundOff:'소리 꺼짐', langBtn:'EN'
+      soundOn:'소리 켜짐', soundOff:'소리 꺼짐', langBtn:'EN',
+      share:'점수 공유', copied:'복사됨', copyHint:'길게 눌러 점수를 복사하세요', shareTitle:'오빗 스냅 — Popply',
+      shareTxt:'오빗 스냅 · {n}스테이지 · {score}점 — 이길 수 있어? {url}', shareTxtEndless:'오빗 스냅 · 서지 · {score}점 — 이길 수 있어? {url}'
     }
   };
   var LANG = lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en');
@@ -715,6 +729,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
      5. run control
      ========================================================= */
   function showScreen(name){
+    if(name === 'clear') adOpportunity('clear');
+    if(name === 'over') adOpportunity('gameover');
     ['scrHome','scrClear','scrOver','scrPause'].forEach(function(id){ $(id).classList.remove('on'); });
     $('sky').classList.toggle('on', !!name);
     if(name === 'home') $('scrHome').classList.add('on');
@@ -812,6 +828,108 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       progress:{unlocked:progress.unlocked, stars:progress.stars, game:'orbit-snap'}});
   }
   function notifyScore(){ notify('score', {score:G.score, best:G.best}); }
+
+  /* =========================================================
+     5b. v19: game-over ad opportunity hook + score share
+     ========================================================= */
+  var SHARE_URL = 'https://popply-arcade.vercel.app';
+  var AD = { cooldownMs:60000, last:-1e9, count:0 };
+  var SH = { count:0, text:'', timer:0 };
+
+  // No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+  function showShareBox(text){
+    try{
+      var box = $('shareBox');
+      if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+      box.innerHTML = '<b></b><span></span>';
+      box.firstChild.textContent = t('copyHint');
+      box.lastChild.textContent = text;
+      box.classList.add('on');
+      clearTimeout(SH.boxTimer);
+      SH.boxTimer = setTimeout(function(){ box.classList.remove('on'); }, 9000);
+    }catch(e){}
+  }
+  // Called once when a result screen (stage clear / game over) opens.
+  // One opportunity per 60 s per session so retries and chained clears never spam the host.
+  // CrazyGames SDK first (only on the CrazyGames build); otherwise the Popply portal message.
+  function adOpportunity(when){
+    try{
+      var now = performance.now();
+      if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+      AD.last = now; AD.count++;
+      var CG = window.CrazyGames && window.CrazyGames.SDK;
+      if(CG){
+        try{
+          if(CG.environment === 'crazygames' || CG.environment === 'local'){
+            var adMod = CG.ad;
+            if(adMod && typeof adMod.requestAd === 'function'){
+              adMod.requestAd('midgame', {
+                adStarted: function(){ adDuck(true); },
+                adFinished: function(){ adDuck(false); },
+                adError: function(){ adDuck(false); }
+              });
+              return 'sdk';
+            }
+          }
+        }catch(e){}
+      }
+      notify('ad_opportunity', {when: when || 'gameover', score: G.score, stage: G.stage});
+      return 'portal';
+    }catch(e){ return false; }
+  }
+  function adDuck(on){
+    try{
+      if(muted || !actx) return;
+      if(on){ if(actx.state === 'running') actx.suspend(); }
+      else if(actx.state === 'suspended' && !document.hidden) actx.resume();
+    }catch(e){}
+  }
+  function copyShareText(text, done){
+    function legacy(){
+      var ok = false;
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+        document.body.removeChild(ta);
+      }catch(e){ ok = false; }
+      return ok;
+    }
+    function clip(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        try{ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacy()); }); return; }catch(e){}
+      }
+      done(legacy());
+    }
+    if(typeof navigator.share === 'function'){
+      try{
+        navigator.share({ title: t('shareTitle'), text: text }).then(function(){ done(true); }, function(err){
+          if(err && err.name === 'AbortError'){ done(false); return; }
+          clip();
+        });
+        return;
+      }catch(e){}
+    }
+    clip();
+  }
+  function shareScore(btn){
+    var pts = Math.max(0, Math.round(G.score));
+    var url = SHARE_URL + '/#play=orbit-snap&c=' + pts;
+    var text = G.mode === 'endless' ? t('shareTxtEndless', {score:fmt(pts), url:url}) : t('shareTxt', {n:G.stage, score:fmt(pts), url:url});
+    SH.text = text;
+    copyShareText(text, function(ok){
+      if(!ok){ showShareBox(text); return; }
+      if(!btn) return;
+      SH.count++;
+      btn.textContent = t('copied');
+      btn.classList.add('copied');
+      clearTimeout(SH.timer);
+      SH.timer = setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+    });
+  }
 
   function clearStage(){
     if(G.screen !== 'play') return;
@@ -1220,6 +1338,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('clrCombo').textContent = '×' + G.maxCombo; $('clrComboLbl').textContent = t('maxComboLbl');
     $('btnNext').textContent = G.stage >= TOTAL ? t('stages') : t('next');
     $('btnClearList').textContent = t('stages');
+    $('btnShareClear').textContent = t('share');
     $('allClear').style.display = (G.stage >= TOTAL && clearedCount() >= TOTAL) ? 'block' : 'none';
     $('allClear').textContent = t('allClear');
     $('clrSub').textContent = G.stars >= 3 ? t('threeStar') : (G.stars === 2 ? t('twoStar') : t('oneStar'));
@@ -1239,6 +1358,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('ovSub').textContent = t('ovTap');
     $('btnRetry').textContent = t('retry');
     $('btnOverList').textContent = t('stages');
+    $('btnShareOver').textContent = t('share');
   }
   function applyLang(){
     document.documentElement.lang = LANG;
@@ -1591,6 +1711,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   $('btnClearList').addEventListener('click', function(){ sfx.click(); goHome(); });
   $('btnRetry').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); retry(); });
   $('btnOverList').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); goHome(); });
+  $('btnShareClear').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); shareScore($('btnShareClear')); });
+  $('btnShareOver').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); shareScore($('btnShareOver')); });
   $('btnResume').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); resume(); });
   $('btnRestart').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); retry(); });
   $('btnPauseList').addEventListener('click', function(e){ e.stopPropagation(); sfx.click(); goHome(); });
@@ -1757,6 +1879,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       };
     },
     get progress(){ return {unlocked:progress.unlocked, stars:Object.assign({}, progress.stars), total:starSum()}; },
+    get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; },
+    get shareInfo(){ return { count:SH.count, text:SH.text }; },
     get totalStages(){ return TOTAL; },
     get stages(){
       return STAGES.map(function(s, i){ return {n:i + 1, en:s.en, ko:s.ko, time:s.time, spd:s.spd,

@@ -860,7 +860,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     </div>
   </div>
   <div class="stage">
-    <div class="stage-inner"><div class="frame" id="pFrameWrap"><iframe id="pFrame" title="Game" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe></div></div>
+    <div class="stage-inner"><div class="frame" id="pFrameWrap"><iframe id="pFrame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write; web-share" allowfullscreen></iframe></div></div>
     <div class="loader" id="loader"><div><i></i><span data-i18n="loading">Loading</span></div></div>
   </div>
   <div class="pnext">
@@ -2175,6 +2175,19 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         if(state.open && state.open.id === 'core-breaker') paintPlayer(state.open);
       }
     }
+    if(d.type === 'ad_opportunity' && d.game){
+      /* v19: a game reached a natural ad break (game over / stage clear). The portal shows no ads:
+         record the opportunity so the 7-day ad/session measurement can be read from localStorage. */
+      try{
+        var ao = JSON.parse(localStorage.getItem('popply.adOpps') || '{}');
+        ao.total = (ao.total || 0) + 1;
+        ao[d.game] = (ao[d.game] || 0) + 1;
+        ao.games = ao.games || {};
+        ao.games[d.game] = (ao.games[d.game] || 0) + 1;
+        ao.last = { game:d.game, when:d.when || 'gameover', score:d.score || 0, stage:d.stage || 0, t:Date.now() };
+        localStorage.setItem('popply.adOpps', JSON.stringify(ao));
+      }catch(e){}
+    }
     if(d.type === 'home') closeGame();
     if(d.type === 'next' && d.game){ openGame(d.game); }
     if(d.type === 'lang' && STR[d.lang] && d.lang !== LANG){ LANG = d.lang; applyLang(); }
@@ -2219,6 +2232,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     setLang: function(l){ LANG = l; applyLang(); },
     setMuted: setMuted,
     detail: openDetail,
+    adOpps: function(){ try{ return JSON.parse(localStorage.getItem('popply.adOpps') || 'null'); }catch(e){ return null; } },
     version: 3
   };
 })();

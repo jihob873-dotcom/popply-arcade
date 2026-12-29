@@ -166,6 +166,21 @@ OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfe
            "2048-blitz": "forceOver", "neon-orbit": "forceOver", "beat-drop": "forceOver",
            "merge-meadow": "forceOver", "sky-hopper": "forceOver", "orbit-snap": "forceOver",
            "slamlane": "forceOver"}
+# v19: games that must announce an ad opportunity on the game-over screen and offer score share
+AD_SHARE_GAMES = ("core-breaker", "slamlane", "orbit-snap")
+# Records popply-game ad_opportunity messages in the portal window (the game posts to window.parent)
+AD_REC = """window.__qcAdOpps = [];
+  window.addEventListener('message', function(e){ var d = e.data;
+    if (d && d.source === 'popply-game' && d.type === 'ad_opportunity') {
+      (window.__qcAdOpps = window.__qcAdOpps || []).push(d); } });"""
+SHARE_JS = """() => { const w = document.querySelector('#pFrame').contentWindow;
+    const b = [...w.document.querySelectorAll('button')].filter(x => x.offsetParent !== null)
+      .find(x => x.id === 'btnShareOver' || x.getAttribute('data-act') === 'share');
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { text: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height),
+      oneLine: b.scrollWidth <= b.clientWidth + 1, ws: w.getComputedStyle(b).whiteSpace,
+      inView: r.left >= -1 && r.right <= w.innerWidth + 1 && r.top >= 0 && r.bottom <= w.innerHeight + 1 }; }"""
 
 
 # --- MEASURE: performance --------------------------------------------------------
@@ -185,6 +200,7 @@ def audit_url(browser, url):
     out = {}
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
     ctx.add_init_script(AUDIO_INIT)
+    ctx.add_init_script(AD_REC)
     page = ctx.new_page()
     rec = Rec(page)
     resp = page.goto(url, wait_until="load")
@@ -394,6 +410,18 @@ def audit_url(browser, url):
                 over_state = page.evaluate("() => { const w = document.querySelector('#pFrame').contentWindow;"
                                            " const h = w.%s; return h ? h.state : null; }" % hook)
                 g["over_state"] = over_state
+                if gid in AD_SHARE_GAMES:
+                    # v19 P-11: the game-over screen asks for an ad (portal message; the CrazyGames build calls the SDK)
+                    ad_opps = page.evaluate("() => (window.__qcAdOpps || []).filter(function(d){ return d.game === '%s'; })" % gid)
+                    g["ad_opps"] = ad_opps
+                    check("game_%s_ad_opportunity" % gid, "monetize",
+                          any(d.get("when") == "gameover" for d in ad_opps), str(ad_opps)[:160])
+                    # v19 P-12: 'Share score' button on the result screen, one line, inside the frame
+                    share = page.evaluate(SHARE_JS)
+                    g["share_button"] = share
+                    check("game_%s_share_button" % gid, "monetize",
+                          bool(share) and share["oneLine"] and share["inView"] and share["h"] >= 40
+                          and share.get("text") == "Share score" and share.get("ws") == "nowrap", str(share)[:200])
                 box = page.query_selector("#pFrame").bounding_box()
                 page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
                 if gid == "slamlane":
