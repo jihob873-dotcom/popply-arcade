@@ -6,3 +6,6 @@ __pycache__/
 .vercel/
 .env*
 .DS_Store
+
+# local screenshot / QC evidence (kept on disk, not committed)
+shots/
