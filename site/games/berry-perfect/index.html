@@ -239,6 +239,8 @@
   .pause-screen h2{font-family:'Jua',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:30px;margin:0 0 18px;color:var(--forest);}
   .pause-screen .btn{max-width:300px;}
   .again-hint{margin-top:12px;text-align:center;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.02em;}
+  .btn.ghost.copied{background:#EAF6EE;border-color:rgba(62,124,79,.55);color:var(--leaf);}
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
 
   /* toast */
   #toast{
@@ -329,6 +331,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         <button class="btn ghost" id="btnToShop">상점</button>
         <button class="btn ghost" id="btnHome">홈</button>
       </div>
+      <button class="btn ghost" id="btnShareOver" type="button" style="margin-top:10px;white-space:nowrap">Share score</button>
       <div class="again-hint" id="resHint">아무 곳이나 탭하면 다시 시작</div>
     </div>
   </div>
@@ -412,7 +415,9 @@ const L = {
     bought:'구매 완료!', tip:'빨간 순간에 탭!', early:'아직!', spoil:'늦었어요',
     bee:'꿀벌이 대신 땄어요',
     shopKicker:'업그레이드는 계속 남아요',
-    timeUp:'오늘 수확 끝!', againHint:'아무 곳이나 탭하면 다시 시작'
+    timeUp:'오늘 수확 끝!', againHint:'아무 곳이나 탭하면 다시 시작',
+    share:'점수 공유', copied:'복사됨', copyHint:'길게 눌러 점수를 복사하세요', shareTitle:'완벽한 수확',
+    shareTxt:'완벽한 수확 · {score}점 — 이길 수 있어? {url}'
   },
   en:{
     title:'Berry<br>Perfect',
@@ -425,7 +430,9 @@ const L = {
     bought:'Upgraded!', tip:'Tap when it glows!', early:'Not yet', spoil:'Too late',
     bee:'The bee picked it',
     shopKicker:'Upgrades stay forever',
-    timeUp:'Day over!', againHint:'Tap anywhere to play again'
+    timeUp:'Day over!', againHint:'Tap anywhere to play again',
+    share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'Berry Perfect',
+    shareTxt:'Berry Perfect · {score} pts — beat me: {url}'
   }
 };
 let LANG = 'ko';
@@ -729,6 +736,7 @@ function endRun(){
   hud.classList.remove('on');
   renderResult(gain, isBest);
   showScreen('result');
+  adOpportunity('gameover');
   SFX.go();
   notifyParent(run.score, S.best);
 }
@@ -738,6 +746,115 @@ function notifyParent(score, best){
       window.parent.postMessage({ source:'popply-game', type:'score', game:'berry-perfect', score:score, best:best }, '*');
     }
   }catch(e){}
+}
+
+/* =========================================================
+   8b. v21: game-over ad opportunity hook + score share
+   ========================================================= */
+const SHARE_URL = 'https://popply-arcade.vercel.app';
+const AD = { cooldownMs:60000, last:-1e9, count:0 };
+const SH = { count:0, text:'', timer:0 };
+
+// No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+function showShareBox(text){
+  try{
+    let box = document.getElementById('shareBox');
+    if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+    box.innerHTML = '<b></b><span></span>';
+    box.firstChild.textContent = t('copyHint');
+    box.lastChild.textContent = text;
+    box.classList.add('on');
+    clearTimeout(SH.boxTimer);
+    SH.boxTimer = setTimeout(()=>{ box.classList.remove('on'); }, 9000);
+  }catch(e){}
+}
+// Called once when the result screen opens.
+// One opportunity per 60 s per session so rapid retries never spam the host.
+// CrazyGames SDK first (only exists on the CrazyGames build); otherwise the Popply portal message.
+function adOpportunity(when){
+  try{
+    const now = performance.now();
+    if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+    AD.last = now; AD.count++;
+    const CG = window.CrazyGames && window.CrazyGames.SDK;
+    if(CG){
+      try{
+        if(CG.environment === 'crazygames' || CG.environment === 'local'){
+          const adMod = CG.ad;
+          if(adMod && typeof adMod.requestAd === 'function'){
+            adMod.requestAd('midgame', {
+              adStarted: ()=>{ adDuck(true); },
+              adFinished: ()=>{ adDuck(false); },
+              adError: ()=>{ adDuck(false); }
+            });
+            return 'sdk';
+          }
+        }
+      }catch(e){}
+    }
+    if(window.parent && window.parent !== window){
+      window.parent.postMessage({ source:'popply-game', type:'ad_opportunity', game:'berry-perfect', when: when || 'gameover', score: run ? run.score : 0, stage: 0 }, '*');
+    }
+    return 'portal';
+  }catch(e){ return false; }
+}
+function adDuck(on){
+  try{
+    if(muted || !actx) return;
+    if(on){ if(actx.state === 'running') actx.suspend(); }
+    else if(actx.state === 'suspended' && !document.hidden) actx.resume();
+  }catch(e){}
+}
+function copyShareText(text, done){
+  function legacy(){
+    let ok = false;
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+      document.body.removeChild(ta);
+    }catch(e){ ok = false; }
+    return ok;
+  }
+  function clip(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(text).then(()=>{ done(true); }, ()=>{ done(legacy()); }); return; }catch(e){}
+    }
+    done(legacy());
+  }
+  if(typeof navigator.share === 'function'){
+    try{
+      navigator.share({ title: t('shareTitle'), text: text }).then(()=>{ done(true); }, (err)=>{
+        if(err && err.name === 'AbortError'){ done(false); return; }
+        clip();
+      });
+      return;
+    }catch(e){}
+  }
+  clip();
+}
+function shareTpl(k, vars){
+  let s = t(k);
+  Object.keys(vars).forEach(n=>{ s = s.split('{'+n+'}').join(vars[n]); });
+  return s;
+}
+function shareScore(btn){
+  const pts = Math.max(0, Math.round(run ? run.score : 0));
+  const url = SHARE_URL + '/#play=berry-perfect&c=' + pts;
+  const text = shareTpl('shareTxt', { score:pts, url:url });
+  SH.text = text;
+  copyShareText(text, (ok)=>{
+    if(!ok){ showShareBox(text); return; }
+    if(!btn) return;
+    SH.count++;
+    btn.textContent = t('copied');
+    btn.classList.add('copied');
+    clearTimeout(SH.timer);
+    SH.timer = setTimeout(()=>{ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+  });
 }
 function quitRun(){
   if(screen === 'pause') screen = 'play';
@@ -1535,6 +1652,7 @@ function applyLang(){
   document.getElementById('lblTotal').textContent = t('total');
   document.getElementById('shopKicker').textContent = t('shopKicker');
   document.getElementById('btnAgain').textContent = t('again');
+  document.getElementById('btnShareOver').textContent = t('share');
   document.getElementById('btnToShop').textContent = t('shop');
   document.getElementById('btnHome').textContent = t('home');
   document.getElementById('shopTitle').textContent = t('shop');
@@ -1630,6 +1748,7 @@ cv.addEventListener('pointerdown', function(e){
 
 document.getElementById('btnStart').addEventListener('click', ()=>{ if(HAS_AUDIO) ensureAudio(); startRun(); });
 document.getElementById('btnAgain').addEventListener('click', ()=>{ startRun(); });
+document.getElementById('btnShareOver').addEventListener('click', (e)=>{ e.stopPropagation(); shareScore(document.getElementById('btnShareOver')); });
 document.getElementById('scrResult').addEventListener('click', (e)=>{
   if(e.target.closest('button')) return;
   if(screen === 'result') startRun();
@@ -1744,6 +1863,8 @@ window.__BP = {
   get baskets(){ return run ? (run.baskets||0) : 0; },
   setCoins(n){ S.coins = n; lsSet(KEY.coins,n); refreshHome(); renderShop(); },
   buy, endRun,
+  get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; },
+  get shareInfo(){ return { count:SH.count, text:SH.text }; },
   version: 1
 };
 })();

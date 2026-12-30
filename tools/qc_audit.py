@@ -167,7 +167,10 @@ OVER_FN = {"core-breaker": "forceOver", "stack-pulse": "forceOver", "berry-perfe
            "merge-meadow": "forceOver", "sky-hopper": "forceOver", "orbit-snap": "forceOver",
            "slamlane": "forceOver"}
 # v19: games that must announce an ad opportunity on the game-over screen and offer score share
-AD_SHARE_GAMES = ("core-breaker", "slamlane", "orbit-snap")
+# v21: all ten games (the remaining seven joined: stack-pulse, berry-perfect, 2048-blitz, neon-orbit,
+# beat-drop, merge-meadow, sky-hopper)
+AD_SHARE_GAMES = ("core-breaker", "slamlane", "orbit-snap", "stack-pulse", "berry-perfect", "2048-blitz",
+                  "neon-orbit", "beat-drop", "merge-meadow", "sky-hopper")
 # Records popply-game ad_opportunity messages in the portal window (the game posts to window.parent)
 AD_REC = """window.__qcAdOpps = [];
   window.addEventListener('message', function(e){ var d = e.data;

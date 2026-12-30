@@ -1,13 +1,14 @@
 # Core Breaker — CrazyGames 제출값 (복사-붙여넣기용)
 
-작성 2026-12-17 · 대상 빌드 `crazygames/build/index.html` (CrazyGames 독립 실행판)
+작성 2026-12-17 · 갱신 2026-12-31 (v21) · 대상 빌드 `crazygames/build/index.html` (CrazyGames 독립 실행판)
 ※ CrazyGames 개발자 계정 생성·업로드는 하지 않았습니다. 아래 값은 제출 화면에 그대로 넣는 용도입니다.
+※ v21 갱신: **Ads: Yes**(게임오버 전환 광고 `midgame` 사용, 60초 쿨다운) · 빌드 크기·해시 최신화 · SDK v3 로더는 crazygames.com 호스트에서만 동작.
 
 ## 0. 올릴 파일
 
 | 용도 | 파일 | 규격 | 확인 |
 |---|---|---|---|
-| 게임 빌드(ZIP) | `crazygames/build/core-breaker-crazygames.zip` | **20.5 KB** · `index.html` 1개(71.7 KB) · SHA-256 앞 16자 `56f8ad4826b0705a` | ZIP 루트에 `index.html` |
+| 게임 빌드(ZIP) | `crazygames/build/core-breaker-crazygames.zip` | **39.7 KB** · `index.html` 1개(137.9 KB) · ZIP SHA-256 앞 16자 `ff98b7651d2859b4` · `index.html` SHA-256 앞 16자 `ec943f23723b3c69` | ZIP 루트에 `index.html` |
 | 커버 가로 | `crazygames/covers/cover-1920x1080.png` | 1920×1080 (16:9) | 제목만 있음, 테두리·아이콘·문구 없음 |
 | 커버 세로 | `crazygames/covers/cover-800x1200.png` | 800×1200 (2:3) | 같은 팔레트·구도 |
 | 커버 정사각 | `crazygames/covers/cover-800x800.png` | 800×800 (1:1) | 같은 팔레트·구도 |
@@ -38,7 +39,7 @@ Clear a stage without losing a life and you take three stars. The stage map keep
 
 Stage 12 runs on a 75-second clock. Stage 16 splits the field in two. Stage 24 is the core.
 
-No install, no account, no ads.
+No install, no account.
 ```
 
 **Instructions / controls** (조작법 필드)
@@ -58,11 +59,29 @@ breakout, brick breaker, arcade, 2d, singleplayer, high score, skill, keyboard, 
 **Orientation** → `Landscape`
 **Mobile support** → `Yes` (390×844·360×640 터치 실측 통과)
 **In-game purchases** → `No`
-**Ads** → `No` (Basic Launch는 CrazyGames가 광고를 끔)
+**Ads** → `Yes`
+  - 광고는 CrazyGames SDK v3로만 요청합니다. SDK 스크립트와 `SDK.init()`은 호스트가 `crazygames.com`(또는 `?useLocalSdk=true`)일 때만 로드되며, 포털·로컬 빌드에서는 외부 요청이 0건입니다.
+  - **`midgame`** — 게임오버·스테이지 클리어 **결과 화면에 진입할 때 1회** `requestAd('midgame', {adStarted, adFinished, adError})` 호출. 세션당 **60초 쿨다운**(같은 세션에서 바로 재도전·연속 클리어해도 두 번째 요청 없음 — `__CB.adInfo.count`로 실측). 광고 재생 중에는 오디오를 duck(`adStarted`에서 suspend, `adFinished`/`adError`에서 resume)하고, `adError`에서도 게임 흐름을 막지 않습니다.
+  - **`rewarded`** — **현재 사용 안 함.** 향후 부활·보상형 기능(예: 목숨 회복, 추가 아이템)을 넣을 때만 쓰도록 남겨 둔 구분이며, 이 빌드에는 rewarded 광고 호출이 없습니다.
+  - 광고 외 수익·구독·인앱 결제 없음. 포털(Popply) 빌드에는 광고를 띄우지 않고, 도달 횟수만 `localStorage['popply.adOpps']`에 기록합니다.
 **Multiplayer / Account / Login** → `No`
 **Languages** → `English` only
 **Age rating** → PEGI 12 / 13세 이상 (폭력·유혈·도박·채팅 없음)
 **Technology** → `HTML5` (단일 HTML 파일, 라이브러리 0)
+
+---
+
+## 1b. 광고 사용 명세 (v21 · Ads: Yes)
+
+| 구분 | 호출 위치 | 쿨다운 | 비고 |
+|---|---|---|---|
+| `midgame` | 게임오버(목숨 소진)·스테이지 클리어 결과 화면 진입 시 1회 | 세션당 60초 | 결과 화면이 열릴 때만. 일시정지·홈 복귀는 호출 안 함 |
+| `rewarded` | 없음(향후 부활·보상형용으로 예약) | — | 이 빌드에 호출 0건 |
+
+- SDK v3 로더: 호스트가 `crazygames.com`일 때만 `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js">`를 넣고 `CrazyGames.SDK.init()`을 호출합니다. 그 밖의 호스트(로컬 검수 포함)에서는 SDK 요청 자체가 없습니다(`leftover_portal_refs: 0`).
+- SDK가 없거나(포털 빌드·로컬) `requestAd`가 없으면 조용히 넘어가고 포털에는 `{source:'popply-game', type:'ad_opportunity', game, when, score, stage}`만 보냅니다(광고 없음).
+- 게임오버 말고 **스테이지 클리어**에서도 같은 훅이 불립니다(둘 다 결과 화면). 두 화면이 60초 안에 연달아 열리면 두 번째는 요청하지 않습니다.
+- 결과 화면의 `Share score` 버튼은 이 빌드에서 `https://www.crazygames.com/game/core-breaker` 링크로 공유합니다(포털 빌드는 `https://popply-arcade.vercel.app/#play=core-breaker&c=<score>`).
 
 ---
 
@@ -107,11 +126,15 @@ breakout, brick breaker, arcade, 2d, singleplayer, high score, skill, keyboard, 
 | 6 | 짧은 높이(≤600px) 레이아웃 추가 | 원본은 907×510에서 홈 콘텐츠가 위로 53px 잘리고 아래로 51px 넘쳤음(실측 `minTop=-53, maxBottom=561`). 수정 후 `32~476` |
 | 7 | 결과 화면(클리어·게임오버)을 짧은 높이에서 압축하고 배경을 진하게 | 907×510에서 얼어붙은 패들이 `Stage map` 버튼 위로 비쳐 보였음 |
 | 8 | 홈 사운드 버튼을 카드 우상단으로 이동 | 하단 도구 줄이 510px에서 잘렸음 |
+| 9 | (v19) 결과 화면에 `Share score` 버튼 1줄 추가 | 공유 문구·링크는 CrazyGames 주소로 치환 |
+| 10 | (v19) 게임오버·클리어 시 `requestAd('midgame')` + 60초 쿨다운 | CrazyGames SDK v3 권장: 사망·레벨 완료 같은 자연스러운 지점, HTML5는 콜백 3종(`adStarted`/`adFinished`/`adError`) 필수 |
+| 11 | (v19) SDK v3 로더를 `crazygames.com` 호스트에서만 로드 | 로컬·다른 호스트에서 외부 요청 0건 유지 |
 
 ---
 
-## 5. 검증 결과 (2026-12-17, `crazygames/tools/verify_crazygames.py`)
+## 5. 검증 결과 (2026-12-17 최초 / 2026-12-31 v21 빌드로 재확인)
 
+- **v21 재확인(2026-12-31)**: `crazygames/tools/build_crazygames.py` 재빌드 → `crazygames/build/index.html` 141,189B · ZIP 39.7KB · `leftover_portal_refs: 0` · `verify_crazygames.py` 12개 크기 **PROBLEMS 0**(`crazygames/test-shots/verify_crazygames.json`) · 결과 화면 광고 훅·공유 버튼은 포털 빌드 기준 `tools/share_ad_check.py` 라이브 10종 전수 PASS로 검증
 - **11개 크기 전부 문제 0건** (`crazygames/test-shots/verify_crazygames.json`)
   - 데스크톱 10종: 907×510 · 1216×684 · 1077×606 · 821×462 · 1366×768 · 1920×1080 · 1536×864 · 1280×720 · 800×450 · 1080×607
   - 모바일 2종: 390×844 · 360×640 (터치)
@@ -128,9 +151,11 @@ breakout, brick breaker, arcade, 2d, singleplayer, high score, skill, keyboard, 
 
 ## 6. 아직 남은 것
 
-1. **CrazyGames 개발자 계정 생성·게임 업로드** — 지호 님 승인 필요.
+1. **CrazyGames 개발자 계정 생성·게임 업로드** — 지호 님 승인 필요(2027-01-10 제출 재개 예약).
 2. **커버 3종 검수** — 지호 님 확인 전입니다(코드로 그린 시안).
 3. (선택) 원본 포털에도 §4의 6~8번 레이아웃 수정 반영 — 현재는 CrazyGames 빌드에만 적용, 라이브 사이트는 그대로입니다.
+4. **v21 시점 빌드 크기·해시** — §0의 최신 값(39.7 KB / `index.html` 137.9 KB / SHA-256 앞 16자 `ec943f23723b3c69`)으로 제출 화면 확인. 업로드 전 `build_crazygames.py`를 한 번 더 돌리면 동일한 `index.html`이 나옵니다.
+5. **rewarded 광고** — 이번 빌드에는 없음. 부활·보상형 기능을 넣을 때만 추가.
 
 미리보기 영상 2종은 §7대로 제작 완료했습니다(2026-12-17).
 

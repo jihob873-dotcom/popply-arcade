@@ -184,6 +184,10 @@
   .judgebar b{display:block;font-family:var(--display);font-size:15px;margin-bottom:1px;}
   .j-perfect b{color:var(--cyan);} .j-great b{color:var(--lime);} .j-good b{color:var(--amber);} .j-miss b{color:#FF7A93;}
   .res-actions{display:flex;flex-direction:column;gap:8px;}
+  .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .btn-row .btn{margin-top:0;height:46px;padding:0 8px;min-width:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;}
+  .btn.ghost.copied{background:rgba(79,227,255,.16);border-color:rgba(79,227,255,.55);color:var(--cyan);}
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
   .hintline{margin-top:10px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-3);}
 
   #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 130px);transform:translateX(-50%) translateY(8px);
@@ -283,7 +287,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       </div>
       <div class="res-actions">
         <button class="btn primary" id="btnNext">Next track</button>
-        <button class="btn ghost" id="btnReplay">Replay track</button>
+        <div class="btn-row">
+          <button class="btn ghost" id="btnReplay">Replay track</button>
+          <button class="btn ghost" id="btnShareClear" type="button">Share score</button>
+        </div>
         <button class="btn ghost" id="btnClearHome">All tracks</button>
       </div>
       <div class="hintline" id="clearHint">Perfect timing keeps the combo multiplier alive.</div>
@@ -304,7 +311,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       </div>
       <div class="res-actions">
         <button class="btn primary" id="btnRetry">Retry track</button>
-        <button class="btn ghost" id="btnOverHome">All tracks</button>
+        <div class="btn-row">
+          <button class="btn ghost" id="btnOverHome">All tracks</button>
+          <button class="btn ghost" id="btnShareOver" type="button">Share score</button>
+        </div>
       </div>
       <div class="hintline" id="overHint">Tap anywhere to drop back in.</div>
     </div>
@@ -361,7 +371,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       newBest:'New best score', trackLocked:'That track is still locked.',
       ready:'READY', go:'GO', trackWord:'Track',
       stampPerfect:'PERFECT', stampGreat:'GREAT', stampGood:'GOOD', stampMiss:'MISS',
-      starGoal:'3 stars at {n}% accuracy', you:'YOU'
+      starGoal:'3 stars at {n}% accuracy', you:'YOU',
+      share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'Beat Drop',
+      shareTxt:'Beat Drop · Track {n} · {score} pts — beat me: {url}'
     },
     ko:{
       homeKicker:'리듬 아케이드',
@@ -385,7 +397,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       newBest:'최고 기록 갱신', trackLocked:'아직 잠긴 트랙입니다.',
       ready:'준비', go:'시작', trackWord:'트랙',
       stampPerfect:'퍼펙트', stampGreat:'그레이트', stampGood:'굿', stampMiss:'미스',
-      starGoal:'정확도 {n}%에서 별 3개', you:'나'
+      starGoal:'정확도 {n}%에서 별 3개', you:'나',
+      share:'점수 공유', copied:'복사됨', copyHint:'길게 눌러 점수를 복사하세요', shareTitle:'비트 드롭',
+      shareTxt:'비트 드롭 · {n}트랙 · {score}점 — 이길 수 있어? {url}'
     }
   };
   var LANG = lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en');
@@ -771,6 +785,113 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     setLaneDown(-1, false);
   }
   function fail(){ if(screen === 'play') finish('fail'); }
+
+  /* =========================================================
+     5b. v21: ad opportunity hook + result-screen score share
+     ========================================================= */
+  var SHARE_URL = 'https://popply-arcade.vercel.app';
+  var AD = { cooldownMs:60000, last:-1e9, count:0 };
+  var SH = { count:0, text:'', timer:0 };
+
+  // No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+  function showShareBox(text){
+    try{
+      var box = $('shareBox');
+      if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+      box.innerHTML = '<b></b><span></span>';
+      box.firstChild.textContent = t('copyHint');
+      box.lastChild.textContent = text;
+      box.classList.add('on');
+      clearTimeout(SH.boxTimer);
+      SH.boxTimer = setTimeout(function(){ box.classList.remove('on'); }, 9000);
+    }catch(e){}
+  }
+  // Called once when a result screen (track clear / track failed) opens.
+  // One opportunity per 60 s per session: rapid retries or chained clears never spam the host.
+  // CrazyGames SDK first (only exists on the CrazyGames build); otherwise the Popply portal message.
+  function adOpportunity(when){
+    try{
+      var now = performance.now();
+      if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+      AD.last = now; AD.count++;
+      var CG = window.CrazyGames && window.CrazyGames.SDK;
+      if(CG){
+        try{
+          if(CG.environment === 'crazygames' || CG.environment === 'local'){
+            var adMod = CG.ad;
+            if(adMod && typeof adMod.requestAd === 'function'){
+              adMod.requestAd('midgame', {
+                adStarted: function(){ adDuck(true); },
+                adFinished: function(){ adDuck(false); },
+                adError: function(){ adDuck(false); }
+              });
+              return 'sdk';
+            }
+          }
+        }catch(e){}
+      }
+      notify('ad_opportunity', {when: when || 'gameover', score: score, stage: trackNo});
+      return 'portal';
+    }catch(e){ return false; }
+  }
+  function adDuck(on){
+    try{
+      if(muted || !actx) return;
+      if(on){ if(actx.state === 'running') actx.suspend(); }
+      else if(actx.state === 'suspended' && !document.hidden) actx.resume();
+    }catch(e){}
+  }
+  function copyShareText(text, done){
+    function legacy(){
+      var ok = false;
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+        document.body.removeChild(ta);
+      }catch(e){ ok = false; }
+      return ok;
+    }
+    function clip(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        try{ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacy()); }); return; }catch(e){}
+      }
+      done(legacy());
+    }
+    if(typeof navigator.share === 'function'){
+      try{
+        navigator.share({ title: t('shareTitle'), text: text }).then(function(){ done(true); }, function(err){
+          if(err && err.name === 'AbortError'){ done(false); return; }
+          clip();
+        });
+        return;
+      }catch(e){}
+    }
+    clip();
+  }
+  function shareTpl(k, vars){
+    var s = t(k);
+    Object.keys(vars).forEach(function(n){ s = s.split('{' + n + '}').join(vars[n]); });
+    return s;
+  }
+  function shareScore(btn){
+    var pts = Math.max(0, Math.round(score));
+    var url = SHARE_URL + '/#play=beat-drop&c=' + pts;
+    var text = shareTpl('shareTxt', { n:trackNo, score:pts, url:url });
+    SH.text = text;
+    copyShareText(text, function(ok){
+      if(!ok){ showShareBox(text); return; }
+      if(!btn) return;
+      SH.count++;
+      btn.textContent = t('copied');
+      btn.classList.add('copied');
+      clearTimeout(SH.timer);
+      SH.timer = setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+    });
+  }
 
   function notify(type, data){
     try{
@@ -1284,6 +1405,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
      9. screens
      ========================================================= */
   function showScreen(name){
+    if(name === 'clear') adOpportunity('clear');
+    if(name === 'over') adOpportunity('gameover');
     ['scrHome','scrClear','scrOver','scrPause'].forEach(function(id){ $(id).classList.remove('on'); });
     if(name === 'home') $('scrHome').classList.add('on');
     if(name === 'clear') $('scrClear').classList.add('on');
@@ -1371,6 +1494,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var last = trackNo >= TOTAL;
     $('btnNext').textContent = last ? t('allTracks') : t('nextTrack');
     $('btnReplay').textContent = t('replay');
+    $('btnShareClear').textContent = t('share');
     $('btnClearHome').textContent = t('allTracks');
     $('clearHint').textContent = last ? t('allClearHint') : t('clearHint');
   }
@@ -1385,6 +1509,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var LABELS = { lblScore:'score', lblAcc:'acc', lblCombo:'maxCombo', lblBest:'best' };
     Object.keys(LABELS).forEach(function(id){ $(id).textContent = t(LABELS[id]); });
     $('btnRetry').textContent = t('retry');
+    $('btnShareOver').textContent = t('share');
     $('btnOverHome').textContent = t('allTracks');
     $('overHint').textContent = t('overHint');
   }
@@ -1433,6 +1558,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   ui('btnClearHome', function(){ quitToHome(); });
   ui('btnRetry', function(){ startTrack(trackNo); });
   ui('btnOverHome', function(){ quitToHome(); });
+  ui('btnShareClear', function(e){ shareScore(e.currentTarget); });
+  ui('btnShareOver', function(e){ shareScore(e.currentTarget); });
   ui('btnLang', function(){ LANG = LANG === 'en' ? 'ko' : 'en'; applyLang(); });
   ui('btnSound', function(){ setMute(!muted); });
   ui('homePortal', function(e){
@@ -1576,6 +1703,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       };
     },
     get progress(){ return { unlocked:progress.unlocked, stars:Object.assign({}, progress.stars), total:starSum() }; },
+    get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; },
+    get shareInfo(){ return { count:SH.count, text:SH.text }; },
     get chart(){ return chart ? chart.notes.map(function(n){ return { t:Math.round(n.t*1000)/1000, lane:n.lane, accent:n.accent, judged:n.judged, j:n.j }; }) : []; },
     start: function(n){ startTrack(n || progress.unlocked); },
     press: function(lane){ hitLane(lane); setTimeout(function(){ releasePad(lane); }, 60); },

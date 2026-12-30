@@ -130,6 +130,10 @@
   }
   .btn:active{transform:scale(.975);}
   .btn.ghost{background:#F4F2FF;color:var(--ink);box-shadow:none;margin-top:10px;height:48px;font-size:14px;}
+  .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .btn-row .btn{margin-top:0;padding:0 6px;min-width:0;white-space:nowrap;}
+  .btn.ghost.copied{background:#E4FBF4;color:#0B8F7A;}
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
   .hintline{margin-top:12px;font-size:11px;letter-spacing:.12em;font-weight:700;color:#9C99AF;text-transform:uppercase;}
   .statrow{display:flex;justify-content:center;gap:26px;margin-top:18px;}
   .statrow div{min-width:66px;}
@@ -197,7 +201,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         <div><b id="ovHeight">0</b><span id="lblHeight">Height</span></div>
       </div>
       <button class="btn" id="againBtn">Play again</button>
-      <button class="btn ghost" id="homeBtn">Back to Popply</button>
+      <div class="btn-row">
+        <button class="btn ghost" id="homeBtn">Back to Popply</button>
+        <button class="btn ghost" id="btnShareOver" type="button">Share score</button>
+      </div>
       <div class="foot" id="overFoot">Tap anywhere to go again</div>
     </div>
   </div>
@@ -227,7 +234,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       best:'BEST', perfect:'PERFECT', height:'HEIGHT',
       overKicker:'Run over', again:'Play again', home:'Back to Popply',
       overFoot:'Tap anywhere to go again', newBest:'NEW BEST!',
-      comboTxt:'PERFECT ×{n}'
+      comboTxt:'PERFECT ×{n}',
+      share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'Stack Pulse',
+      shareTxt:'Stack Pulse · {score} pts — beat me: {url}'
     },
     ko:{
       kicker:'원터치 아케이드',
@@ -237,7 +246,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       best:'최고', perfect:'완벽', height:'높이',
       overKicker:'한 판 끝', again:'다시 하기', home:'포플리로 돌아가기',
       overFoot:'아무 곳이나 탭하면 다시 시작', newBest:'신기록!',
-      comboTxt:'완벽 ×{n}'
+      comboTxt:'완벽 ×{n}',
+      share:'점수 공유', copied:'복사됨', copyHint:'길게 눌러 점수를 복사하세요', shareTitle:'스택 펄스',
+      shareTxt:'스택 펄스 · {score}점 — 이길 수 있어? {url}'
     }
   };
   var LANG = (lsGet(KEY.lang, '') || ((navigator.language||'en').toLowerCase().indexOf('ko')===0 ? 'ko' : 'en'));
@@ -258,6 +269,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('homeBtn').textContent = t('home');
     $('overFoot').textContent = t('overFoot');
     $('newBest').textContent = t('newBest');
+    $('btnShareOver').textContent = t('share');
     $('lblBest').textContent = t('best');
     $('lblPerfect').textContent = t('perfect');
     $('lblHeight').textContent = t('height');
@@ -571,6 +583,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 
   function endGame(){
     screen = 'over';
+    adOpportunity('gameover');
     elapsed = (performance.now() - runStart) / 1000;
     var isBest = score > runBestAtStart;
     if(isBest) lsSet(KEY.best, S.best);
@@ -595,6 +608,115 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         window.parent.postMessage({ source:'popply-game', type:'score', game:'stack-pulse', score:s, best:b }, '*');
       }
     }catch(e){}
+  }
+
+  /* =========================================================
+     9b. v21: game-over ad opportunity hook + score share
+     ========================================================= */
+  var SHARE_URL = 'https://popply-arcade.vercel.app';
+  var AD = { cooldownMs:60000, last:-1e9, count:0 };
+  var SH = { count:0, text:'', timer:0 };
+
+  // No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+  function showShareBox(text){
+    try{
+      var box = $('shareBox');
+      if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+      box.innerHTML = '<b></b><span></span>';
+      box.firstChild.textContent = t('copyHint');
+      box.lastChild.textContent = text;
+      box.classList.add('on');
+      clearTimeout(SH.boxTimer);
+      SH.boxTimer = setTimeout(function(){ box.classList.remove('on'); }, 9000);
+    }catch(e){}
+  }
+  // Called once when the game-over screen opens.
+  // One opportunity per 60 s per session so rapid retries never spam the host.
+  // CrazyGames SDK first (only exists on the CrazyGames build); otherwise the Popply portal message.
+  function adOpportunity(when){
+    try{
+      var now = performance.now();
+      if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+      AD.last = now; AD.count++;
+      var CG = window.CrazyGames && window.CrazyGames.SDK;
+      if(CG){
+        try{
+          if(CG.environment === 'crazygames' || CG.environment === 'local'){
+            var adMod = CG.ad;
+            if(adMod && typeof adMod.requestAd === 'function'){
+              adMod.requestAd('midgame', {
+                adStarted: function(){ adDuck(true); },
+                adFinished: function(){ adDuck(false); },
+                adError: function(){ adDuck(false); }
+              });
+              return 'sdk';
+            }
+          }
+        }catch(e){}
+      }
+      if(window.parent && window.parent !== window){
+        window.parent.postMessage({ source:'popply-game', type:'ad_opportunity', game:'stack-pulse', when: when || 'gameover', score: score, stage: 0 }, '*');
+      }
+      return 'portal';
+    }catch(e){ return false; }
+  }
+  function adDuck(on){
+    try{
+      if(muted || !actx) return;
+      if(on){ if(actx.state === 'running') actx.suspend(); }
+      else if(actx.state === 'suspended' && !document.hidden) actx.resume();
+    }catch(e){}
+  }
+  function copyShareText(text, done){
+    function legacy(){
+      var ok = false;
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+        document.body.removeChild(ta);
+      }catch(e){ ok = false; }
+      return ok;
+    }
+    function clip(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        try{ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacy()); }); return; }catch(e){}
+      }
+      done(legacy());
+    }
+    if(typeof navigator.share === 'function'){
+      try{
+        navigator.share({ title: t('shareTitle'), text: text }).then(function(){ done(true); }, function(err){
+          if(err && err.name === 'AbortError'){ done(false); return; }
+          clip();
+        });
+        return;
+      }catch(e){}
+    }
+    clip();
+  }
+  function shareTpl(k, vars){
+    var s = t(k);
+    Object.keys(vars).forEach(function(n){ s = s.split('{' + n + '}').join(vars[n]); });
+    return s;
+  }
+  function shareScore(btn){
+    var pts = Math.max(0, Math.round(score));
+    var url = SHARE_URL + '/#play=stack-pulse&c=' + pts;
+    var text = shareTpl('shareTxt', { score:pts, url:url });
+    SH.text = text;
+    copyShareText(text, function(ok){
+      if(!ok){ showShareBox(text); return; }
+      if(!btn) return;
+      SH.count++;
+      btn.textContent = t('copied');
+      btn.classList.add('copied');
+      clearTimeout(SH.timer);
+      SH.timer = setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+    });
   }
 
   /* =========================================================
@@ -1000,8 +1122,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       if(window.parent && window.parent !== window) window.parent.postMessage({ source:'popply-game', type:'home', game:'stack-pulse' }, '*');
     }catch(err){}
   });
+  $('btnShareOver').addEventListener('click', function(e){ e.stopPropagation(); shareScore($('btnShareOver')); });
   // standalone (not inside the portal) has nowhere to go back to
-  if(window.parent === window) $('homeBtn').style.display = 'none';
+  if(window.parent === window){ $('homeBtn').style.display = 'none'; $('btnShareOver').style.gridColumn = '1 / -1'; }
   // inside the portal the top bar already has a sound toggle (kept in sync by postMessage)
   if(window.parent !== window) $('sound').style.display = 'none';
   $('overScreen').addEventListener('click', function(e){
@@ -1062,7 +1185,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       return true;
     },
     forceOver: function(){ score = Math.max(score, 0); endGame(); },
-    get version(){ return 2; }
+    get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; },
+    get shareInfo(){ return { count:SH.count, text:SH.text }; },
+    get version(){ return 3; }
   };
 })();
 </script>

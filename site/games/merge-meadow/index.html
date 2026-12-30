@@ -221,6 +221,10 @@
     box-shadow:0 3px 0 #E6EBDD;margin-top:8px;
   }
   .btn.ghost:active{box-shadow:0 1px 0 #E6EBDD;}
+  .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}
+  .btn-row .btn{margin-top:0;padding:0 6px;min-width:0;white-space:nowrap;}
+  .btn.ghost.copied{background:#EAF6EE;border-color:rgba(47,143,78,.55);color:var(--leaf);}
+  #shareBox{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;display:none;padding:10px 12px;border-radius:12px;background:rgba(10,14,34,.96);border:1px solid rgba(255,255,255,.22);color:#F4F3FF;font-size:12px;line-height:1.45;text-align:center;}#shareBox.on{display:block;}#shareBox span{display:block;margin-top:4px;user-select:text;-webkit-user-select:text;word-break:break-all;color:#FFD24A;}
   .stars{display:flex;justify-content:center;gap:6px;margin:12px 0 4px;height:44px;}
   .stars svg{width:40px;height:40px;opacity:.25;transform:scale(.8);}
   .stars svg.on{opacity:1;transform:scale(1);animation:starPop .42s cubic-bezier(.2,1.6,.4,1) var(--d,0s) both;}
@@ -338,7 +342,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="newbest" id="clrBest">NEW BEST</div>
     <p class="sub" id="clrSub">4 drops to spare</p>
     <button class="btn primary" id="btnNext" style="margin-top:14px">Next stage</button>
-    <button class="btn ghost" id="btnClearList">Stages</button>
+    <div class="btn-row">
+      <button class="btn ghost" id="btnClearList">Stages</button>
+      <button class="btn ghost" id="btnShareClear" type="button">Share score</button>
+    </div>
   </div>
 </div>
 
@@ -352,7 +359,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="newbest" id="ovBest">NEW BEST</div>
     <p class="sub" id="ovSub">Tap anywhere to go again</p>
     <button class="btn primary" id="btnRetry" style="margin-top:14px">Play again</button>
-    <button class="btn ghost" id="btnOverList">Stages</button>
+    <div class="btn-row">
+      <button class="btn ghost" id="btnOverList">Stages</button>
+      <button class="btn ghost" id="btnShareOver" type="button">Share score</button>
+    </div>
   </div>
 </div>
 
@@ -414,7 +424,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       locked:'Locked', unlockAt:'Clear stage {n}', soundOn:'Sound on', soundOff:'Sound off',
       langLbl:'Language', pauseLbl:'Pause',
       goalLine:'{a} \u2192 {b}', stageOne:'STAGE {n} \u00b7 {d} drops',
-      starAria:'{n} of 3 stars', perfect:'PERFECT HARVEST'
+      starAria:'{n} of 3 stars', perfect:'PERFECT HARVEST',
+      share:'Share score', copied:'Copied!', copyHint:'Long-press to copy your score', shareTitle:'Merge Meadow',
+      shareTxt:'Merge Meadow \u00b7 Stage {n} \u00b7 {score} pts \u2014 beat me: {url}',
+      shareTxtEndless:'Merge Meadow \u00b7 Endless \u00b7 {score} pts \u2014 beat me: {url}'
     },
     ko:{
       kicker:'\uba38\uc9c0 \ud37c\uc990',
@@ -437,7 +450,10 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       locked:'\uc7a0\uae40', unlockAt:'{n}\uc2a4\ud14c\uc774\uc9c0 \ud074\ub9ac\uc5b4 \ud6c4', soundOn:'\uc18c\ub9ac \ucf1c\uc9d0', soundOff:'\uc18c\ub9ac \uaebc\uc9d0',
       langLbl:'\uc5b8\uc5b4', pauseLbl:'\uc77c\uc2dc\uc815\uc9c0',
       goalLine:'{a} \u2192 {b}', stageOne:'{n}\uc2a4\ud14c\uc774\uc9c0 \u00b7 \uc5f4\ub9e4 {d}\uac1c',
-      starAria:'\ubcc4 3\uac1c \uc911 {n}\uac1c', perfect:'\uc644\ubcbd\ud55c \uc218\ud655'
+      starAria:'\ubcc4 3\uac1c \uc911 {n}\uac1c', perfect:'\uc644\ubcbd\ud55c \uc218\ud655',
+      share:'\uc810\uc218 \uacf5\uc720', copied:'\ubcf5\uc0ac\ub428', copyHint:'\uae38\uac8c \ub20c\ub7ec \uc810\uc218\ub97c \ubcf5\uc0ac\ud558\uc138\uc694', shareTitle:'\uba38\uc9c0 \uba54\ub3c4\uc6b0',
+      shareTxt:'\uba38\uc9c0 \uba54\ub3c4\uc6b0 \u00b7 {n}\uc2a4\ud14c\uc774\uc9c0 \u00b7 {score}\uc810 \u2014 \uc774\uae38 \uc218 \uc788\uc5b4? {url}',
+      shareTxtEndless:'\uba38\uc9c0 \uba54\ub3c4\uc6b0 \u00b7 \uc5d4\ub4e4\ub9ac\uc2a4 \u00b7 {score}\uc810 \u2014 \uc774\uae38 \uc218 \uc788\uc5b4? {url}'
     }
   };
   var LANG = (function(){
@@ -1063,6 +1079,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     p.unlocked = Math.max(p.unlocked, S.stage + 1);
     saveProgress(p);
     S.screen = 'clear';
+    adOpportunity('clear');
     sfx.clear();
     if(S.newBest) later(function(){ sfx.newBest(); }, 420);
     postScore();
@@ -1079,6 +1096,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       saveProgress(p);
     }
     S.screen = 'over';
+    adOpportunity('gameover');
     sfx.over();
     postScore();
     paintOver(); paintScreens();
@@ -1114,6 +1132,116 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   }
   function postHome(){
     try{ window.parent.postMessage({ source:'popply-game', type:'home', game:'merge-meadow' }, '*'); }catch(e){}
+  }
+
+  /* =========================================================
+     6b. v21: ad opportunity hook + result-screen score share
+     ========================================================= */
+  var SHARE_URL = 'https://popply-arcade.vercel.app';
+  var AD = { cooldownMs:60000, last:-1e9, count:0 };
+  var SH = { count:0, text:'', timer:0 };
+
+  // No share sheet and no clipboard (Pickle mini-app webview): show the text so a long-press can copy it
+  function showShareBox(text){
+    try{
+      var box = $('shareBox');
+      if(!box){ box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box); }
+      box.innerHTML = '<b></b><span></span>';
+      box.firstChild.textContent = t('copyHint');
+      box.lastChild.textContent = text;
+      box.classList.add('on');
+      clearTimeout(SH.boxTimer);
+      SH.boxTimer = setTimeout(function(){ box.classList.remove('on'); }, 9000);
+    }catch(e){}
+  }
+  // Called once when a result screen (stage clear / run over) opens.
+  // One opportunity per 60 s per session: rapid retries or chained clears never spam the host.
+  // CrazyGames SDK first (only exists on the CrazyGames build); otherwise the Popply portal message.
+  function adOpportunity(when){
+    try{
+      var now = performance.now();
+      if(AD.count > 0 && now - AD.last < AD.cooldownMs) return false;
+      AD.last = now; AD.count++;
+      var CG = window.CrazyGames && window.CrazyGames.SDK;
+      if(CG){
+        try{
+          if(CG.environment === 'crazygames' || CG.environment === 'local'){
+            var adMod = CG.ad;
+            if(adMod && typeof adMod.requestAd === 'function'){
+              adMod.requestAd('midgame', {
+                adStarted: function(){ adDuck(true); },
+                adFinished: function(){ adDuck(false); },
+                adError: function(){ adDuck(false); }
+              });
+              return 'sdk';
+            }
+          }
+        }catch(e){}
+      }
+      try{
+        window.parent.postMessage({ source:'popply-game', type:'ad_opportunity', game:'merge-meadow',
+          when: when || 'gameover', score: Math.round(S.score), stage: S.stage }, '*');
+      }catch(e){}
+      return 'portal';
+    }catch(e){ return false; }
+  }
+  function adDuck(on){
+    try{
+      if(muted || !actx) return;
+      if(on){ if(actx.state === 'running') actx.suspend(); }
+      else if(actx.state === 'suspended' && !document.hidden) actx.resume();
+    }catch(e){}
+  }
+  function copyShareText(text, done){
+    function legacy(){
+      var ok = false;
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+        document.body.removeChild(ta);
+      }catch(e){ ok = false; }
+      return ok;
+    }
+    function clip(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        try{ navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacy()); }); return; }catch(e){}
+      }
+      done(legacy());
+    }
+    if(typeof navigator.share === 'function'){
+      try{
+        navigator.share({ title: t('shareTitle'), text: text }).then(function(){ done(true); }, function(err){
+          if(err && err.name === 'AbortError'){ done(false); return; }
+          clip();
+        });
+        return;
+      }catch(e){}
+    }
+    clip();
+  }
+  function shareTpl(k, vars){
+    var s = t(k);
+    Object.keys(vars).forEach(function(n){ s = s.split('{' + n + '}').join(vars[n]); });
+    return s;
+  }
+  function shareScore(btn){
+    var pts = Math.max(0, Math.round(S.score));
+    var url = SHARE_URL + '/#play=merge-meadow&c=' + pts;
+    var text = shareTpl(S.mode === 'endless' ? 'shareTxtEndless' : 'shareTxt', { n:S.stage, score:pts, url:url });
+    SH.text = text;
+    copyShareText(text, function(ok){
+      if(!ok){ showShareBox(text); return; }
+      if(!btn) return;
+      SH.count++;
+      btn.textContent = t('copied');
+      btn.classList.add('copied');
+      clearTimeout(SH.timer);
+      SH.timer = setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = t('share'); }, 1600);
+    });
   }
 
   /* =========================================================
@@ -1523,6 +1651,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('clrBest').textContent = t('newBest');
     $('btnNext').textContent = nextStageNo() ? t('nextStage') : t('playEndless');
     $('btnClearList').textContent = t('stageList');
+    $('btnShareClear').textContent = t('share');
     $('clrStars').innerHTML = starMarkup(S.stars);
     $('clrStars').setAttribute('aria-label', t('starAria', { n:S.stars }));
   }
@@ -1538,6 +1667,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     $('ovSub').textContent = t('tapRetry');
     $('btnRetry').textContent = t('retry');
     $('btnOverList').textContent = t('stageList');
+    $('btnShareOver').textContent = t('share');
   }
   function paintScreens(){
     var map = { home:'scrHome', clear:'scrClear', over:'scrOver', pause:'scrPause' };
@@ -1641,6 +1771,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   $('btnClearList').addEventListener('click', goHome);
   $('btnRetry').addEventListener('click', function(e){ e.stopPropagation(); retry(); });
   $('btnOverList').addEventListener('click', function(e){ e.stopPropagation(); goHome(); });
+  $('btnShareClear').addEventListener('click', function(e){ e.stopPropagation(); shareScore($('btnShareClear')); });
+  $('btnShareOver').addEventListener('click', function(e){ e.stopPropagation(); shareScore($('btnShareOver')); });
   $('btnResume').addEventListener('click', resume);
   $('btnRestart').addEventListener('click', retry);
   $('btnPauseList').addEventListener('click', goHome);
@@ -1753,6 +1885,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     nextFruit: function(){ return S.held; },
     forceOver: function(){ fail('drops'); },
     forceClear: function(){ winStage(); },
+    get adInfo(){ return { count:AD.count, last:AD.last < 0 ? 0 : Math.round(AD.last), cooldownMs:AD.cooldownMs }; },
+    get shareInfo(){ return { count:SH.count, text:SH.text }; },
     home: goHome,
     pause: pause,
     resume: resume,
