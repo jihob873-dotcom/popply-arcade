@@ -1,0 +1,88 @@
+name: 🐞 버그 제보
+description: 사이트·게임이 깨지거나 잘못 동작할 때 알려 주세요.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        버그 제보 고마워요! 스크린샷이나 재현 순서가 있으면 훨씬 빨리 고칠 수 있습니다.
+        비밀번호·토큰·개인 연락처 같은 민감한 정보는 여기에 쓰지 마세요.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 어디에서 생겼나요?
+      options:
+        - 포털 로비 / 카탈로그
+        - 플레이어 / 게임 실행
+        - 게임: Core Breaker
+        - 게임: SLAMLANE
+        - 게임: Orbit Snap
+        - 게임: Stack Pulse
+        - 게임: Berry Perfect
+        - 게임: 2048 Blitz
+        - 게임: Neon Orbit
+        - 게임: Beat Drop
+        - 게임: Merge Meadow
+        - 게임: Sky Hopper
+        - 결과 화면 (광고 훅 · 점수 공유)
+        - 기타
+    validations:
+      required: true
+
+  - type: input
+    id: where
+    attributes:
+      label: 기기 · 화면 크기 · 브라우저
+      placeholder: "예: iPhone 14 Safari · 390×844 / Windows Chrome · 1280×800"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서
+      placeholder: |
+        1. https://popply-arcade.vercel.app 접속
+        2. Stack Pulse 카드 → Play
+        3. ...
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 동작
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제로 일어난 일
+      description: 오류 메시지·콘솔 문구가 있으면 그대로 적어 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: shots
+    attributes:
+      label: 스크린샷 · 영상 (선택)
+      description: 이미지를 이 칸으로 끌어다 놓으면 첨부됩니다.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 확인
+      options:
+        - label: 새로고침·다른 브라우저에서도 같은 문제인지 확인했습니다.
+          required: false
+        - label: 민감한 정보(비밀번호·토큰·개인 연락처)를 쓰지 않았습니다.
+          required: true

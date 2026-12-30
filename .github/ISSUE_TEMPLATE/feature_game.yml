@@ -1,0 +1,76 @@
+name: 🎮 새 게임 · 기능 제안
+description: 새 게임 아이디어나 포털 기능 개선을 제안해 주세요.
+title: "[idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Popply는 **참신한 룰 · 빠른 템포 · 외부 의존성 0**을 기준으로 게임을 고릅니다. 이미 있는 장르를 그대로 복제한 제안보다, 한 가지는 새로운 규칙이 있는 아이디어를 환영합니다.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 제안 종류
+      options:
+        - 새 게임
+        - 기존 게임 개선 (손맛 · 밸런스 · 연출)
+        - 포털 기능 (로비 · 플레이어 · 접근성)
+        - 광고 훅 · 점수 공유
+        - 문서 · 검수 도구
+    validations:
+      required: true
+
+  - type: textarea
+    id: pitch
+    attributes:
+      label: 한 줄 아이디어
+      placeholder: "예: 화면 어디든 탭하면 중력이 꺾이는 오리지널 아케이드 (Orbit Snap이 이 방식으로 나왔습니다)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: rules
+    attributes:
+      label: 핵심 규칙 · 차별점
+      description: 무엇을 하는 게임인지, 기존 게임과 무엇이 다른지 3~5줄로.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: input
+    attributes:
+      label: 조작 방식
+      options:
+        - 원터치 (탭 / 클릭 / 스페이스)
+        - 드래그 · 스와이프
+        - 키보드 (방향키 · 문자 키)
+        - 기타
+    validations:
+      required: true
+
+  - type: input
+    id: length
+    attributes:
+      label: 한 판 길이 목표
+      placeholder: "예: 30초~1분 / 스테이지 12개 + 엔들리스"
+    validations:
+      required: false
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: 레퍼런스 · 참고 자료 (선택)
+      description: 링크나 게임 이름, 비슷한 사례.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 확인
+      options:
+        - label: 이미 있는 게임 10종을 확인했고, 같은 게임의 복제가 아닙니다.
+          required: true
+        - label: 외부 라이브러리·이미지·CDN 없이 HTML 한 파일로 만들 수 있는 아이디어입니다.
+          required: true
