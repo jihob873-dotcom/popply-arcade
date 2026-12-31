@@ -9,3 +9,5 @@ __pycache__/
 
 # local screenshot / QC evidence (kept on disk, not committed)
 shots/
+crazygames/test-shots/
+crazygames/videos/

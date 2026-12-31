@@ -209,6 +209,7 @@
 | V3-01 | `progress_band`, `achievements_grid` |
 | V3-02 | `detail_sheet`, `player_mission_hud` |
 | V3-03 | `stage_map_view` |
+| V3-04 | `arcade_band_whole`, `daily_pick_chip`, `daily_pick_opens_with_challenge` (v22) |
 | P-11 | `game_<id>_ad_opportunity` (qc_audit) · `share_ad_check.py`의 `ad_opportunity(gameover)`·`ad cooldown` |
 | P-12 | `game_<id>_share_button` (qc_audit) · `share_ad_check.py`의 `share button`·`share click feedback`·`share text`·`fallback share text box` |
 | P-13 | 세션 시간 지표(자동 아님 — Vercel Analytics 확인 후 7일 창으로 본다) |
@@ -355,3 +356,19 @@
 | 배포 (v21) | `dpl_6jdygrcdMoqdEVtg6Kg2LM4gT7mF` READY · https://popply-arcade.vercel.app · 라이브 `games/<7종>/index.html`·`index.html` 로컬과 sha256 동일 · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신·`mini-app pull` sha256 일치(`168b532c68effbe3`) |
 | 라이브 검증 (v21) | `qc_audit.py --url https://popply-arcade.vercel.app --tag v21` **110/110 PASS (0 problem groups)** · `share_ad_check.py --url https://popply-arcade.vercel.app --tag v21` **214/214 PASS** |
 | 육안 확인 스크린샷 (라이브) | `shots/v21-v21-desktop1280-stack-pulse-over-copied.png` · `v21-v21-mobile390-stack-pulse-over-copied.png`(2열 Back to Popply·Copied!) · `v21-v21-mobile390-2048-blitz-over.png`(Back to Popply·Share score 2열) · `v21-v21-mobile390-berry-perfect-over.png`(Shop·Home 아래 Share score 전체 폭) · `v21-v21-mobile390-merge-meadow-clear.png`(Stages·Share score 2열) · `v21-v21-mobile390-sky-hopper-over-copied.png`(Stages·Copied! 2열) · `v21-v21-desktop1280-beat-drop-clear.png`(Replay track·Share score 2열 + All tracks) · `v21-v21-desktop1280-neon-orbit-over.png` — 겹침·줄바꿈 깨짐·가로 스크롤 0 |
+
+## v22 델타 (2026-12-31 · 'Your arcade' 전 아케이드 통합 밴드 + 오늘의 추천 칩 + 법적 페이지 토큰·README 10종 정리)
+
+| 항목 | 현재 기준 |
+|---|---|
+| 전 아케이드 밴드 | `Your arcade` — 별 게임 5종 합산: **Stars ★ x/198**(Core Breaker 72 · Slamlane 36 · Orbit Snap 36 · Sky Hopper 36 · Merge Meadow 18), **Stages cleared x/66**(24·12·12·12·6), **Games played x/10**(최고 기록 있는 게임), Achievements x/8. 'Best records'(합계) 통계 삭제. `STAR_GAMES` 레지스트리 + `readProgressObj`(popply.slprogress/osprogress/shprogress → sl/os/sh.progress 폴백, merge-meadow는 `mm.progress`) + `starsFromProgress` + `arcadeStats()`. `paintStats`가 매 갱신마다 재계산 |
+| 게임별 별 줄 | 통계 밑 `#starBreakdown` 한 줄 `Stars by game`/`게임별 별` — `Core Breaker 0/72 · Slamlane 0/36 · Orbit Snap 0/36 · Sky Hopper 0/36 · Merge Meadow 0/18`, 각 `.bd-game` 버튼(`data-play`)은 그 게임을 바로 연다(40px 타깃). 데스크톱 1줄, 390px 2줄 |
+| 목표 문구 | `arcadeGoal()` 전 아케이드 기준 EN/KO — 첫 방문 `goalStart`(Play any game…/아무 게임이나…), 진행 중이면 가장 앞선(별 비율) 미완료 별 게임 `goalNextGame`(Next: clear stage {n} in {game}.), 전 스테이지 클리어·별 남음 `goalStarsIn`, 전 별 수집 `goalAll`. Core Breaker 모드 카드 바닥은 `cbAll` 별도 키 |
+| 오늘의 추천 (P-14) | 밴드 헤더 오른쪽 `#dailyPick` 칩 — `dailyPick()` = `GAMES[로컬 날짜 일수 % 10]`(하루 동안 고정, 10일이면 전 10종 순환). 기록 있으면 `beat {best}`/`최고 {n} 넘기` + 클릭 시 `#play=<id>&c=<best>` 챌린지로 열림(플레이어 상단 `Beat {n}` 칩), 없으면 `first score today`/`첫 점수 남기기`. `__PORTAL.dailyPick()` → `{id, day, challenge, stars, maxStars, cleared, stages, played, games, goal}`, `__PORTAL.version` 3→4. `.dailypick` 42px(모바일 44px 전폭) |
+| 법적 페이지 토큰 | `site/assets/legal.css` `--paper #FBFAF6→#F4F3EE`·`header rgba(251,250,246,.9)→rgba(244,243,238,.9)`, about/privacy/terms `theme-color #F4F3EE` 추가 — 라이브 실측 body rgb(244,243,238) |
+| README·저장소 | `nine`→`ten`(요약문·게임 목록 10종 표에 Slamlane 10행 추가·'아홉'→'열'), 저장소 구조 게임 10종·단일 파일 785KB·verify 문구 9종→10종. `.gitignore`에 `crazygames/test-shots/`(22MB)·`crazygames/videos/`(186MB) 추가(디스크는 유지) |
+| 툴 | `tools/qc_audit.py` band 프로브 확장 + `arcade_band_whole`·`daily_pick_chip`·`daily_pick_opens_with_challenge` 3검사 추가(**110→113**) — 오늘 추천 게임에 popply.best 4321 시드 → 칩 `data-challenge=4321`·`Beat 4,321`·hash `c=4321` 확인 |
+| 검증 (로컬) | `qc_audit.py --tag v22-local` **113/113 PASS (0 problems)** · `share_ad_check.py --tag v22-local` **214/214 PASS** · `verify.py` **81/81 PASS (problems 0)** · 게임 파일 무수정(playtest 대상 0) · 단일 파일 **789.9KB(808,906B)** — v15 M-06 예외(1MB 이내) |
+| 배포 (v22) | `dpl_5G2Go4hcT73PRN9VnuFSuwyxgi5p` READY · https://popply-arcade.vercel.app · 라이브 index/about/terms/privacy/legal.css sha256 로컬과 동일 · 미니앱 `49baeb78-9f5b-4de5-bac3-a821bee1eef8` 갱신(790KB)·`mini-app pull` sha256 일치(`f954dafb46a40d8b`) |
+| 라이브 검증 (v22) | `qc_audit.py --url https://popply-arcade.vercel.app --tag v22` **113/113 PASS (0 problem groups)** · `share_ad_check.py --url https://popply-arcade.vercel.app --tag v22` **214/214 PASS** |
+| 육안 확인 스크린샷 (라이브) | 전/후 비교 `shots/v22-before-desktop-band.png`·`v22-before-mobile-band.png`·`v22-before-about.png` → `v22-after-desktop-band.png`·`v22-after-mobile-band.png`·`v22-after-about.png` · `v22-after-desktop-band-seeded.png`(13/198·5/66·4/10·1/8, 게임별 별 줄, beat 980 칩) · `v22-after-mobile-band-ko.png`(오늘의 추천 오빗 스냅) · `v22-after-daily-pick-open.png`(오늘의 추천 → Orbit Snap 플레이어) — 겹침·가로 스크롤 0 |

@@ -465,16 +465,64 @@ def audit_url(browser, url):
     page.wait_for_timeout(300)
 
     # v3: progression band, achievements, detail sheet, stage map view
+    # v22: the band is whole-arcade (5 star games totalled) + a daily-pick chip that opens with a challenge
     band = page.evaluate("""() => ({ stats: document.querySelectorAll('.stat').length,
         stats_text: [...document.querySelectorAll('.stat b')].map(e => e.textContent.trim()),
         ach: document.querySelectorAll('.ach-card').length,
         ach_on: document.querySelectorAll('.ach-card.on').length,
         goal: (document.getElementById('goalText')||{}).textContent || '',
-        minimap: document.querySelectorAll('#miniMap i').length })""")
+        minimap: document.querySelectorAll('#miniMap i').length,
+        bd: [...document.querySelectorAll('#starBreakdown .bd-game')].map(e => ({ id: e.getAttribute('data-play'),
+            text: e.textContent.trim(), h: Math.round(e.getBoundingClientRect().height) })),
+        bd_label: (document.querySelector('#starBreakdown .bd-label')||{}).textContent || '',
+        pick: (function(){ const b = document.getElementById('dailyPick'); if(!b) return null;
+            const r = b.getBoundingClientRect();
+            const card = document.querySelector('.card[data-id="' + b.getAttribute('data-play') + '"] h3');
+            return { play: b.getAttribute('data-play'), text: b.innerText.replace(/\\n/g,' ').trim(),
+                     title: card ? card.textContent : '', h: Math.round(r.height), w: Math.round(r.width) }; })(),
+        api: window.__PORTAL.dailyPick ? window.__PORTAL.dailyPick() : null }) """)
     out["band"] = band
     check("progress_band", "progress", band["stats"] >= 4 and band["minimap"] == 24 and len(band["goal"]) > 4,
           "%d stats, %d minimap" % (band["stats"], band["minimap"]))
     check("achievements_grid", "progress", band["ach"] >= 8, "%d badges (%d on)" % (band["ach"], band["ach_on"]))
+    # v22: Stars / Stages cleared total every star game (198 stars, 66 stages) with a per-game breakdown line
+    bd_ids = [g["id"] for g in band["bd"]]
+    bd_map = {g["id"]: g["text"] for g in band["bd"]}
+    api = band.get("api") or {}
+    whole_ok = (bd_ids == ["core-breaker", "slamlane", "orbit-snap", "sky-hopper", "merge-meadow"]
+                and "/72" in bd_map.get("core-breaker", "") and "/36" in bd_map.get("slamlane", "")
+                and "/18" in bd_map.get("merge-meadow", "")
+                and "/198" in band["stats_text"][0] and "/66" in band["stats_text"][1]
+                and api.get("maxStars") == 198 and api.get("stages") == 66
+                and sum(g["stars"] for g in api.get("games", [])) == api.get("stars")
+                and all(g["h"] >= 30 for g in band["bd"]) and len(band["bd_label"]) > 2)
+    check("arcade_band_whole", "progress", whole_ok,
+          "stats=%s bd=%s api stars=%s/%s" % (band["stats_text"], bd_ids, api.get("stars"), api.get("maxStars")))
+    pick = band.get("pick") or {}
+    check("daily_pick_chip", "progress",
+          bool(pick) and pick.get("play") == api.get("id") and pick.get("h") >= 40
+          and len(pick.get("text", "")) > 8 and bool(pick.get("title")) and pick.get("title") in pick.get("text", ""),
+          str(pick)[:200])
+    # seed a record for today's pick, repaint, then the chip must open it with a 'Beat N' challenge in the hash
+    seeded = None
+    if api.get("id"):
+        page.evaluate("(id) => { localStorage.setItem('popply.best.' + id, '4321');"
+                      " window.__PORTAL.setLang(window.__PORTAL.state.lang); }", api["id"])
+        page.wait_for_timeout(200)
+        seeded = page.evaluate("""() => ({ ch: document.getElementById('dailyPick').getAttribute('data-challenge'),
+            sub: document.getElementById('dailyPickSub').textContent }) """)
+        page.click("#dailyPick")
+        page.wait_for_selector(".player.on", timeout=4000)
+        page.wait_for_timeout(400)
+        pick_open = page.evaluate("""() => ({ open: window.__PORTAL.state.open,
+            ch: (document.getElementById('pChallenge')||{}).textContent || '', hash: location.hash }) """)
+        out["daily_pick_open"] = {"seeded": seeded, "open": pick_open}
+        check("daily_pick_opens_with_challenge", "progress",
+              pick_open["open"] == api["id"] and seeded.get("ch") == "4321" and "Beat" in pick_open["ch"]
+              and "4,321" in pick_open["ch"] and ("c=4321" in pick_open["hash"]),
+              "%s | %s" % (seeded, pick_open))
+        page.click("#pBack")
+        page.wait_for_timeout(400)
 
     page.evaluate("() => document.querySelector('.card[data-id=\"core-breaker\"] .details').click()")
     page.wait_for_timeout(400)

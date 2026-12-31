@@ -139,6 +139,24 @@
   .stat .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--violet);transition:width .5s ease;}
   .goal{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2);}
   .goal i{font-style:normal;color:var(--violet);font-weight:800;}
+  /* v22: whole-arcade band — one quiet per-game stars line (each a shortcut to play) + daily pick */
+  .band-breakdown{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin-top:12px;font-size:12.5px;font-weight:500;color:var(--ink-3);}
+  .band-breakdown .bd-label{color:var(--ink-3);}
+  .bd-game{appearance:none;border:0;background:none;padding:4px 0;min-height:40px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:color .16s;}
+  .bd-game b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;}
+  .bd-game:hover{color:var(--ink);}
+  .bd-game:hover b{text-decoration:underline;}
+  .bd-game:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:6px;}
+  .dailypick{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;
+    border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    transition:border-color .16s,transform .1s ease;}
+  .dailypick:hover{border-color:#CFC9BE;}
+  .dailypick:active{transform:scale(.98);}
+  .dailypick:focus-visible{outline:3px solid var(--violet);outline-offset:3px;}
+  .dailypick .dp-k{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--violet);}
+  .dailypick .dp-sub{font-size:12.5px;font-weight:500;color:var(--ink-3);}
+  .dailypick .dp-arrow{color:var(--ink-3);font-weight:700;}
 
   /* ---------------- continue band (modes) ---------------- */
   .modes{padding:44px 0 0;}
@@ -447,6 +465,10 @@
     .band-head h2{font-size:21px;}
     .stat b{font-size:26px;}
     .goal{font-size:12px;}
+    .band-breakdown{gap:0 12px;font-size:12px;}
+    .bd-game{font-size:12px;padding:6px 0;}
+    .dailypick{width:100%;justify-content:flex-start;min-height:44px;}
+    .dailypick .dp-arrow{margin-left:auto;}
     .modes{padding:32px 0 0;}
     section.catalog{padding:32px 0 0;}
     .sec-head h2{font-size:22px;}
@@ -605,23 +627,30 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     <div class="band-head">
       <div>
         <h2 data-i18n="yourArcade">Your arcade</h2>
-        <div class="sub" data-i18n="yourArcadeSub">Saved on this device — no account needed</div>
+        <div class="sub" data-i18n="yourArcadeSub">Across all ten games — saved on this device, no account needed</div>
       </div>
+      <button class="dailypick" id="dailyPick" type="button" data-play="slamlane" aria-label="Daily pick">
+        <span class="dp-k" data-i18n="dailyPick">Daily pick</span>
+        <b id="dailyPickName">Slamlane</b>
+        <span class="dp-sub" id="dailyPickSub"></span>
+        <span class="dp-arrow" aria-hidden="true">→</span>
+      </button>
     </div>
     <div class="stats">
       <div class="stat">
         <div class="stat-top" data-i18n="statStars">Stars</div>
-        <b><span id="stStars">0</span><small>/72</small></b>
+        <b><span id="stStars">0</span><small id="stStarsMax">/198</small></b>
         <div class="bar"><i id="barStars"></i></div>
       </div>
       <div class="stat">
         <div class="stat-top" data-i18n="statCleared">Stages cleared</div>
-        <b><span id="stCleared">0</span><small>/24</small></b>
+        <b><span id="stCleared">0</span><small id="stClearedMax">/66</small></b>
         <div class="bar"><i id="barCleared"></i></div>
       </div>
       <div class="stat">
-        <div class="stat-top" data-i18n="statBest">Best records</div>
-        <b id="stBest">0</b>
+        <div class="stat-top" data-i18n="statPlayed">Games played</div>
+        <b><span id="stPlayed">0</span><small id="stPlayedMax">/10</small></b>
+        <div class="bar"><i id="barPlayed"></i></div>
       </div>
       <div class="stat">
         <div class="stat-top" data-i18n="statAch">Achievements</div>
@@ -629,7 +658,8 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
         <div class="bar"><i id="barAch"></i></div>
       </div>
     </div>
-    <div class="goal"><i>→</i><span id="goalText">Clear stage 1 to light the first core.</span></div>
+    <div class="band-breakdown" id="starBreakdown" aria-label="Stars by game"></div>
+    <div class="goal"><i>→</i><span id="goalText">Play any game to put your first score on the board.</span></div>
   </section>
 
   <section class="modes" id="modes">
@@ -806,12 +836,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       factStages:'stages', factStars:'to collect', factDrive:'night drive',
       heroStarsWord:'stars', tagFree:'Free', heroTag:'12 stages · Night Run',
       play:'Play', playNow:'All games', modeStage:'Stage challenge', modeTime:'Time attack', modeEndless:'Endless',
-      yourArcade:'Your arcade', yourArcadeSub:'Saved on this device — no account needed', updatedNote:'live while you play',
-      statStars:'Stars', statCleared:'Stages cleared', statBest:'Best records', statAch:'Achievements',
-      goalStart:'Clear stage 1 to light the first core.',
-      goalNext:'Next: clear stage {n} in Core Breaker.',
-      goalStars:'Next: {n} more stars for the next badge.',
-      goalAll:'All 24 cores are broken — now chase three stars on every stage.',
+      yourArcade:'Your arcade', yourArcadeSub:'Across all ten games — saved on this device, no account needed', updatedNote:'live while you play',
+      statStars:'Stars', statCleared:'Stages cleared', statPlayed:'Games played', statAch:'Achievements',
+      dailyPick:'Daily pick', dpFirst:'first score today', dpBeat:'beat {n}',
+      starsByGame:'Stars by game',
+      goalStart:'Play any game to put your first score on the board.',
+      goalNextGame:'Next: clear stage {n} in {game}.',
+      goalStarsIn:'Next: {n} more stars in {game} to finish every stage.',
+      goalAll:'Every star in the arcade is collected — the whole arcade is complete.',
+      cbAll:'All 24 stages cleared — now chase three stars on every stage.',
       modesTitle:'Continue playing', modesSub:"Core Breaker's stage map and the 2048 Blitz time attack",
       modeStageSub:'24 fast stages with power capsules, bomb blocks and an Overdrive gauge. Three lives, three stars, a core that hits back harder every clear.',
       modeTimeSub:'One clock, one board. Every merge buys you seconds — how long can you keep it alive?',
@@ -843,12 +876,15 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
       factStages:'스테이지', factStars:'별 모으기', factDrive:'야간 질주',
       heroStarsWord:'별', tagFree:'무료', heroTag:'12스테이지 · 나이트 런',
       play:'플레이', playNow:'모든 게임', modeStage:'스테이지 챌린지', modeTime:'타임어택', modeEndless:'엔들리스',
-      yourArcade:'나의 아케이드', yourArcadeSub:'이 기기에만 저장됩니다 · 가입 없음', updatedNote:'플레이 중 실시간 반영',
-      statStars:'별', statCleared:'클리어 스테이지', statBest:'최고 기록 합계', statAch:'업적',
-      goalStart:'1스테이지를 클리어해 첫 코어를 밝히세요.',
-      goalNext:'다음 목표: 코어 브레이커 {n}스테이지 클리어.',
-      goalStars:'다음 목표: 별 {n}개 더 모아 새 배지 획득.',
-      goalAll:'24개 코어를 전부 격파했습니다. 이제 모든 스테이지 3별에 도전하세요.',
+      yourArcade:'나의 아케이드', yourArcadeSub:'열 게임 전체 진행 · 이 기기에만 저장됩니다 · 가입 없음', updatedNote:'플레이 중 실시간 반영',
+      statStars:'별', statCleared:'클리어 스테이지', statPlayed:'플레이한 게임', statAch:'업적',
+      dailyPick:'오늘의 추천', dpFirst:'첫 점수 남기기', dpBeat:'최고 {n} 넘기',
+      starsByGame:'게임별 별',
+      goalStart:'아무 게임이나 플레이해 첫 기록을 남기세요.',
+      goalNextGame:'다음 목표: {game} {n}스테이지 클리어.',
+      goalStarsIn:'다음 목표: {game}에서 별 {n}개 더 모아 모든 스테이지 완성.',
+      goalAll:'아케이드의 별을 전부 모았습니다. 모든 스테이지를 3별로 완성했습니다.',
+      cbAll:'24개 스테이지를 전부 클리어했습니다. 이제 모든 스테이지 3별에 도전하세요.',
       modesTitle:'이어서 하기', modesSub:'코어 브레이커 스테이지 맵과 2048 블리츠 타임어택',
       modeStageSub:'파워업 캡슐 4종, 폭발 블록, 오버드라이브 게이지가 있는 빠른 24개 스테이지. 목숨 3개, 별 3개, 클리어할수록 더 아프게 때리는 코어.',
       modeTimeSub:'시계 하나, 보드 하나. 합칠 때마다 시간이 늘어납니다. 얼마나 오래 살릴 수 있나요?',
@@ -1407,6 +1443,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   var HERO_ID = 'slamlane';
   var SL_TOTAL = 12, SL_STARS_MAX = 36;
 
+  /* v22: every game that awards stage stars, in catalogue order. The 'Your arcade' band adds them up so
+     it reads as the whole arcade (198 stars · 66 stages across 5 games), not Core Breaker alone. */
+  var STAR_GAMES = [
+    { id:'core-breaker', stages:24, maxStars:72, cb:true },
+    { id:'slamlane',     stages:12, maxStars:36, portalKey:'popply.slprogress', ownKey:'sl.progress' },
+    { id:'orbit-snap',   stages:12, maxStars:36, portalKey:'popply.osprogress', ownKey:'os.progress' },
+    { id:'sky-hopper',   stages:12, maxStars:36, portalKey:'popply.shprogress', ownKey:'sh.progress' },
+    { id:'merge-meadow', stages:6,  maxStars:18, ownKey:'mm.progress' }
+  ];
+
   var MODE_NAME = {stage:'modeStage', time:'modeTime', endless:'modeEndless'};
   var MODE_SHORT = {stage:'STAGE', time:'TIME ATTACK', endless:'ENDLESS'};
 
@@ -1489,6 +1535,93 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     }
     if(p && p.unlocked) unlocked = Math.max(1, Math.min(SL_TOTAL, parseInt(p.unlocked, 10) || 1));
     return { stars: Math.min(SL_STARS_MAX, stars), unlocked: unlocked };
+  }
+  function readProgressObj(sg){
+    var keys = [];
+    if(sg.portalKey) keys.push(sg.portalKey);
+    if(sg.ownKey) keys.push(sg.ownKey);
+    for(var i = 0; i < keys.length; i++){
+      try{
+        var raw = localStorage.getItem(keys[i]);
+        if(!raw) continue;
+        var p = JSON.parse(raw);
+        if(p && typeof p === 'object' && p.stars && typeof p.stars === 'object') return p;
+      }catch(e){}
+    }
+    return null;
+  }
+  function starsFromProgress(p, total){
+    var stars = 0, cleared = 0, unlocked = 1;
+    if(p && typeof p === 'object'){
+      for(var i = 1; i <= total; i++){
+        var v = parseInt(p.stars && p.stars[i], 10) || 0;
+        if(v > 0){ cleared++; stars += Math.min(3, v); }
+      }
+      unlocked = Math.max(1, Math.min(total, parseInt(p.unlocked, 10) || 1));
+    }
+    return { stars: stars, cleared: cleared, unlocked: unlocked };
+  }
+  /* whole-arcade progress: Core Breaker from the portal's own popply.stars/cleared, the other four
+     star games from their saved stage progress (slamlane stage messages, orbit-snap / sky-hopper
+     progress messages, merge-meadow's own mm.progress). */
+  function arcadeStats(s){
+    var out = { games: [], stars: 0, cleared: 0, maxStars: 0, stages: 0 };
+    STAR_GAMES.forEach(function(sg){
+      var g = gameById(sg.id);
+      var st = sg.cb
+        ? { stars: Math.min(72, s.stars), cleared: Math.min(24, s.cleared), unlocked: s.unlocked }
+        : starsFromProgress(readProgressObj(sg), sg.stages);
+      out.games.push({ id: sg.id, name: g ? g.title[LANG] : sg.id, stars: st.stars, cleared: st.cleared,
+        unlocked: st.unlocked, stages: sg.stages, maxStars: sg.maxStars });
+      out.stars += st.stars; out.cleared += st.cleared;
+      out.maxStars += sg.maxStars; out.stages += sg.stages;
+    });
+    return out;
+  }
+  function arcadeGoal(s, a){
+    if(a.stars >= a.maxStars && a.cleared >= a.stages) return t('goalAll');
+    if(s.played === 0 && a.stars === 0) return t('goalStart');
+    /* focus: the star game furthest along that is not finished; if none has been started, the hero game first */
+    var focus = null, bestRatio = 0;
+    a.games.forEach(function(g){
+      if(g.cleared >= g.stages && g.stars >= g.maxStars) return;
+      var ratio = g.stars / g.maxStars;
+      if(g.cleared > 0 && ratio > bestRatio){ bestRatio = ratio; focus = g; }
+    });
+    if(!focus){
+      var hero = null;
+      for(var i = 0; i < a.games.length; i++) if(a.games[i].id === HERO_ID) hero = a.games[i];
+      var order = hero ? [hero].concat(a.games.filter(function(g){ return g !== hero; })) : a.games;
+      for(var j = 0; j < order.length; j++){
+        var cand = order[j];
+        if(cand.cleared > 0 && (cand.cleared < cand.stages || cand.stars < cand.maxStars)){ focus = cand; break; }
+      }
+      if(!focus){
+        for(var k = 0; k < order.length; k++){
+          if(order[k].cleared < order[k].stages || order[k].stars < order[k].maxStars){ focus = order[k]; break; }
+        }
+      }
+    }
+    if(!focus) return t('goalAll');
+    if(focus.cleared >= focus.stages) return t('goalStarsIn', { game: focus.name, n: focus.maxStars - focus.stars });
+    return t('goalNextGame', { game: focus.name, n: Math.min(focus.stages, Math.max(1, focus.unlocked)) });
+  }
+  /* v22 daily pick: one game a day, rotated through the full catalogue by local date (stable within a day,
+     all 10 games over 10 days). Opens with a 'beat your best' challenge when a record exists. */
+  function dayNumber(){
+    var d = new Date();
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+  function dailyPick(){ return GAMES[((dayNumber() % GAMES.length) + GAMES.length) % GAMES.length]; }
+  function paintDailyPick(){
+    var btn = $('dailyPick');
+    if(!btn) return;
+    var g = dailyPick(), best = bestOf(g) || 0;
+    btn.setAttribute('data-play', g.id);
+    btn.setAttribute('data-challenge', String(best));
+    $('dailyPickName').textContent = g.title[LANG];
+    $('dailyPickSub').textContent = best > 0 ? t('dpBeat', { n: fmt(best) }) : t('dpFirst');
+    btn.setAttribute('aria-label', t('dailyPick') + ' · ' + g.title[LANG] + ' — ' + $('dailyPickSub').textContent);
   }
   function harvestStage(){
     if(!frame || !frame.contentWindow) return;
@@ -1615,34 +1748,34 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
   function paintStats(){
     var s = readStats();
     var sl = slStats();
+    var a = arcadeStats(s);
     $('heroStars').textContent = sl.stars;
     $('heroBar').style.width = Math.round(sl.stars / SL_STARS_MAX * 100) + '%';
     $('heroStage').textContent = t('stage') + ' ' + sl.unlocked;
-    $('stStars').textContent = s.stars;
-    $('stCleared').textContent = s.cleared;
-    $('stBest').textContent = fmt(s.sum);
+    var played = Math.min(GAMES.length, s.played);
+    $('stStars').textContent = a.stars;
+    $('stStarsMax').textContent = '/' + a.maxStars;
+    $('stCleared').textContent = a.cleared;
+    $('stClearedMax').textContent = '/' + a.stages;
+    $('stPlayed').textContent = played;
+    $('stPlayedMax').textContent = '/' + GAMES.length;
     $('stAch').textContent = s.ach.length;
-    $('barStars').style.width = Math.round(s.stars / 72 * 100) + '%';
-    $('barCleared').style.width = Math.round(s.cleared / 24 * 100) + '%';
-    if($('barBest')) $('barBest').style.width = Math.max(3, Math.min(100, Math.round(s.sum / 20000 * 100))) + '%';
+    $('barStars').style.width = Math.round(a.stars / a.maxStars * 100) + '%';
+    $('barCleared').style.width = Math.round(a.cleared / a.stages * 100) + '%';
+    $('barPlayed').style.width = Math.round(played / GAMES.length * 100) + '%';
     $('barAch').style.width = Math.round(s.ach.length / ACH.length * 100) + '%';
     $('achCount').textContent = s.ach.length + ' / ' + ACH.length;
-    // next goal
-    var goal;
-    if(s.cleared >= 24) goal = t('goalAll');
-    else if(s.cleared === 0) goal = t('goalStart');
-    else {
-      var nextBadge = null;
-      for(var i=0;i<ACH.length;i++){
-        if(s.ach.indexOf(ACH[i].id) === -1){ nextBadge = ACH[i]; break; }
-      }
-      var needStars = nextBadge && nextBadge.id === 'stars9' ? 9 - s.stars : (nextBadge && nextBadge.id === 'stars30' ? 30 - s.stars : 0);
-      goal = needStars > 0 ? t('goalStars', {n:needStars}) : t('goalNext', {n:s.unlocked});
-    }
-    $('goalText').textContent = goal;
+    /* per-game stars line — each name is a shortcut that opens that game */
+    $('starBreakdown').innerHTML = '<span class="bd-label">' + t('starsByGame') + '</span>' + a.games.map(function(g){
+      return '<button class="bd-game" type="button" data-play="' + g.id + '" aria-label="' + t('play') + ' ' + g.name + '">' +
+        g.name + ' <b>' + g.stars + '/' + g.maxStars + '</b></button>';
+    }).join('');
+    // next goal — whole arcade
+    $('goalText').textContent = arcadeGoal(s, a);
+    paintDailyPick();
     // modes
     $('modeStageMeta').textContent = '★ ' + s.stars + ' / 72';
-    $('modeStageFoot').textContent = s.cleared >= 24 ? t('goalAll') : t('nextStage', {n:s.unlocked});
+    $('modeStageFoot').textContent = s.cleared >= 24 ? t('cbAll') : t('nextStage', {n:s.unlocked});
     $('modeStageCta').textContent = t('openMap');
     $('modeTimeMeta').textContent = t('best').toUpperCase() + ' ' + fmt(bestOf(GAMES[4]));
     $('modeTimeFoot').textContent = t('seconds');
@@ -1774,6 +1907,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     if(state.open && state.open.id === id && !opts.reload && !opts.view) return true;
     state.open = g;
     state.view = opts.view || null;
+    if(opts.challenge != null) state.challenge = Math.max(0, parseInt(opts.challenge, 10) || 0);
     state.bestToasted = false;
     state.challengeWon = false;
     player.classList.add('on');
@@ -1938,7 +2072,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     var detPlay = e.target.closest('[data-detail-play]');
     if(detPlay){ e.preventDefault(); e.stopPropagation(); var id = detPlay.getAttribute('data-detail-play'); closeDetail(); openGame(id); return; }
     var play = e.target.closest('[data-play]');
-    if(play){ e.preventDefault(); openGame(play.getAttribute('data-play'), { view: play.getAttribute('data-view') }); return; }
+    if(play){
+      e.preventDefault();
+      var popts = { view: play.getAttribute('data-view') };
+      /* v22 daily pick: open today's game with a 'beat your best' challenge when a record exists */
+      if(play.id === 'dailyPick'){
+        var ch = parseInt(play.getAttribute('data-challenge') || '0', 10) || 0;
+        if(ch > 0) popts.challenge = ch;
+      }
+      openGame(play.getAttribute('data-play'), popts); return;
+    }
     var card = e.target.closest('.card');
     if(card && card.getAttribute('data-live') === '1') openGame(card.getAttribute('data-id'));
   });
@@ -2128,7 +2271,12 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
     setMuted: setMuted,
     detail: openDetail,
     adOpps: function(){ try{ return JSON.parse(localStorage.getItem('popply.adOpps') || 'null'); }catch(e){ return null; } },
-    version: 3
+    dailyPick: function(){ var g = dailyPick(); var s = readStats(); var a = arcadeStats(s);
+      return { id: g.id, day: dayNumber(), challenge: bestOf(g) || 0,
+        stars: a.stars, maxStars: a.maxStars, cleared: a.cleared, stages: a.stages, played: s.played,
+        games: a.games.map(function(x){ return { id:x.id, stars:x.stars, cleared:x.cleared, maxStars:x.maxStars, stages:x.stages }; }),
+        goal: ($('goalText') || {}).textContent || '' }; },
+    version: 4
   };
 })();
 </script>

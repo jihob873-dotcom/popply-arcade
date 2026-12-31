@@ -8,11 +8,11 @@
 - **기획서**: [`PORTAL_PLAN.md`](PORTAL_PLAN.md)
 - **문의·버그 제보**: [Issues](https://github.com/jihob873-dotcom/popply-arcade/issues)
 
-> Popply is a free browser game portal: nine hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
+> Popply is a free browser game portal: ten hand-built HTML5 games, English/Korean, zero external dependencies, no account and no data collection. Games load in about a second and play with one finger. The plan is a small, fast catalogue funded by advertising.
 
 ---
 
-## 지금 플레이 가능한 게임 (9종)
+## 지금 플레이 가능한 게임 (10종)
 
 | # | 게임 | 장르 | 한 줄 | 조작 |
 |---|---|---|---|---|
@@ -25,8 +25,9 @@
 | 7 | **Merge Meadow** (머지 메도우) | 퍼즐 | 6열 밭에 열매를 떨어뜨려 같은 열매끼리 합체. 6스테이지+엔들리스, 남은 열매로 별 1~3개 | 열 탭 · ←→ · SPACE |
 | 8 | **Sky Hopper** (스카이 호퍼) | 아케이드 | 구름을 밟고 자동 점프로 하늘을 오르며 스프링·부서지는 구름·바람을 넘고 별을 모읍니다. 12스테이지 + 엔들리스 | ← → / A D · 드래그 · 포인터 |
 | 9 | **Orbit Snap** (오빗 스냅) | 아케이드 | 화면 아무 곳이나 탭해 **중력 앵커**를 걸면 날아가는 코어가 그쪽으로 휘어 노드·폭탄을 연쇄로 터뜨립니다. 12스테이지 + 서지 엔들리스 | 탭 · 클릭 · 방향키+SPACE |
+| 10 | **Slamlane** (슬램레인) | 스테이지 | 3D 야간 질주. 차량을 스쳐 게이지를 채우고 가득 차면 **슬램**으로 돌진. 12스테이지 · 나이트 런 엔들리스 — 점프 램프·역주행·장갑 트럭 보스·하이퍼 슬램 | ← → · 드래그 · SPACE |
 
-준비 중(Soon): 없음 — 아홉 게임 모두 라이브입니다.
+준비 중(Soon): 없음 — 열 게임 모두 라이브입니다.
 
 ### 디자인 v20 (2026-12-30) — 포털 셸 AI 티 제거
 
@@ -100,18 +101,22 @@
 
 ```text
 site/                        # 그대로 배포되는 정적 사이트 (의존성 0)
-├─ index.html                # 로비 + 플레이어(iframe) 단일 파일 (v3)
+├─ index.html                # 로비 + 플레이어(iframe) 단일 파일 (v22)
 ├─ about.html privacy.html terms.html
-├─ assets/legal.css og.png
+├─ assets/legal.css og.png og-<game>.png
 └─ games/
-   ├─ core-breaker/index.html    # 5호 · 스테이지 (24 stages, 90KB, 파워업·오버드라이브)
+   ├─ core-breaker/index.html    # 5호 · 스테이지 (24 stages, 파워업·오버드라이브)
    ├─ neon-orbit/index.html      # 4호 · 리플렉스
    ├─ stack-pulse/index.html     # 1호 · 리플렉스
    ├─ berry-perfect/index.html   # 2호 · 아케이드
    ├─ 2048-blitz/index.html      # 3호 · 퍼즐
-   └─ orbit-snap/index.html      # 9호 · 중력 앵커 스냅 (12 stages + surge)
+   ├─ beat-drop/index.html       # 6호 · 리듬
+   ├─ merge-meadow/index.html    # 7호 · 머지 퍼즐
+   ├─ sky-hopper/index.html      # 8호 · 수직 점프
+   ├─ orbit-snap/index.html      # 9호 · 중력 앵커 스냅 (12 stages + surge)
+   └─ slamlane/index.html        # 10호 · 3D 야간 질주 (12 stages + Night Run)
 robots.txt sitemap.xml       # 검색 크롤러용
-pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 5종 인라인, 337KB)
+pickle/popply-arcade.html    # 픽클 미니앱용 단일 파일 (게임 10종 인라인, 785KB)
 tools/build_single.py        # site/ → 미니앱 단일 파일 빌드
 tools/qc_audit.py            # QC 체크리스트 자동 측정 (로컬·라이브)
 tools/playtest.py            # 실제 마우스/키보드/터치 플레이테스트 + 스테이지 정적 검사
@@ -164,7 +169,7 @@ tools/deploy_vercel.py
 ```
 
 - 의존성: Python 3 + Playwright(Chromium). 게임과 사이트 자체는 라이브러리가 없습니다.
-- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 9종 실행·조작·최고점 저장, 스테이지 클리어·진행 저장, 라이브 URL까지 확인합니다.
+- `tools/verify.py`는 콘솔 오류·페이지 오류·실패 요청 0, 가로 넘침 0, 로비/필터/검색/한영 전환, 게임 10종 실행·조작·최고점 저장, 스테이지 클리어·진행 저장, 라이브 URL까지 확인합니다.
 - `tools/playtest.py`는 페이지 존재가 아니라 **실제 플레이 결과**를 봅니다: 점수·콤보·게임오버·1탭 재시작·음소거·입력 지연·390px 터치·더블탭 확대·스테이지 1→3 클리어와 난이도 곡선.
 
 ## 배포
